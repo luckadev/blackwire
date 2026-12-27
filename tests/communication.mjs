@@ -101,6 +101,8 @@ async function test() {
   await b.context().setOffline(false)
   await visible(b.getByText('Durante a interrupção',{exact:true}))
   await visible(b.locator('#network[data-ok=true]'))
+  await message(a,'Após voltar')
+  await visible(b.getByText('Após voltar',{exact:true}))
   console.log('Realtime reconnect and catch-up')
   await create(a,'group','Estudo')
   await create(a,'community','Oficina')

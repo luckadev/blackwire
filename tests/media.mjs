@@ -72,7 +72,7 @@ export async function verifyMedia({ a, b }) {
     await control(a, 'hold').focus()
     await a.keyboard.down('Space')
     try {
-      assert.equal(await control(a, 'hold').textContent(), 'Falando')
+      assert.equal(await control(a, 'hold').textContent(), 'Microfone aberto')
     } finally {
       await a.keyboard.up('Space')
     }

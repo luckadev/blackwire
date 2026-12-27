@@ -13,5 +13,5 @@ for (const name of ['mark.svg','ui.css','media.css']) await copyFile('apps/web/'
 await build({
   entryPoints:['apps/web/app.js'], bundle:true, minify:true, outfile:'dist/app.js',
   target:'chrome100', platform:'browser', legalComments:'eof',
-  define:{BW_GUESTS:JSON.stringify(dev || process.env.BW_GUESTS === '1'),BW_URL:JSON.stringify(url),BW_PUBLIC:JSON.stringify(key)}
+  define:{BW_GUESTS:JSON.stringify(process.env.BW_GUESTS !== '0'),BW_URL:JSON.stringify(url),BW_PUBLIC:JSON.stringify(key)}
 })

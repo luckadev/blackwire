@@ -60,9 +60,9 @@ header h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .person small{display:block}
 #thread{display:grid;min-height:0;grid-template-rows:auto minmax(0,1fr) auto}
 #messages{padding:20px clamp(16px,3vw,52px);overflow-anchor:none}
-article{display:flex;align-items:flex-start;gap:14px;margin-bottom:20px;overflow-wrap:anywhere}
-article time{margin-left:12px;white-space:nowrap}
-article p{white-space:pre-wrap;color:#e8e8e8}
+#messages article{display:flex;align-items:flex-start;gap:14px;margin-bottom:20px;overflow-wrap:anywhere}
+#messages article time{margin-left:12px;white-space:nowrap}
+#messages article p{white-space:pre-wrap;color:#e8e8e8}
 .avatar{display:grid;place-items:center;border-radius:12px;background:#1a1a1a;border:1px solid #363636;width:40px;height:40px;flex:none;font-weight:600}
 #composer{padding:0 clamp(16px,3vw,52px) 20px;display:grid;gap:8px}
 #composer textarea{resize:vertical;max-height:145px}

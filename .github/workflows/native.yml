@@ -71,7 +71,13 @@ jobs:
           fi
           image='system-images;android-35;google_apis;x86_64'
           sdkmanager --install 'emulator' "$image"
-          avdmanager create avd --name blackwire --package "$image" <<< 'no'
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd -n blackwire -k "$image" -d pixel_6 -p "$ANDROID_AVD_HOME/blackwire.avd" --force
+          avdmanager list avd
+          emulator -list-avds | grep -Fx blackwire
           adb start-server
           emulator -avd blackwire -no-window -no-snapshot -no-boot-anim -no-audio \
             -camera-front none -camera-back none -gpu swiftshader -accel on \

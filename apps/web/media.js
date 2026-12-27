@@ -129,7 +129,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       if (mode !== 'watch' && !navigator.mediaDevices?.getUserMedia) continue
       button(actions, text, 'join', () => join(mode)).dataset.join = mode
     }
-    node('p', root, 'Conexão direta com membros da sala. Seu IP pode ficar visível aos participantes. Usamos STUN da Cloudflare, sem relay.')
+    node('p', root, 'Vídeo e live usam câmera e microfone. Assistir não abre seus dispositivos. Seu IP pode ficar visível aos participantes. Usamos STUN da Cloudflare, sem relay.')
   }
 
   function signal(c, to, type, data = {}) {
@@ -140,10 +140,11 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     if (current !== c || c.starting || !c.registered) return
     try {
       await signal(c, null, 'hello')
+      c.confirmed = Date.now()
       c.failures = 0
-    } catch {
+    } catch (error) {
       if (current !== c) return
-      if (++c.failures >= 2) {
+      if (error?.code==='42501'||++c.failures >= 2) {
         notify('A conexão com a sala expirou. Entre de novo para continuar.')
         await leave()
       } else {
@@ -189,7 +190,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     const row = node('div', p.card, null, 'bw-row')
     node('strong', row, name)
     p.state = node('span', row)
-    p.speaking = node('span', row, 'Falando')
+    p.speaking = node('span', row, 'Microfone aberto')
     p.speaking.hidden = true
     if (c.mode !== 'live') {
       p.origin = node('span', row)
@@ -272,7 +273,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     const p = {
       id, session: msg.session, exchange, attempts, pc: new RTCPeerConnection(RTC_CONFIG),
       stream: new MediaStream(), pending: [], senders: {}, outgoing: Promise.resolve(),
-      seen: Date.now(), down: Date.now()
+      seen: attempts && msg.seen || Date.now(), down: Date.now()
     }
     c.peers.set(id, p)
     renderPeer(c, p, msg.source)
@@ -371,6 +372,11 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
 
   function scan(c) {
     const now = Date.now()
+    if (now - c.confirmed > EXPIRE) {
+      notify('A sessão expirou. Entre novamente na chamada.')
+      leave()
+      return
+    }
     for (const p of [...c.peers.values()]) {
       if (now - p.seen > EXPIRE) {
         drop(c, p)
@@ -571,6 +577,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     }
     if (c !== current) return
     c.registered = true
+    c.confirmed = Date.now()
     root.dataset.mode = mode
     root.replaceChildren()
     actions(c)

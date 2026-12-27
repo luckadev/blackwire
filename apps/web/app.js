@@ -7,7 +7,7 @@ const api = createClient(BW_URL, BW_PUBLIC, {
   auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:false, flowType:'pkce' }
 })
 const kinds = {private:'Sala privada',group:'Grupo',community:'Comunidade',music:'Música',dm:'Direta'}
-let user, data, scope, network, refreshJob, noticeTimer, pollId, inFlight, syncAgain
+let user, data, scope, peopleReady=false, refreshJob, noticeTimer, pollId, inFlight, syncAgain
 const panel = $('panel')
 const details = $('details')
 const person = id => data?.profiles[id]
@@ -197,7 +197,8 @@ on('cancelProfile',()=>{
 })
 on('me',()=>{directory();editProfile()})
 
-function connection(ok) {
+function connection() {
+  const ok=navigator.onLine && peopleReady && (!scope||scope.ready)
   $('network').dataset.ok=String(ok)
   $('network').textContent=ok?'Online':'Reconectando'
 }
@@ -206,13 +207,14 @@ function schedule() {
   refreshJob=setTimeout(()=>refresh().catch(handleError),150)
 }
 function connect() {
-  network=api.channel('people:'+user.id)
+  api.channel('people:'+user.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'changes',filter:'user_id=eq.'+user.id},schedule)
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'presence'},e=>{
       if (data && e.new.id) { data.presence[e.new.id]=e.new;drawPeople() }
     })
     .subscribe(status=>{
-      connection(status==='SUBSCRIBED')
+      peopleReady=status==='SUBSCRIBED'
+      connection()
       if (status==='SUBSCRIBED') schedule()
     })
 }
@@ -240,6 +242,7 @@ async function refresh() {
           s.rows=s.rows.filter(r=>visible.has(r.author)||!previous.profiles[r.author])
           if (role.role!==s.role) {
             panel.close()
+            closeRoom()
             openRoom(s.id)
             notify('Seu cargo mudou. Entre novamente na chamada se desejar.')
           } else drawMessages(s)
@@ -267,7 +270,11 @@ function directory() {
   if (data) drawRooms()
 }
 on('people',directory)
-on('back',()=>{$('home').dataset.view='nav'})
+function navigation() {
+  if (matchMedia('(max-width:780px)').matches) scope?.media?.leave()
+  $('home').dataset.view='nav'
+}
+on('back',navigation)
 $('search').oninput=()=>drawRooms()
 function drawRooms() {
   const root=$('rooms')
@@ -334,7 +341,11 @@ function drawPeople() {
   }
 }
 function block(id) {
-  confirmAction('Bloquear '+label(id)+'?','Isso encerra a amizade e interrompe as mensagens e chamadas entre vocês.','Confirmar bloqueio',()=>change('block_user',{p_user:id}))
+  confirmAction('Bloquear '+label(id)+'?','Isso encerra a amizade e interrompe as mensagens e chamadas entre vocês.','Confirmar bloqueio',()=>{
+    if (scope?.room.kind==='dm') scope.media?.leave()
+    else scope?.media?.disconnect(id)
+    return change('block_user',{p_user:id})
+  })
 }
 action($('friend'),'submit',async()=>{
   await change('request_friend',{p_handle:$('friendHandle').value.trim()})
@@ -375,6 +386,7 @@ on('members',async()=>{
     const item=line(details,label(id),m.joined?({owner:'Criador',member:'Membro',mod:'Moderação'})[m.role]:'Convidado')
     if (id===user.id) continue
     const update=async(name,args={})=>{
+      if (name==='kick_member') s.media?.disconnect(id)
       await change(name,{p_user:id,p_room:s.id,...args})
       panel.close()
     }
@@ -387,7 +399,7 @@ on('members',async()=>{
     if (m.joined&&person(id)) button(item,'Bloquear',()=>block(id),'quiet')
   }
   if (s.role!=='owner'&&s.room.kind!=='dm') {
-    button(details,'Sair da sala',()=>confirmAction('Sair da sala?','Para voltar, você precisa de um novo convite.','Sair da sala',()=>change('leave_room',{p_room:s.id})))
+    button(details,'Sair da sala',()=>confirmAction('Sair da sala?','Para voltar, você precisa de um novo convite.','Sair da sala',()=>{s.media?.leave();return change('leave_room',{p_room:s.id})}))
   }
   if (manager) {
     const target=node(details,'section')
@@ -403,6 +415,7 @@ on('members',async()=>{
 function closeRoom() {
   const old=scope
   scope=null
+  connection()
   if (old) {
     old.media?.destroy()
     if (old.channel) api.removeChannel(old.channel)
@@ -421,6 +434,7 @@ function openRoom(id) {
   closeRoom()
   const s={id,room,role:mine(id).role,rows:[],more:false,ready:false,unread:0}
   scope=s
+  connection()
   drawRooms()
   $('title').textContent=roomName(room)
   $('kind').textContent=kinds[room.kind]
@@ -444,7 +458,7 @@ function openRoom(id) {
     .subscribe(status=>{
       if (scope!==s) return
       s.ready=status==='SUBSCRIBED'
-      connection(s.ready)
+      connection()
       if (!s.ready) return
       if (!s.media) s.media=createMedia({
         root:$('media'),userId:user.id,notify,label,
@@ -583,12 +597,12 @@ document.addEventListener('visibilitychange',()=>{
   if (document.hidden&&location.hostname==='appassets.androidplatform.net') scope?.media?.leave()
   else resume()
 })
-window.addEventListener('offline',()=>connection(false))
-window.addEventListener('online',resume)
+window.addEventListener('offline',connection)
+window.addEventListener('online',()=>{connection();resume()})
 window.addEventListener('keydown',e=>{
   if (e.ctrlKey&&e.key.toLowerCase()==='k'&&!$('home').hidden&&!panel.open) {
     e.preventDefault()
-    $('home').dataset.view='nav'
+    navigation()
     $('search').focus()
   }
 })
