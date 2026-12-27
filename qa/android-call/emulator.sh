@@ -7,7 +7,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
   sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 fi
-image='system-images;android-35;google_apis;x86_64'
+image='system-images;android-36;google_apis;x86_64'
 sdkmanager --install 'emulator' "$image" > "$BW_LAB/sdk.log" 2>&1
 avdmanager create avd -n bwr -k "$image" -d pixel_6 --force -p "$ANDROID_AVD_HOME/bwr.avd"
 emulator -version | sed -n '1,4p'

@@ -18,7 +18,7 @@ export async function realDisplay({a,b,pkg,androidAsync,phase,sample,projectionP
   assert.equal(new URL(a.url()).origin,'http://127.0.0.1:4123')
   const sh=(...args)=>androidAsync('shell',...args)
   assert.equal((await sh('getprop','ro.kernel.qemu')).trim(),'1')
-  assert.equal((await sh('getprop','ro.build.version.sdk')).trim(),'35')
+  assert.equal((await sh('getprop','ro.build.version.sdk')).trim(),'36')
   const empty=(await sh('dumpsys','account')).match(/Accounts:\s*\d+/g)
   assert.ok(empty?.length&&empty.every(line=>/:\s*0$/.test(line)))
   const sys='com.android.systemui'
@@ -65,7 +65,7 @@ export async function realDisplay({a,b,pkg,androidAsync,phase,sample,projectionP
     assert.ok(nodes.some(label))
     if(!nodes.some(whole)){
       assert.ok(nodes.some(app)&&mode)
-      phase('Choose Entire screen on the clean Android 15 emulator')
+      phase('Choose Entire screen on the clean Android 16 emulator')
       await tap(mode,true)
       const choices=await ui(true,true)
       const target=choices.filter(n=>whole(n)&&n.active)
@@ -152,6 +152,8 @@ export async function realDisplay({a,b,pkg,androidAsync,phase,sample,projectionP
     const nodes=await systemNodes(true)
     const chips=nodes.filter(n=>n.active&&n.id.startsWith(sys+':id/')&&
       /:id\/ongoing_activity_chip(?:_primary|_secondary|_background|_icon|_time)?$/.test(n.id))
+    const known=nodes.filter(n=>/:id\/\w*(?:ongoing_activity|share_screen|screen_share|projection|cast_chip|recording_chip)\w*$/.test(n.id))
+    console.log('Known SystemUI chip view types',Array.from(new Set(known.map(n=>n.id.split('/')[1]))).slice(0,18))
     const clickable=chips.filter(n=>n.click)
     console.log('SystemUI, chip nodes, clickable chip nodes',nodes.length>0,chips.length,clickable.length)
     const roots=chips.filter(n=>/:id\/ongoing_activity_chip(?:_primary|_secondary)?$/.test(n.id))
@@ -161,6 +163,7 @@ export async function realDisplay({a,b,pkg,androidAsync,phase,sample,projectionP
     await pressSystem(buttons[0],false)
     phase('Confirm Stop sharing in the Android SystemUI dialog')
     const dialog=await systemNodes(false)
+    console.log('SystemUI has a positive stop control',dialog.some(n=>n.id==='android:id/button1'&&n.active))
     const title=dialog.some(n=>['stop sharing screen?','stop sharing?','stop sharing your screen?'].includes(n.label))
     const confirm=dialog.filter(n=>n.active&&n.click&&n.label==='stop sharing')
     console.log('SystemUI dialog, stop heading, actions',dialog.length>0,title,confirm.length)
