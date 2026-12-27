@@ -18,7 +18,7 @@ O [relatório de avaliação](../benchmarks/alpha-6.md) reúne a publicação, a
 | TESTED | [Entrada sem confirmação](https://github.com/luckadev/blackwire/actions/runs/52156919310/job/161280632751). O cliente encerrou as duas faixas locais em cerca de 15 segundos e outro apresentador conseguiu entrar após a limpeza do registro tardio. |
 | TESTED | [Windows Server 2025](WINDOWS-AUDIO.md) com duas recusas nativas de tela e voz sintética. [Android 15 emulado](ANDROID-CALL.md) com saída pelo botão Home durante um pedido de câmera. |
 | EXPERIMENTAL | [Prévia em resolução fixa](../benchmarks/camera-timing.md). Sem inferência de bateria, qualidade de escuta ou comportamento do Galaxy S24 FE. |
-| IN DEVELOPMENT | [Tempo de troca da câmera](ANDROID-CALL.md). A primeira troca excedeu o prazo em duas execuções separadas de laboratório. A execução da publicação passou. |
+| IN DEVELOPMENT | [Tempo de troca da câmera](ANDROID-CALL.md). A primeira troca excedeu o prazo em duas execuções separadas de laboratório. A execução da publicação passou. O [ensaio por etapas](https://github.com/luckadev/blackwire/actions/runs/52158871586/job/161286830438) detectou um diálogo ausente na primeira consulta e completou as duas trocas. O teste agora exige a confirmação nativa. |
 | IN DEVELOPMENT | Escuta e dispositivos físicos, retorno após troca de rede e escolha de uma janela no Windows 11. |
 
 Na [execução da alpha.6](https://github.com/luckadev/blackwire/actions/runs/52157776940/job/161283406789), as duas faixas locais pararam em cerca de 15 segundos quando o servidor demorou a confirmar a entrada. A remoção de um membro fechou as duas conexões com ele em 928 ms observados pelo teste. O tempo é de uma execução em laboratório. Não é garantia para redes externas.

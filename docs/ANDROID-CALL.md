@@ -70,6 +70,19 @@ O ensaio usou um relay restrito ao laboratório. Ainda falta verificar os indica
 
 Um [ensaio do candidato](https://github.com/luckadev/blackwire/actions/runs/52156919310/job/161280632643) encontrou duas câmeras no Android e excedeu o prazo na primeira troca. Os dois pares ainda estavam conectados e os dois reprodutores de voz estavam ativos. As estatísticas indicaram perda de pacotes nas duas pontas. Não há evidência de que isso tenha causado o erro. O diagnóstico não separa espera pelo botão, diálogo nativo e abertura da nova lente.
 
-A [repetição](https://github.com/luckadev/blackwire/actions/runs/52156919310/job/161284044320) também excedeu o prazo na mesma etapa. O [ensaio de publicação](https://github.com/luckadev/blackwire/actions/runs/52157776940/job/161283406774) passou pelas trocas, pela saída normal e pelo uso de Home. Uma execução bem-sucedida não elimina o risco intermitente. Na próxima investigação, registrar tempos e estados de cada etapa, sem imagens ou identificadores.
+A [repetição](https://github.com/luckadev/blackwire/actions/runs/52156919310/job/161284044320) também excedeu o prazo na mesma etapa. O [ensaio de publicação](https://github.com/luckadev/blackwire/actions/runs/52157776940/job/161283406774) passou pelas trocas, pela saída normal e pelo uso de Home. Uma execução bem-sucedida não elimina o risco intermitente. O diagnóstico seguinte separou o acionamento, o consentimento e a troca de faixa sem registrar imagens ou identificadores.
 
 O [teste de identidade entre instalações](https://github.com/luckadev/blackwire/actions/runs/52158300742/job/161285006490) usou dois pacotes modificados exclusivamente para o laboratório, com o serviço de autenticação no próprio runner. O convidado do primeiro permaneceu no primeiro após dois reinícios. O segundo abriu sem sessão. Veja o [relatório da avaliação](../benchmarks/alpha-6.md).
+
+## Quando o diálogo da câmera aparece depois da primeira consulta
+
+O [ensaio com medição por etapa](https://github.com/luckadev/blackwire/actions/runs/52158871586/job/161286830438) usou o código da alpha.6. Na primeira troca, o controlador encontrou a tela do dispositivo sem o botão de confirmação na primeira consulta válida. A rotina anterior encerrava a procura nessa situação e passava a esperar uma faixa de vídeo, sem ter aprovado o pedido. Essa condição explica como o teste poderia exceder o prazo. Os dois registros anteriores não tinham essa medição, por isso não é possível atribuir os dois erros à mesma causa.
+
+| Troca | Observação do diálogo | Fim do comando de confirmação | Outra lente ativa |
+|---|---:|---:|---:|
+| Primeira | 8.572 ms | 9.120 ms | 10.992 ms |
+| Retorno | 6.822 ms | 7.180 ms | 9.508 ms |
+
+Os intervalos começam depois do comando de troca. Incluem a leitura da interface do Android pelo controlador. Não medem o tempo exato em que a janela apareceu nem o primeiro quadro apresentado no aparelho remoto. O teste exige que a faixa antiga termine, que a nova esteja ativa e que a orientação mude. A etapa seguinte mede áudio e vídeo nos dois clientes.
+
+O teste agora exige o diálogo nativo na troca de lente. Procura o controle em até seis consultas e só confirma depois de conferir o pacote de laboratório e o texto que identifica a câmera. A espera pela nova faixa continua limitada a 15 segundos depois do comando de confirmação. A pergunta ao usuário no aplicativo e os arquivos da publicação permanecem inalterados. Falta repetir em hardware real.
