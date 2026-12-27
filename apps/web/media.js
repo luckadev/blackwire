@@ -631,20 +631,25 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     }
     const request = {}
     c.capturing = request
-    updateControls(c)
     try {
       if (choice) {
-        // Release first. A denied or cancelled switch must never reopen a device.
-        if (!await changeVideo(c,null,'none') || !active(c)) return
+        // The old track stops synchronously. Allow cancellation while senders
+        // detach, but wait for every sender before requesting another camera.
+        const released = changeVideo(c,null,'none')
         c.cancelCamera = () => {
           if (current !== c || request !== c.capturing) return
           c.capturing = c.cancelCamera = null
           updateControls(c)
-          c.camera.focus()
+          if (!c.camera.disabled) c.camera.focus()
           notify('Troca cancelada. O vídeo continua desligado.')
         }
         updateControls(c)
-      }
+        if (!await released || !active(c)) return
+        if (request !== c.capturing) {
+          if (document.activeElement === document.body) c.camera.focus()
+          return
+        }
+      } else updateControls(c)
       // Start display capture inside the click gesture. Never request system audio.
       const stream = source === 'screen'
         ? await navigator.mediaDevices.getDisplayMedia({ video: DISPLAY, audio: false })
