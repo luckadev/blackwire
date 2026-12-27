@@ -316,6 +316,12 @@ export async function verifyMedia({ a, b }) {
       await page.locator(peer+' output').filter({
         hasText:/Amostras de voz substituídas [<0-9,]+% · Buffer de voz [0-9]+ ms/
       }).waitFor({timeout:12000})
+      if (await page.evaluate(async()=>Number.isSafeInteger((await window.inboundAudio())?.discards))) {
+        await page.locator(peer+' output').filter({
+          hasText:/[0-9]+ pacotes? de voz descartados? no intervalo/
+        }).waitFor({timeout:12000})
+        console.log('Audio receiver reported interval packet discards separately from loss')
+      }
     }
     console.log('Both peers displayed interval voice metrics during audio-only playback')
     await pauseAndResume(b,'none')
@@ -380,7 +386,19 @@ export async function verifyMedia({ a, b }) {
     const cams = await Promise.all([progress(a, 'camera'), progress(b, 'camera')])
     console.log('Bidirectional video RTP, synthetic cameras', cams)
 
+    // Replacing the connection must preserve both independent local mixes.
+    const volume = p => p.locator(peer+' input[type=range]')
+    await volume(a).press('Home')
+    await volume(b).press('Home')
+    for (let i=0;i<5;i++) await volume(b).press('ArrowRight')
     const recovered = await interruptVideo(true)
+    for (const [p,expected] of [[a,0],[b,0.25]]) {
+      assert.equal(Number(await volume(p).inputValue()),expected)
+      assert.equal(await p.locator(peer+' audio').evaluate(el=>el.volume),expected)
+      await volume(p).press('End')
+      assert.equal(await p.locator(peer+' audio').evaluate(el=>el.volume),1)
+    }
+    console.log('Automatic peer replacement preserved volumes of 0 and 0.25')
     await a.bringToFront()
     await control(a, 'screen').click()
     await a.locator(root + ' strong[data-source="screen"]').waitFor({ timeout: 15000 })

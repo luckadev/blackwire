@@ -79,7 +79,7 @@ async function pageFor(width) {
       for (const r of (await live[0].getStats()).values()) {
         if (r.type !== 'inbound-rtp' || r.kind !== 'audio') continue
         const { totalAudioEnergy: energy, totalSamplesDuration: duration } = r
-        if (Number.isFinite(energy) && Number.isFinite(duration)) return { energy, duration, packets:r.packetsReceived, bytes:r.bytesReceived }
+        if (Number.isFinite(energy) && Number.isFinite(duration)) return { energy, duration, packets:r.packetsReceived, bytes:r.bytesReceived, discards:r.packetsDiscarded }
       }
       return null
     }
