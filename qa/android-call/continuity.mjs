@@ -1,8 +1,49 @@
 import { strict as assert } from 'node:assert'
+import { execFileSync } from 'node:child_process'
+import { readFileSync, readlinkSync } from 'node:fs'
+
+// Scope CPU accounting to the emulator launched by this test and aggregate
+// all threads of that QEMU process. Missing accounting must not mask media.
+function emulatorCpu() {
+  try {
+    const root = process.env.BW_LAB_EMULATOR_ROOT
+    if (!/^[1-9][0-9]*$/.test(root)) return null
+    const pending = [root], matches = []
+    for (let i=0; i<pending.length && i<32; i++) {
+      const pid = pending[i]
+      try {
+        if (/\/qemu-system-x86_64(?:-headless)?$/.test(readlinkSync('/proc/'+pid+'/exe'))) {
+          matches.push(pid)
+          continue
+        }
+        const children = readFileSync('/proc/'+pid+'/task/'+pid+'/children','utf8')
+        pending.push(...(children.match(/[0-9]+/g) || []))
+      } catch { /* An ephemeral helper may have exited already. */ }
+    }
+    if (matches.length !== 1) return null
+    const hz = Number(execFileSync('getconf',['CLK_TCK'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}))
+    if (!Number.isFinite(hz) || hz<=0) return null
+    const sample = () => {
+      const stat = readFileSync('/proc/'+matches[0]+'/stat','utf8')
+      // Start at field 3 to skip the process name. Fields 14 and 15 count
+      // user and system ticks. Field 22 protects against process replacement.
+      const fields = stat.slice(stat.lastIndexOf(') ')+2).trim().split(/\s+/)
+      return {started:fields[19],ticks:Number(fields[11])+Number(fields[12])}
+    }
+    const first = sample()
+    return () => {
+      try {
+        const last = sample(), ticks = last.ticks-first.ticks
+        if (!first.started || first.started!==last.started || !Number.isFinite(ticks) || ticks<0) return null
+        return Math.round(1000*ticks/hz)
+      } catch { return null }
+    }
+  } catch { return null }
+}
 
 // Playwright serializes this function into each page. Keep all stats references,
 // identifiers and absolute times inside that page. No media is sampled or saved.
-async function measure(receive) {
+async function measure({receive,send}) {
   const pc = window.labPeer()
   const audio = document.querySelector('[data-peer] audio')
   const video = document.querySelector('[data-peer] video')
@@ -57,7 +98,7 @@ async function measure(receive) {
     const playing = !audio.paused && !audio.muted && audio.readyState >= 2
     const sender = pc.getSenders().find(s => s.track?.kind === 'video')?.track
     if (pc !== window.directionPeer || pc !== window.labPeer()) throw Error('Peer changed')
-    if (receive) {
+    if (!send) {
       if (sender || (window.labCamera && window.labCamera.readyState !== 'ended')) throw Error('Other camera still running')
     } else if (!sender || sender !== window.labCamera || sender.readyState !== 'live' || !sender.enabled) {
       throw Error('Expected active camera')
@@ -132,7 +173,8 @@ async function measure(receive) {
     } while (prior.now-first.now < 12000)
     if (last) compositor.tailMs = round(performance.now()-last.now)
     return {
-      receive,total:between(first,prior),worst,intervals:count,largeDrifts,unchangedClocks,
+      receive,send,pageElapsedMs:round(performance.now()-start),
+      total:between(first,prior),worst,intervals:count,largeDrifts,unchangedClocks,
       resolution:receive ? [video.videoWidth,video.videoHeight] : null,
       maxIntervalMs:maxInterval,maxStatsCallMs:round(maxCost),transitions,compositor
     }
@@ -144,11 +186,22 @@ async function measure(receive) {
 
 export async function observeContinuity(pages,receiver) {
   assert.equal(pages.length,2)
-  const results = await Promise.all(pages.map((page,index) => page.evaluate(measure,index === receiver)))
+  assert.ok([0,1,null].includes(receiver))
+  // Runner time includes both Playwright transfers. Page time includes the
+  // final stats call, whereas total.wallMs spans the two sample instants.
+  const readCpu = emulatorCpu()
+  const results = await Promise.all(pages.map(async (page,index) => {
+    const start = performance.now()
+    const result = await page.evaluate(measure,{receive:index === receiver,send:receiver !== null && index !== receiver})
+    result.runnerElapsedMs = Math.round(1000*(performance.now()-start))/1000
+    if (index === 1) result.emulatorCpuMs = readCpu?.() ?? null
+    return result
+  }))
   for (const [index,result] of results.entries()) {
     console.log('Directional continuity',index === 0 ? 'Chromium' : 'Android',JSON.stringify(result))
   }
-  assert.equal(results.filter(r => r.receive).length,1)
+  assert.equal(results.filter(r => r.receive).length,receiver === null ? 0 : 1)
+  assert.equal(results.filter(r => r.send).length,receiver === null ? 0 : 1)
   for (const {total,compositor,receive} of results) {
     assert.ok(total.wallMs >= 12000 && total.clockMs > 1400 && total.playing)
     assert.ok(total.audioPackets > 0)

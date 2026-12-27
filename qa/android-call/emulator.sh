@@ -81,4 +81,4 @@ pactl list short source-outputs | while read -r id source rest; do
   pactl set-source-output-mute "$id" 0 || true
   pactl set-source-output-volume "$id" 100% || true
 done
-timeout 330s node qa/android-call/run.mjs
+BW_LAB_EMULATOR_ROOT="$emulator_pid" timeout 330s node qa/android-call/run.mjs
