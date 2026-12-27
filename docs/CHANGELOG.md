@@ -2,7 +2,7 @@
 
 ## Em desenvolvimento após a alpha.8
 
-Agora é possível [pausar o vídeo de uma pessoa](../benchmarks/receiver-video.md) durante uma chamada ou live. O áudio continua. Quando o outro aplicativo é compatível, ele suspende a codificação para esse receptor. O aviso distingue a confirmação do remetente da simples ocultação da imagem. Uma confirmação perdida ao retomar já não impede uma nova pausa. A mudança ainda não está nos instaladores públicos.
+Agora é possível [pausar o vídeo de uma pessoa](../benchmarks/receiver-video.md) durante uma chamada ou live. O áudio continua. Quando o outro aplicativo é compatível, ele suspende a codificação para esse receptor. O aviso distingue a confirmação do remetente da simples ocultação da imagem. Uma confirmação perdida ao retomar já não impede uma nova pausa. Ao reconectar, o aplicativo já inclui a preferência na negociação inicial. Isso evitou o [envio breve de vídeo](../benchmarks/receiver-video.md#retorno-à-chamada) observado antes da confirmação. A mudança ainda não está nos instaladores públicos.
 
 ## 0.1.0-alpha.8
 

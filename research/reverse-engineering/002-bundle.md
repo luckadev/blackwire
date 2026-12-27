@@ -77,3 +77,7 @@ O [REA da publicação](https://github.com/luckadev/blackwire/actions/runs/52178
 ## Pausa por participante
 
 A [inspeção de 976ea65](https://github.com/luckadev/blackwire/actions/runs/52182619509/job/161363427684) leu os 298.028 bytes de `dist/app.js` e encontrou 80.756 nós na árvore sintática. Um arquivo processado, nenhum ignorado e nenhuma falha de análise. O SHA-256 `94701d2cf5d9daf0c4423b4bb5d46eeb704a36c8a86ec0a7282b4395ef081760` coincidiu com o [JavaScript instalado no Windows](https://github.com/luckadev/blackwire/actions/runs/52182619537/job/161363428033) e o [incluído no APK de teste](https://github.com/luckadev/blackwire/actions/runs/52182619537/job/161363428471). Esta conferência identifica o código empacotado. Os ensaios de transmissão e reprodução têm [relatório próprio](../../benchmarks/receiver-video.md).
+
+## Preferência de vídeo na reconexão
+
+A [inspeção de e667668](https://github.com/luckadev/blackwire/actions/runs/52184069577/job/161368100751) leu os 298.355 bytes de `dist/app.js`, com 80.870 nós e nenhuma falha de análise. O SHA-256 `34cb8fa8cb6a0d4eb66e62dfe26aee4dcca9e01b425eee16e2b53fe24c99f2f2` coincidiu com o [JavaScript instalado no Windows](https://github.com/luckadev/blackwire/actions/runs/52184069560/job/161368101206) e o [incluído no APK](https://github.com/luckadev/blackwire/actions/runs/52184069560/job/161368100887). Estes arquivos de desenvolvimento não substituíram os [instaladores públicos](../../benchmarks/alpha-8.md).

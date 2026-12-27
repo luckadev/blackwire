@@ -12,7 +12,7 @@ Os [dois instaladores públicos da alpha.7](https://github.com/luckadev/blackwir
 
 ## Pausa de vídeo em desenvolvimento
 
-A [pausa por participante](../benchmarks/receiver-video.md) existe no código após a alpha.8. No próximo ensaio com esse código, verifique o retorno da imagem depois de trocar de rede enquanto um vídeo está pausado. Meça a duração e o tráfego transitório da nova negociação. Com uma ponta na alpha.8, confira o aviso de imagem oculta e a continuidade da voz. Mantenha a avaliação pública separada do laboratório.
+A [pausa por participante](../benchmarks/receiver-video.md) existe no código após a alpha.8. Com dois clientes atualizados, o [ensaio em Chromium](../benchmarks/receiver-video.md#retorno-à-chamada) preservou a pausa após perda temporária do transporte. No aparelho, pause uma imagem, troque de rede e confira se ela só volta após o comando de retomada. Meça a duração e o tráfego transitório da nova negociação. Com uma ponta na alpha.8, confira o aviso de imagem oculta e a continuidade da voz. Mantenha a avaliação pública separada do laboratório.
 
 ## Laboratório de tela no Android
 
