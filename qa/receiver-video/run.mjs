@@ -69,6 +69,7 @@ try{
       calls[id]=createMedia({
         userId:id,root:document.getElementById(id),label:other=>other.toUpperCase(),notify:()=>{},
         send:async(to,msg)=>{
+          if(msg.videoReceipt && window.loseResume && !msg.videoReceipt.pause)return
           if(msg.videoView)window.requests.push({from:id,to,msg:structuredClone(msg)})
           for(const [other,receiver] of Object.entries(calls)){
             if(other===id||to&&other!==to)continue
@@ -104,6 +105,8 @@ try{
   }
   await pause.click()
   assert.equal(await pause.getAttribute('aria-pressed'),'true')
+  await peer('b','a').locator('[data-receive=paused]').waitFor()
+  await page.evaluate(()=>{window.loseResume=true})
   assert.ok(await peer('b','a').locator('video').evaluate(v=>v.paused&&!v.srcObject&&v.hidden))
   const paused=await measure('Only A to B suspended')
   assert.deepEqual(paused.ab.slice(0,2),[0,0])
@@ -114,5 +117,16 @@ try{
   await page.waitForFunction(()=>window.card('ab').querySelector('video').readyState>=2)
   const resumed=await measure('Resumed, same six endpoints')
   assert.ok(Object.values(resumed).every(r=>r.every(n=>n>0)))
+  await delay(8400)
+  await page.evaluate(()=>{window.loseResume=false})
+  await pause.click()
+  assert.equal(await pause.getAttribute('aria-pressed'),'true','A missing receipt must not disable pause')
+  await peer('b','a').locator('[data-receive=paused]').waitFor()
+  await page.evaluate(()=>{
+    const now=Date.now()
+    Date.now=()=>now+91000
+    document.querySelector('#b [data-action=receive-video][aria-pressed=true]').click()
+  })
+  assert.equal(await page.locator('#b').getAttribute('data-mode'),'idle')
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
