@@ -99,6 +99,9 @@ async function pauseAndResume(page,source) {
   const player=page.locator(peer+' audio')
   const resume=control(page,'play')
   assert.equal(await resume.isVisible(),false)
+  const name=await page.locator(peer+' strong').first().textContent()
+  const video=page.locator(peer+' video')
+  if(source==='camera')await video.evaluate(v=>v.pause())
   const before=await player.evaluate(audio=>{
     window.pausedRemoteStream=audio.srcObject
     audio.pause()
@@ -108,10 +111,26 @@ async function pauseAndResume(page,source) {
   assert.ok(await player.evaluate(v=>v.paused))
   assert.ok(await resume.isVisible(),'Received RTP with a paused player, but the participant has no control to resume')
   await press(page,'deafen',true)
-  await resume.click()
+  const action=source==='camera'?'Ativar reprodução':'Retomar áudio'
+  assert.equal(await resume.getAttribute('aria-label'),action+' de '+name)
+  await resume.focus()
+  await resume.press('Enter')
   await page.waitForFunction(()=>!window.remotePlayer()?.paused,null,{timeout:5000})
   assert.ok(await player.evaluate(v=>v.muted&&v.srcObject===window.pausedRemoteStream))
   await resume.waitFor({state:'hidden',timeout:5000})
+  const volume=page.locator(peer+' input[type=range]')
+  assert.ok(await volume.evaluate(el=>el===document.activeElement))
+  if(source==='camera'){
+    assert.ok(await video.evaluate(v=>!v.paused&&v.muted))
+    await video.evaluate(v=>v.pause())
+    await resume.waitFor({state:'visible',timeout:4000})
+    assert.equal(await resume.getAttribute('aria-label'),'Retomar vídeo de '+name)
+    await resume.click()
+    await resume.waitFor({state:'hidden',timeout:5000})
+    assert.ok(await video.evaluate(v=>!v.paused&&v.muted))
+    assert.ok(await player.evaluate(v=>!v.paused&&v.muted))
+    console.log('Keyboard recovery, focus, paused video and independent audio verified')
+  }
   await press(page,'deafen',false)
   await playback([page],[source])
   assert.ok(await player.evaluate(v=>v.srcObject===window.pausedRemoteStream))

@@ -1,11 +1,9 @@
-name: Voice, permissions and Windows receiver
+name: Playback, keyboard and focus
 on:
   push:
-    branches: [qa/voice-diagnostics]
+    branches: [qa/keyboard-resume]
 permissions:
   contents: read
 jobs:
   communication:
     uses: ./.github/workflows/verify.yml
-  renderer:
-    uses: ./.github/workflows/windows-voice-render.yml
