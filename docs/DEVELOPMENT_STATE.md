@@ -4,6 +4,17 @@ A [alpha.8](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.8) �
 
 [Resultados e downloads](../benchmarks/alpha-8.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
 
+## Trabalho após a alpha.8
+
+O [controle de vídeo recebido](../benchmarks/receiver-video.md) existe somente na linha de desenvolvimento. A avaliação pública continua com os mesmos arquivos e identificadores.
+
+* **TESTED** · A [revisão 976ea65](https://github.com/luckadev/blackwire/commit/976ea6581b87fd929bd9abafb68888394f15724e) passou na [comunicação](https://github.com/luckadev/blackwire/actions/runs/52182619422), na [instalação dos dois clientes](https://github.com/luckadev/blackwire/actions/runs/52182619537) e na [inspeção do pacote](../research/reverse-engineering/002-bundle.md). A verificação cobre a pausa e a retomada em uma chamada e em uma live com autenticação temporária. O laboratório de três participantes cobre o isolamento entre receptores.
+* **EXPERIMENTAL** · O [WebView2](WINDOWS-AUDIO.md) e o [emulador Android 15](ANDROID-CALL.md) mantiveram a voz sintética e recuperaram o vídeo. Os congelamentos após troca de câmera persistem. A medição de CPU corresponde ao emulador.
+* **IN DEVELOPMENT** · [Falha no retorno à chamada](../benchmarks/receiver-video.md#retorno-à-chamada). Um cliente que volta pode enviar vídeo antes de receber o novo pedido de pausa. Uma correção antecipou a preferência para a negociação. O [teste direcionado](https://github.com/luckadev/blackwire/actions/runs/52182869387/job/161364215682) passou nos dois sentidos. Repetir com perda total de pacotes e nos clientes nativos antes de integrar.
+* **BLOCKED** · A escuta entre duas pessoas, o teste com Android ARM64 e Windows 11 e a chave permanente do Android continuam pendentes. O [orçamento adicional obrigatório](COSTS.md) permanece em R$ 0.
+
+Agentes de software revisaram em paralelo o estado da chamada, os parâmetros de envio, a medição no Android e o laboratório do Windows. A coordenação aplicou a skill do projeto, REA autorizado no pacote próprio, TDD, CI/CD e humanizer. Os testes não publicam imagens, áudio nem endereços de rede dos pares.
+
 ## Avaliação 0.1.0-alpha.8
 
 * **TESTED** · [Microfone ao entrar e repetição de teclas](../benchmarks/voice-entry.md). Os testes direcionados passaram com duas conexões WebRTC no mesmo Chromium. A revisão incluiu controles acessíveis, eventos de teclado e ponteiro e o estado da faixa. O teste preservou somente medidas agregadas.

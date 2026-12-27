@@ -96,3 +96,9 @@ O [ensaio com medição por etapa](https://github.com/luckadev/blackwire/actions
 Os intervalos começam depois do comando de troca. Incluem a leitura da interface do Android pelo controlador. Não medem o tempo exato em que a janela apareceu nem o primeiro quadro apresentado no aparelho remoto. O teste exige que a faixa antiga termine, que a nova esteja ativa e que a orientação mude. A etapa seguinte mede áudio e vídeo nos dois clientes.
 
 O teste agora exige o diálogo nativo na troca de lente. Procura o controle em até seis consultas e só confirma depois de conferir o pacote de laboratório e o texto que identifica a câmera. A espera pela nova faixa continua limitada a 15 segundos depois do comando de confirmação. A pergunta ao usuário no aplicativo e os arquivos da publicação permanecem inalterados. Falta repetir em hardware real.
+
+## Pausa de vídeo com a câmera do Android ligada
+
+O [ensaio do receptor](../benchmarks/receiver-video.md) acrescenta cinco janelas ao percurso de videochamada. Usa o painel do emulador sem redimensionar. Depois das duas trocas de lente e da seleção do perfil econômico, o Android alterna a prévia, pausa o vídeo que recebe e restaura as duas imagens em ordem inversa. Cada etapa tem 2,4 s de estabilização e pelo menos 12 s de medição. O limite do processo Node passou de 330 para 450 segundos para incluir essas cinco janelas. Os prazos individuais de recuperação, de troca de lente e de permissão continuam iguais.
+
+O ensaio exige que a voz continue nos dois sentidos, que o Chromium siga recebendo vídeo do Android e que a imagem volte na mesma conexão. A leitura opcional de CPU soma os tempos de usuário e de sistema do processo QEMU. Se o runner não identificar um único processo ou se ele reiniciar, registre a medição como indisponível. O resultado não estima consumo de bateria em ARM64.

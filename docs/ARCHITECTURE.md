@@ -38,3 +38,9 @@ O [laboratório Android](ANDROID-CALL.md) usa um relay privado e uma instância 
 O [fluxo experimental](../benchmarks/android-projection.md) usa a autorização de uma única sessão, uma tela virtual, um leitor de imagens e uma porta vinculada à origem HTTPS empacotada. O JavaScript recebe imagens limitadas em memória, confirma a decodificação e liga a faixa de vídeo ao emissor da chamada. O microfone usa a faixa que já existia. A barra de parada pertence à atividade Android. O manifesto da alpha.6 exclui o serviço e o receptor de parada. O [APK da alpha.7](ANDROID-SCREEN.md) inclui os dois componentes privados e usa o servidor do piloto.
 
 Na recepção, o [controle do vídeo remoto](../benchmarks/remote-video-stop.md) guarda a faixa do receptor para a próxima troca de fonte. Ao encerrar a apresentação, desvincula o vídeo, preserva o áudio e solicita a saída dos modos de exibição associados àquele vídeo. As leituras de estatísticas ajudam a identificar interrupções sem o aviso da outra ponta.
+
+## Preferência de vídeo recebido
+
+O [módulo de recepção](../apps/web/receive.js) mantém uma escolha por participante até o fim da chamada. A descrição do WebRTC anuncia `videoControl`. Um cliente compatível pode pedir a suspensão do vídeo enviado a ele por meio de `welcome.videoView`. A resposta `welcome.videoReceipt` identifica a revisão, a escolha e o resultado da leitura dos parâmetros. A revisão só cresce dentro da negociação correspondente. Checam-se o destinatário, a sessão, a negociação, a validade do par, o modo e as permissões de live. Essas mensagens não renovam a participação nem alteram a fonte anunciada.
+
+O remetente usa `RTCRtpSender.setParameters` na conexão do solicitante e preserva a máscara das codificações anteriores. A preferência não é uma barreira de acesso nem uma garantia de economia de dados. O receptor não controla um remetente antigo ou modificado. Consulte os [ensaios](../benchmarks/receiver-video.md).

@@ -73,3 +73,7 @@ O [REA](https://github.com/luckadev/blackwire/actions/runs/52175146818/job/16133
 ## Publicação da alpha.8
 
 O [REA da publicação](https://github.com/luckadev/blackwire/actions/runs/52178500800/job/161350262107) confirmou o SHA-256 `86f3e70327c88983305da02ad495a077576b56f451358df1dec1abbdbc63e754`. O [arquivo do APK](https://github.com/luckadev/blackwire/actions/runs/52179559937) e o [arquivo instalado no Windows](https://github.com/luckadev/blackwire/actions/runs/52179635446) coincidiram com o pacote analisado. Consulte os [hashes da alpha.8](../../benchmarks/alpha-8.md).
+
+## Pausa por participante
+
+A [inspeção de 976ea65](https://github.com/luckadev/blackwire/actions/runs/52182619509/job/161363427684) leu os 298.028 bytes de `dist/app.js` e encontrou 80.756 nós na árvore sintática. Um arquivo processado, nenhum ignorado e nenhuma falha de análise. O SHA-256 `94701d2cf5d9daf0c4423b4bb5d46eeb704a36c8a86ec0a7282b4395ef081760` coincidiu com o [JavaScript instalado no Windows](https://github.com/luckadev/blackwire/actions/runs/52182619537/job/161363428033) e o [incluído no APK de teste](https://github.com/luckadev/blackwire/actions/runs/52182619537/job/161363428471). Esta conferência identifica o código empacotado. Os ensaios de transmissão e reprodução têm [relatório próprio](../../benchmarks/receiver-video.md).

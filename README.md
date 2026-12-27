@@ -40,6 +40,10 @@ Antes de testar a chamada, consulte o [roteiro para duas pessoas](docs/QA.md).
 
 Não use o piloto para dados confidenciais. O servidor consegue acessar o histórico. Na [projeção experimental do Android](docs/ANDROID-SCREEN.md), cada transmissão exige confirmação no aplicativo e no seletor do sistema. A tela inteira pode mostrar notificações. Mantenha o BLACKWIRE visível e use a barra de parada quando terminar. Não há envio de áudio do sistema, relay TURN de produção, notificações em segundo plano ou atualização silenciosa.
 
+## Em desenvolvimento
+
+Na versão de desenvolvimento, quem recebe pode [pausar o vídeo de uma pessoa](benchmarks/receiver-video.md) e continuar ouvindo a conversa. O controle também funciona para quem assiste a uma live. Com um cliente antigo, a imagem fica oculta aqui e o envio pode continuar. Os instaladores da alpha.8 ainda não têm esse botão.
+
 ## Engenharia
 
 * [Arquitetura](docs/ARCHITECTURE.md), [ameaças e privacidade](SECURITY.md), [revisão de acesso](docs/ACCESS-REVIEW.md), [franquias](docs/COSTS.md) e [matriz comparativa](research/alternatives.md).

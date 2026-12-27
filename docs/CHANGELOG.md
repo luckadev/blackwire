@@ -1,5 +1,9 @@
 # Histórico de engenharia
 
+## Em desenvolvimento após a alpha.8
+
+Agora é possível [pausar o vídeo de uma pessoa](../benchmarks/receiver-video.md) durante uma chamada ou live. O áudio continua. Quando o outro aplicativo é compatível, ele suspende a codificação para esse receptor. O aviso distingue a confirmação do remetente da simples ocultação da imagem. Uma confirmação perdida ao retomar já não impede uma nova pausa. A mudança ainda não está nos instaladores públicos.
+
 ## 0.1.0-alpha.8
 
 O [fluxo de avaliação](https://github.com/luckadev/blackwire/actions/runs/52178500800) publicou o EXE e o APK. A verificação independente conferiu os sete arquivos e o JavaScript instalado. Os dois clientes abriram e permitiram cancelar a entrada de convidado em ambientes descartáveis. O [relatório](../benchmarks/alpha-8.md) separa as medições de voz e os testes dos instaladores. A prova em hardware físico segue pendente.

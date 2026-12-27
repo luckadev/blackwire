@@ -24,3 +24,7 @@ O microfone da página de teste foi substituído por um sinal sintético. O Edge
 A cobertura é específica da negativa no Windows Server 2025. Falta um operador escolher e interromper uma janela no Windows 11 e verificar a reprodução nos alto-falantes. Consulte o [roteiro](QA.md).
 
 O [teste offline do instalador público da alpha.6](https://github.com/luckadev/blackwire/actions/runs/52158773439/job/161286531606) comparou os arquivos instalados e testou o aviso de convidado na cópia instalada. Não iniciou uma chamada. A recepção e as recusas de tela acima continuam sendo testes de laboratório.
+
+## Pausa na recepção de vídeo
+
+No [ensaio com WebView2](https://github.com/luckadev/blackwire/actions/runs/52181915352/job/161361161933), um processo Edge enviou um desenho em movimento e um sinal de áudio ao aplicativo de laboratório. O clique de pausa passou pelo controle do Windows. A função de produção suspendeu a codificação no Edge. O contador de vídeo permaneceu em 5.038 bytes enquanto o receptor recebeu 120.960 amostras de áudio. Na retomada, o total subiu a 8.245 bytes, com mais 26 quadros decodificados na mesma faixa. A negociação foi local. Nenhum seletor de tela ou sensor foi acionado nessa etapa. Consulte a [medição e os limites](../benchmarks/receiver-video.md).
