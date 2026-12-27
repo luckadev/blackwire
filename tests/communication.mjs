@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { chromium } from 'playwright'
 import { verifyMedia } from './media.mjs'
+import { verifyInviteCall } from './invite-call.mjs'
 
 const files = {'/':'text/html','/ui.css':'text/css','/media.css':'text/css','/mark.svg':'image/svg+xml','/app.js':'text/javascript'}
 const host = 'http://127.0.0.1:4123'
@@ -131,6 +132,7 @@ async function test() {
   await visible(b.getByText('Após voltar',{exact:true}))
   console.log('Realtime reconnect and catch-up')
   await create(a,'group','Estudo')
+  await verifyInviteCall({ a, b, pb })
   await create(a,'community','Oficina')
   await create(a,'private','Ensaio')
   await a.click('#members')
