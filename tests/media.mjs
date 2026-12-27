@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert'
+import { setTimeout as delay } from 'node:timers/promises'
 
 // Two authenticated Playwright pages, alone in the same room. Page a may present.
 // A disposable CI browser supplies synthetic camera, microphone and display inputs.
@@ -54,21 +55,24 @@ async function press(page, action, expected) {
 
 // https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-totalaudioenergy
 // Integrate over received sample time. A stalled stream must never count as mute.
-async function level(page) {
-  const start = await page.evaluate(() => window.inboundAudio())
+async function level(page, seconds = 2.2) {
+  // Await stats explicitly. The predicate of waitForFunction can return a truthy
+  // pending Promise before that promise resolves to a useful measurement.
+  const snapshot = () => page.evaluate(() => window.inboundAudio())
+  const start = await snapshot()
   assert.ok(start, 'Missing remote audio energy or duration')
-  const read = await page.waitForFunction(async previous => {
-    const end = await window.inboundAudio()
-    if (!end || end.duration - previous.duration < 2.2) return false
-    return { energy: end.energy - previous.energy, duration: end.duration - previous.duration }
-  }, start, { timeout: 12000, polling: 120 })
-  try {
-    const sample = await read.jsonValue()
-    assert.ok(sample.energy >= 0)
-    return Math.sqrt(sample.energy / sample.duration)
-  } finally {
-    await read.dispose()
-  }
+  const deadline = performance.now() + 12000
+  do {
+    await delay(150)
+    const end = await snapshot()
+    if (!end) continue
+    const energy = end.energy - start.energy
+    const duration = end.duration - start.duration
+    assert.ok(Number.isFinite(energy) && energy >= 0 && duration >= 0,
+      'Invalid or reset inbound counter ' + JSON.stringify({start,end}))
+    if (duration >= seconds) return Math.sqrt(energy / duration)
+  } while (performance.now() < deadline)
+  throw new Error('No progress in inbound sample time')
 }
 
 export async function verifyMedia({ a, b }) {
@@ -85,10 +89,7 @@ export async function verifyMedia({ a, b }) {
     assert.ok(baseline.every(n => n > 0.0001), 'Synthetic input must have measurable remote energy on both sides')
     await press(a, 'mic', true)
     // Allow queued packets and the decoder tail to clear before sampling.
-    await b.waitForFunction(async t => {
-      const v = await window.inboundAudio()
-      return v && v.duration - t.duration > 0.8
-    }, await b.evaluate(() => window.inboundAudio()), {timeout: 7000})
+    await level(b, 0.8)
     const muted = await level(b)
     await press(a, 'mic', false)
     const restored = await level(b)
