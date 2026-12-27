@@ -16,6 +16,7 @@ const STATE = {
   new: 'Preparando', connecting: 'Conectando', connected: 'Conectado',
   disconnected: 'Interrompido', failed: 'Falha de conexão', closed: 'Encerrado'
 }
+const JOIN_TIMEOUT = 15000
 const HEARTBEAT = 35000
 const EXPIRE = 90000
 
@@ -239,6 +240,20 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     return send(to, { type, mode: c.mode, session: c.session, source: c.source, ...data })
   }
 
+  async function register(c, data) {
+    await signal(c, null, 'hello', data)
+    if (current === c) return
+    // A delayed registration can reach the service after our first bye.
+    // Clean up only this session. Never restore its local capture or peers.
+    try {
+      await signal(c, null, 'bye')
+    } catch {
+      // Offline or permission lost. The service expires inactive sessions.
+    }
+    // An older hello can also supersede a fresh session in the same room.
+    if (current?.registered) announce(current, true)
+  }
+
   function active(c) {
     if (!c || current !== c || !c.registered || destroyed) return false
     // A suspended WebView can wake up after its lease has already elapsed.
@@ -269,7 +284,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
 
   async function renew(c, resumed) {
     try {
-      await signal(c, null, 'hello', resumed ? { resumed: true } : {})
+      await register(c, resumed ? { resumed: true } : {})
       if (!active(c)) return false
       c.confirmed = Date.now()
       c.failures = 0
@@ -967,8 +982,16 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     }
     progress.textContent = 'Confirmando acesso à sala…'
     c.starting = false
+    // Start this clock only after the user has answered any device prompt.
+    const started = Date.now()
+    const expire = () => {
+      if (current !== c || c.registered) return
+      notify('A confirmação da sala demorou demais. Entrada cancelada. Tente de novo.')
+      leave()
+    }
+    c.registrationTimer = setTimeout(expire, JOIN_TIMEOUT)
     try {
-      await signal(c, null, 'hello')
+      await register(c)
     } catch {
       if (current === c) {
         notify('Não foi possível entrar. Confira a conexão, sua permissão e a lotação da sala.')
@@ -977,6 +1000,9 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       return
     }
     if (c !== current) return
+    // Timers may have been suspended while the reply was in flight.
+    if (Date.now() - started >= JOIN_TIMEOUT) return expire()
+    clearTimeout(c.registrationTimer)
     c.registered = true
     c.confirmed = Date.now()
     root.dataset.mode = mode
@@ -997,6 +1023,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       return
     }
     current = null
+    clearTimeout(c.registrationTimer)
     clearInterval(c.heartbeat)
     clearInterval(c.monitor)
     c.abort.abort()
