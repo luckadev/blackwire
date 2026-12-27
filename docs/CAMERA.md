@@ -44,3 +44,9 @@ O aplicativo começa em **Equilibrado**. Os dois primeiros perfis pedem limites 
 O ajuste usa [applyConstraints](https://www.w3.org/TR/mediacapture-streams/#dom-mediastreamtrack-applyconstraints) na mesma faixa. O cliente mantém a seleção da câmera e informa se o sistema recusar a mudança. Você ainda pode parar de compartilhar durante o ajuste. A [captura de tela](https://www.w3.org/TR/screen-capture/#dom-mediadevices-getdisplaymedia) requer uma nova escolha no seletor do sistema a cada início. O aplicativo pede somente a imagem. A alpha.6 não envia tela no Android. O [experimento no Android](../benchmarks/android-projection.md) usa um perfil fixo e depende de autorização do sistema. A [alpha.7](ANDROID-SCREEN.md) serve para validar o comportamento sem as configurações do laboratório. O envio de áudio do sistema continua pendente.
 
 **Ocultar prévia** retira sua imagem apenas da sua tela. A outra pessoa continua recebendo o vídeo e o aviso **Câmera ligada** fica visível. Para interromper o envio, use **Desligar câmera**. Para encerrar a apresentação, use **Parar transmissão da tela**.
+
+## Receber até 12 fps
+
+No código posterior à alpha.8, o botão **Limitar a 12 fps** aparece no cartão da pessoa quando o cliente dela oferece suporte. Toque uma vez para pedir o limite e aguarde a confirmação. Toque de novo para retirar o pedido. Se não houver confirmação, use **Repetir ajuste**. A voz e a pausa da imagem têm controles separados.
+
+A escolha afeta o vídeo que você recebe dessa pessoa, inclusive quando ela apresenta a tela. Para voltar a acompanhar um movimento rápido, retire o limite. O perfil da sua própria câmera continua no painel de qualidade. Em uma live, o espectador pode pedir o limite sem ligar a câmera. Consulte os [resultados no laboratório](../benchmarks/receive-rate.md).

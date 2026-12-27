@@ -42,7 +42,7 @@ Não use o piloto para dados confidenciais. O servidor consegue acessar o histó
 
 ## Em desenvolvimento
 
-Na versão de desenvolvimento, quem recebe pode [pausar o vídeo de uma pessoa](benchmarks/receiver-video.md) e continuar ouvindo a conversa. O controle também funciona para quem assiste a uma live. Com um cliente antigo, a imagem fica oculta aqui e o envio pode continuar. Os instaladores da alpha.8 ainda não têm esse botão.
+Na versão de desenvolvimento, quem recebe pode [pausar o vídeo de uma pessoa](benchmarks/receiver-video.md) e continuar ouvindo a conversa. O controle também funciona para quem assiste a uma live. Com um cliente antigo, a imagem fica oculta aqui e o envio pode continuar. Com dois clientes atualizados, também é possível [limitar a 12 fps o vídeo de uma pessoa](benchmarks/receive-rate.md). A escolha vale para a câmera e o compartilhamento de tela que você recebe. Os instaladores da alpha.8 ainda não têm esses controles.
 
 ## Engenharia
 

@@ -81,3 +81,7 @@ A [inspeção de 976ea65](https://github.com/luckadev/blackwire/actions/runs/521
 ## Preferência de vídeo na reconexão
 
 A [inspeção de e667668](https://github.com/luckadev/blackwire/actions/runs/52184069577/job/161368100751) leu os 298.355 bytes de `dist/app.js`, com 80.870 nós e nenhuma falha de análise. O SHA-256 `34cb8fa8cb6a0d4eb66e62dfe26aee4dcca9e01b425eee16e2b53fe24c99f2f2` coincidiu com o [JavaScript instalado no Windows](https://github.com/luckadev/blackwire/actions/runs/52184069560/job/161368101206) e o [incluído no APK](https://github.com/luckadev/blackwire/actions/runs/52184069560/job/161368100887). Estes arquivos de desenvolvimento não substituíram os [instaladores públicos](../../benchmarks/alpha-8.md).
+
+## Limite de quadros por destinatário
+
+Na revisão [ae91127](https://github.com/luckadev/blackwire/commit/ae911273ed2839979c2859c8618edc3d08506a96), a [inspeção do JavaScript empacotado](https://github.com/luckadev/blackwire/actions/runs/52188255298/job/161381652620) analisou um arquivo de 301.796 bytes, com 81.944 nós na árvore sintática. Nenhum arquivo ignorado e nenhuma falha de análise. O SHA-256 `487633cc865cb7ab99be1dbfb115717fd435322af437c479271e72ca8b5dbb67` coincidiu com o código [instalado no Windows](https://github.com/luckadev/blackwire/actions/runs/52188255321/job/161381652403) e o [incluído no APK](https://github.com/luckadev/blackwire/actions/runs/52188255321/job/161381652746). A inspeção identifica o pacote desse ensaio. Consulte o [relatório de execução](../../benchmarks/receive-rate.md) para as taxas de quadros.

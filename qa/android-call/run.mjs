@@ -526,6 +526,95 @@ async function checkPattern(a,b){
   console.log('PASS: synthetic surface to WebRTC, no MediaProjection or camera in use')
 }
 
+
+// The Android viewer receives a synthetic camera before granting any sensor
+// permission. Both clients are authenticated and use the disposable relay.
+async function liveBeforePermissions(a,b){
+  phase('Join a live in a direct conversation without Android sensor grants')
+  assert.deepEqual(grants(),[false,false])
+  await b.evaluate(()=>{
+    const devices=navigator.mediaDevices
+    window.cameraRequests=0
+    const original=devices.getUserMedia
+    window.restoreProbe=()=>{devices.getUserMedia=original}
+    devices.getUserMedia=(...args)=>{window.cameraRequests++;return original.apply(devices,args)}
+  })
+  await b.click('[data-join=watch]')
+  await mode(b,'watch')
+  for(const action of ['mic','camera','screen','test-mic','flip-camera'])
+    assert.equal(await b.locator('#media [data-action='+action+']').count(),0)
+  await a.click('[data-join=live]')
+  await mode(a,'live')
+  await b.waitForFunction(()=>{
+    const p=document.querySelector('[data-peer]')
+    const video=p?.querySelector('video'),audio=p?.querySelector('audio')
+    return video?.readyState>=2&&!video.paused&&audio?.readyState>=2&&!audio.paused
+  },null,{timeout:42000})
+  await b.evaluate(()=>{window.liveReceiver=window.labPeer()})
+  async function observe(stage,paused=false){
+    await wait(1850)
+    const start=await snapshot(b)
+    const since=performance.now()
+    await wait(5500)
+    const end=await snapshot(b)
+    const seconds=(performance.now()-since)/1000
+    const duration=end.duration-start.duration
+    const rms=Math.sqrt((end.energy-start.energy)/duration)
+    const frames=end.frames-start.frames
+    const bytes=end.videoBytes-start.videoBytes
+    const transport=await b.evaluate(async()=>{
+      const pc=window.labPeer()
+      const stats=[...(await pc.getStats()).values()]
+      const outgoing=stats.filter(r=>r.type==='outbound-rtp')
+      return {
+        same:pc===window.liveReceiver && pc.connectionState==='connected',
+        tracks:pc.getSenders().filter(s=>s.track).length,
+        bytes:outgoing.reduce((sum,r)=>sum+(r.bytesSent||0),0),
+        requested:window.cameraRequests
+      }
+    })
+    const cap=await a.evaluate(()=>window.labPeer().getSenders().find(s=>s.track?.kind==='video')
+      .getParameters().encodings[0].maxFramerate??null)
+    console.log('Receiver rate live',JSON.stringify({stage,frames,seconds,bytes,rms,cap,transport,
+      samples:end.samples-start.samples,playerMs:Math.round(1000*(end.clock-start.clock))}))
+    assert.deepEqual(grants(),[false,false])
+    assert.deepEqual(transport,{same:true,tracks:0,bytes:0,requested:0})
+    assert.ok(start.count===1 && end.count===1 && end.route==='relay' && end.playing)
+    assert.ok(end.clock>start.clock+0.5 && duration>1.4 && rms>0.001 && end.samples>start.samples)
+    if(paused)assert.ok(!end.visual && frames===0 && bytes===0)
+    else assert.ok(end.visual && frames>0 && bytes>0)
+    if(['limited','paused','resumed'].includes(stage)){
+      assert.equal(cap,12)
+      assert.ok(frames/seconds<=13)
+    }else assert.equal(cap,null)
+  }
+  const change=async(action,state)=>{
+    await b.click('[data-peer] [data-action='+action+']')
+    await b.locator('[data-peer] ['+state+']').waitFor({timeout:14000})
+  }
+  await observe('original')
+  await change('limit-video','data-rate=limited')
+  await observe('limited')
+  await change('receive-video','data-receive=paused')
+  await observe('paused',true)
+  await change('receive-video','data-receive=active')
+  await observe('resumed')
+  await change('limit-video','data-rate=normal')
+  await observe('restored')
+  phase('End the live at its source and confirm the Android viewer closes its peer')
+  await a.click('[data-action=leave]')
+  await mode(a,'idle')
+  await b.locator('[data-peer]').waitFor({state:'detached'})
+  await b.waitForFunction(()=>window.liveReceiver.connectionState==='closed' && !window.labPeer())
+  if(await b.locator('#media[data-mode=watch]').count())await b.click('[data-action=leave]')
+  await mode(b,'idle')
+  assert.ok((await readPair()).every(s=>s.count===0))
+  assert.deepEqual(grants(),[false,false])
+  assert.equal(await b.evaluate(()=>window.cameraRequests),0)
+  await b.evaluate(()=>window.restoreProbe())
+  console.log('PASS: Android live viewer played synthetic input with zero outbound media and zero camera or microphone grants')
+}
+
 async function test(){
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted')
   assert.equal(shell('getprop','ro.kernel.qemu').trim(),'1')
@@ -569,6 +658,7 @@ async function test(){
   for(const p of [a,b])await button(p,'Conversar').click()
   await deliver(a,b)
   await deliver(b,a)
+  await liveBeforePermissions(a,b)
 
   phase('Enter a private room by invitation during an active call')
   await a.click('#newRoom')

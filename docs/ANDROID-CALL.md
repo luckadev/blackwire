@@ -104,3 +104,11 @@ O [ensaio do receptor](../benchmarks/receiver-video.md) acrescenta cinco janelas
 O ensaio exige que a voz continue nos dois sentidos, que o Chromium siga recebendo vídeo do Android e que a imagem volte na mesma conexão. A leitura opcional de CPU soma os tempos de usuário e de sistema do processo QEMU. Se o runner não identificar um único processo ou se ele reiniciar, registre a medição como indisponível. O resultado não estima consumo de bateria em ARM64.
 
 O [ensaio separado com três perfis de envio](../benchmarks/android-remote-profile.md) manteve as duas imagens ativas. A primeira versão da medição rejeitava a câmera em retrato. A segunda versão confere a orientação observada ao iniciar. O roteiro adicional permanece na branch de laboratório.
+
+## Limite por destinatário
+
+Depois das cinco janelas do ensaio de pausa, o laboratório mantém a prévia local e a câmera do Android no perfil econômico. Seguem três janelas de pelo menos 12 s com as duas imagens visíveis. A primeira mede o envio habitual. Na segunda, cada receptor solicita o limite de 12 fps. Na terceira, os dois retiram o pedido. O teste mantém as faixas e os pares e verifica os parâmetros nos dois remetentes. A taxa de codificação medida vem do Chromium, e a fluidez é observada no Android. O prazo de execução do processo Node passou de 450 para 510 segundos para incluir essa medição. O roteiro e os resultados estão no [relatório de cadência](../benchmarks/receive-rate.md).
+
+## Live sem permissão de captura
+
+O [teste de espectador](../benchmarks/receive-rate.md#live-no-android-antes-de-autorizar-sensores) começa depois da amizade e das mensagens em conversa direta, antes de o Android solicitar acesso aos sensores. O ensaio verifica a imagem e o áudio, a escolha de 12 fps, a pausa, a retomada e a retirada do limite. Confere os pedidos à API de captura, as permissões do sistema, as faixas de envio e os bytes de mídia transmitidos pelo espectador. O encerramento pelo apresentador precisa fechar a conexão no Android. O limite do processo Node passou de 510 para 580 segundos para incluir as cinco janelas e a negociação adicional. Os demais testes e os prazos individuais foram mantidos.

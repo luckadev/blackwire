@@ -1,5 +1,6 @@
 # Limites conhecidos e critérios para avançar
 
+* **Fluidez com o limite de 12 fps** · Os [ensaios do controle de cadência](../benchmarks/receive-rate.md) registram o efeito em cada janela do laboratório. A resolução pode variar por decisão do navegador. O controle não garante redução do tráfego nem elimina os congelamentos em Android. Confirmar a qualidade percebida e o impacto em ARM64.
 * **Pausa de vídeo por pessoa** · A [medição](../benchmarks/receiver-video.md) vale para os intervalos observados em laboratório. O cliente antigo continua enviando. A [reconexão com dois clientes atualizados](../benchmarks/receiver-video.md#retorno-à-chamada) preservou a pausa no laboratório. Ainda pode haver tráfego transitório em clientes incompatíveis. A pausa não desliga a câmera de quem envia. Repetir em duas redes e confirmar os indicadores nos aparelhos físicos.
 
 * **Vídeo na alpha.8** · O [ensaio Android](../benchmarks/android-receiver-a8.md) mostrou congelamentos após a troca de câmera com o painel original. A repetição passou e o problema de fluidez permanece em aberto. Testar em aparelho físico com a prévia visível e oculta. No [ensaio com os dois vídeos ativos](../benchmarks/android-remote-profile.md), nenhum perfil eliminou os congelamentos em todas as passagens.

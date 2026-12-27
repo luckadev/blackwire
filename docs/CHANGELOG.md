@@ -2,6 +2,10 @@
 
 ## Em desenvolvimento após a alpha.8
 
+O [novo controle no cartão da pessoa](../benchmarks/receive-rate.md) permite pedir vídeo a até 12 fps e retirar o limite sem reiniciar a chamada. A escolha também vale para quem assiste a uma live. A revisão separou a capacidade de pedir o ajuste da capacidade de aplicá-lo. Antes, o pedido podia ficar sem resposta quando só o remetente do vídeo tinha suporte ao ajuste. O teste cobre o retorno após perda de pacotes e a troca de câmera para tela. A [segunda sequência de perfis](../benchmarks/android-remote-profile.md) registrou também as dimensões da imagem durante cada janela.
+
+O [ensaio de live no Android](../benchmarks/receive-rate.md#live-no-android-antes-de-autorizar-sensores) agora verifica a reprodução e o encerramento antes de conceder acesso à câmera ou ao microfone do espectador. Os testes de voz e vídeo continuam depois dessa etapa.
+
 Agora é possível [pausar o vídeo de uma pessoa](../benchmarks/receiver-video.md) durante uma chamada ou live. O áudio continua. Quando o outro aplicativo é compatível, ele suspende a codificação para esse receptor. O aviso distingue a confirmação do remetente da simples ocultação da imagem. Uma confirmação perdida ao retomar já não impede uma nova pausa. Ao reconectar, o aplicativo já inclui a preferência na negociação inicial. Isso evitou o [envio breve de vídeo](../benchmarks/receiver-video.md#retorno-à-chamada) observado antes da confirmação. A mudança ainda não está nos instaladores públicos.
 
 A [comparação de três perfis com vídeo ativo](../benchmarks/android-remote-profile.md) passou após corrigir a verificação de orientação no laboratório. O teste usa as escolhas existentes e não altera a configuração de quem instala o aplicativo.

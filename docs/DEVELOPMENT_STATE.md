@@ -6,6 +6,17 @@ A [alpha.8](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.8) �
 
 ## Trabalho após a alpha.8
 
+Na revisão [ae91127](https://github.com/luckadev/blackwire/commit/ae911273ed2839979c2859c8618edc3d08506a96), a pessoa que recebe vídeo pode pedir o limite de 12 fps. A escolha é opcional e só vale naquela chamada. O ajuste não foi publicado na alpha.8.
+
+* **TESTED** · [Comunicação](https://github.com/luckadev/blackwire/actions/runs/52188255289) com 44 testes unitários aprovados, auditoria do npm, chamada entre duas contas, live, reconexão, áudio em grupo, perda de acesso e interação entre pausa e limite. Os [testes de instalação e abertura](https://github.com/luckadev/blackwire/actions/runs/52188255321) passaram em Windows x64 e Android 15. O pacote corresponde à [análise REA](../research/reverse-engineering/002-bundle.md#limite-de-quadros-por-destinatário).
+* **EXPERIMENTAL** · O [controle de cadência](../benchmarks/receive-rate.md) foi medido em Chromium, WebView2 e Android WebView. No emulador Android, os congelamentos diminuíram nas janelas limitadas e ainda ocorreram. A resolução recebida variou. A [comparação dos perfis na ordem inversa](../benchmarks/android-remote-profile.md#repetição-em-outra-ordem) também não identificou um perfil que evitasse as travadas em todas as janelas.
+* **TESTED** · No [ensaio de live em Android 15](../benchmarks/receive-rate.md#live-no-android-antes-de-autorizar-sensores), um espectador recebeu o vídeo e o áudio do Chromium antes de autorizar câmera ou microfone. Não houve pedidos de captura nem mídia RTP publicada pelo espectador. O teste entrou na rotina Android e preservou os cenários de chamada bidirecional.
+* **IN DEVELOPMENT** · Repetir com aparelhos físicos e redes independentes. [Roteiro e prioridades](CURRENT_GOAL.md). Não há evidência de que esse ajuste economize bateria. O [custo adicional obrigatório](COSTS.md) continua em R$ 0.
+
+Agentes de software revisaram os parâmetros WebRTC, as medições por destinatário e a negociação entre clientes com capacidades diferentes. O trabalho usou a skill do projeto, testes antes da implementação, CI/CD, REA sobre o pacote próprio e humanizer na revisão dos textos.
+
+### Pausa de vídeo por pessoa
+
 O [controle de vídeo recebido](../benchmarks/receiver-video.md) existe somente na linha de desenvolvimento. A avaliação pública continua com os mesmos arquivos e identificadores.
 
 * **TESTED** · A [revisão 976ea65](https://github.com/luckadev/blackwire/commit/976ea6581b87fd929bd9abafb68888394f15724e) passou na [comunicação](https://github.com/luckadev/blackwire/actions/runs/52182619422), na [instalação dos dois clientes](https://github.com/luckadev/blackwire/actions/runs/52182619537) e na [inspeção do pacote](../research/reverse-engineering/002-bundle.md). A verificação cobre a pausa e a retomada em uma chamada e em uma live com autenticação temporária. O laboratório de três participantes cobre o isolamento entre receptores.

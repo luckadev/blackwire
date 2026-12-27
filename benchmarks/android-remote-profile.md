@@ -1,6 +1,6 @@
 # Perfil de quem envia e fluidez no Android
 
-**EXPERIMENTAL** · Nesta chamada, o Android registrou menos congelamentos quando o remetente usou **Economia**. O resultado variou entre as duas passagens pelo mesmo perfil. O aplicativo continua com a seleção manual e sem mudança do padrão. Quem testa uma conexão instável pode pedir à pessoa que transmite para experimentar **Economia** em **Qualidade da câmera** ou **Qualidade de vídeo e tela**. Em grupo, mudar o perfil da própria câmera afeta todos os destinatários.
+**EXPERIMENTAL** · O perfil **Economia** teve menos congelamentos que o **Equilibrado** na primeira chamada. Na repetição, a contagem variou de 5 a 8 com **Economia** e ficou em 7 com **Equilibrado**. O aplicativo continua com a seleção manual e sem mudança do padrão. Quem testa uma conexão instável pode pedir à pessoa que transmite para experimentar **Economia** em **Qualidade da câmera** ou **Qualidade de vídeo e tela**. Em grupo, mudar o perfil da própria câmera afeta todos os destinatários.
 
 ## O ensaio
 
@@ -22,8 +22,22 @@ O [coletor](../qa/android-call/continuity.mjs) mediu cinco janelas na ordem abai
 
 Com **Equilibrado**, a mesma câmera de 960 × 540 terminou uma janela em 320 × 180 e a outra em 960 × 540 no receptor. A dimensão do último quadro não revela todas as mudanças de resolução. A saída de áudio avançou nas cinco janelas. O Chromium decodificou entre 129 e 133 quadros do Android em cada uma.
 
+## Repetição em outra ordem
+
+A [segunda execução](https://github.com/luckadev/blackwire/actions/runs/52186658368/job/161376508617) inverteu os perfis das pontas e do centro da sequência. O [roteiro](https://github.com/luckadev/blackwire/tree/e5649a9a2cee9585db911d8467e1413312ad4a7a/qa/android-call) manteve os dois vídeos ativos e a prévia visível. A câmera virtual do Android continuou em 270 × 480 a 12 fps. Para identificar mudanças de resolução, o coletor registrou as dimensões no começo de cada janela e voltou a consultá-las depois de cada espera de 400 ms. As dimensões não mudaram nas amostras de uma mesma janela. Uma transição mais curta pode passar despercebida.
+
+| Perfil | Imagem no Android | Janela em ms | Bytes de vídeo | Decodificados | Descartados | Congelamentos | Tempo congelado em ms | Saída de áudio em ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Poucos dados | 320 × 180 | 12.363 | 126.840 | 124 | 0 | 3 | 966 | 9.260 |
+| Economia | 480 × 270 | 12.174 | 172.681 | 147 | 0 | 8 | 2.316 | 9.720 |
+| Equilibrado | 960 × 540 | 12.532 | 761.964 | 160 | 75 | 7 | 3.581 | 9.900 |
+| Economia | 480 × 270 | 12.327 | 174.044 | 148 | 0 | 5 | 1.568 | 9.900 |
+| Poucos dados | 320 × 180 | 12.371 | 103.653 | 125 | 0 | 0 | 0 | 9.850 |
+
+Com Equilibrado, o receptor descartou 75 quadros e acumulou 3.581 ms de congelamento. Com Economia e Poucos dados, o contador de descarte não avançou. Mesmo assim houve congelamentos em três dessas quatro janelas. Na última janela, com Poucos dados, o contador de congelamentos ficou em zero. O perfil também produziu uma imagem menor, de 320 × 180. Conferir a legibilidade antes de escolher essa opção para a câmera. O ensaio foi de câmera, sem avaliar texto em compartilhamento de tela.
+
 ## Limites
 
-A [definição de congelamento](https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-freezecount) leva em conta o intervalo médio entre quadros. Mudar a cadência altera também o limiar. O [tempo acumulado](https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-totalfreezesduration) pode atravessar a borda da janela. Foram cinco observações em uma única chamada, com uma só passagem por Poucos dados. A comparação não separa adaptação do codificador, carga da máquina e variação do receptor. Não há medida de nitidez percebida, bateria ou escuta humana.
+A [definição de congelamento](https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-freezecount) leva em conta o intervalo médio entre quadros. Mudar a cadência altera também o limiar. O [tempo acumulado](https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-totalfreezesduration) pode atravessar a borda da janela. Foram dez janelas em duas chamadas. A primeira teve uma passagem por Poucos dados e a segunda teve uma passagem por Equilibrado. A comparação não separa adaptação do codificador, carga da máquina e variação do receptor. Não há medida de nitidez percebida, bateria ou escuta humana.
 
-Na próxima comparação, repetir a ordem inversa e registrar as mudanças de resolução durante cada intervalo. Em Android ARM64, manter o mesmo enquadramento e a mesma rede, avaliar a legibilidade e ouvir nos dois sentidos com consentimento e sem gravação. O [teste de pausa seletiva](receiver-video.md) mede outro cenário, em que a pessoa escolhe receber apenas a voz de um participante.
+Na próxima comparação, separar o efeito do limite de quadros por destinatário do efeito da resolução de captura. Em Android ARM64, manter o mesmo enquadramento e a mesma rede, avaliar a legibilidade e ouvir nos dois sentidos com consentimento e sem gravação. O [teste de pausa seletiva](receiver-video.md) mede outro cenário, em que a pessoa escolhe receber apenas a voz de um participante.

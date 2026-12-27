@@ -12,7 +12,9 @@ Os [dois instaladores públicos da alpha.7](https://github.com/luckadev/blackwir
 
 ## Fluidez com os dois vídeos ativos
 
-Repetir a [comparação do perfil de envio](../benchmarks/android-remote-profile.md) em ordem inversa, com registro da resolução recebida ao longo da janela. A primeira sequência variou até entre passagens pelo mesmo perfil. Antes de mudar o padrão, confirmar a leitura do texto, o movimento e a continuidade da fala em aparelhos reais.
+As [duas sequências de perfis](../benchmarks/android-remote-profile.md) mostraram variação até entre janelas com a mesma configuração. No código posterior à alpha.8, [Limitar a 12 fps](../benchmarks/receive-rate.md) permite reduzir a cadência por destinatário. Em Android ARM64 e Windows 11, comparar a mesma cena com e sem limite. Manter o mesmo perfil de captura e registrar taxa real, continuidade da voz, legibilidade e consumo de dados nos dois sentidos. Em grupo, verificar também a imagem que chega à terceira pessoa. Não gravar a conversa. A alpha.8 permanece disponível para o percurso de voz sem o novo botão.
+
+Em uma live com uma pessoa assistindo, comparar o [resultado do emulador](../benchmarks/receive-rate.md#live-no-android-antes-de-autorizar-sensores) com o aplicativo em Android ARM64. Usar um perfil de teste sem permissões de captura. Conferir o áudio, a imagem, a ausência de pedidos de permissão e o fechamento da conexão quando o apresentador sai. Para a alpha.8, desconsiderar o controle de 12 fps.
 
 ## Pausa de vídeo em desenvolvimento
 
