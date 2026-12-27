@@ -50,7 +50,7 @@ internal static class RenderObserver
         {
             var request = JsonSerializer.Deserialize<JsonElement>(line);
             var op = request.GetProperty("op").GetString();
-            if (op is "watch" or "play" or "deafen" or "leave" or "voice" or "screen" or "fullscreen")
+            if (op is "watch" or "play" or "deafen" or "leave" or "voice" or "screen" or "fullscreen" or "receive-video")
             {
                 var target = await core.ExecuteScriptAsync("window.pointFor('" + op + "')");
                 if (target != "null")

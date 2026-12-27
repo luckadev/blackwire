@@ -23,7 +23,7 @@ const room = createMedia({
   notify:message => { if (!screen.notify(message)) errors++ },
   send:async (_,message) => { queue.push(message) }
 })
-let firstVideo
+let firstVideo, firstPeer
 window.lab = {
   receive:message => room.receive('publisher',message),
   drain:() => queue.splice(0),
@@ -31,8 +31,10 @@ window.lab = {
     const player = root.querySelector('[data-peer] audio')
     const video = root.querySelector('[data-peer] video')
     const track = video?.srcObject?.getVideoTracks()[0]
-    if (track && !firstVideo) firstVideo = track
+    if (track && !firstVideo) { firstVideo = track; firstPeer = peer }
     const state = {
+      receive:root.querySelector('[data-peer] [data-action=receive-video]')?.dataset.receive,
+      samePeer:!!firstPeer && firstPeer === peer,
       full:!!video && document.fullscreenElement === video,
       sameTrack:!!track && track === firstVideo,
       cleared:!!video && video.hidden && video.paused && !video.srcObject && video.readyState === 0 &&

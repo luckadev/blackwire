@@ -78,5 +78,9 @@ jobs:
         run: |
           ./node_modules/.bin/eslint qa/voice-entry
           node qa/voice-entry/run.mjs
+      - name: Selective video pause with six active voice paths
+        run: |
+          ./node_modules/.bin/eslint qa/receiver-video
+          node qa/receiver-video/run.mjs
       - name: Three-way voice, removal and continuity of the remaining connection
         run: BW_FIXTURES=1 node tests/group-voice.mjs

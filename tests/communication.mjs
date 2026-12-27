@@ -74,6 +74,16 @@ async function pageFor(width) {
         local: pc.currentLocalDescription?.type, remote: pc.currentRemoteDescription?.type
       }))
     })
+    window.videoCounters = async () => {
+      const live = [...peers].filter(pc => pc.connectionState === 'connected')
+      if (live.length !== 1) return null
+      for (const r of (await live[0].getStats()).values()) {
+        if (r.type === 'inbound-rtp' && r.kind === 'video') {
+          return {bytes:r.bytesReceived,frames:r.framesDecoded}
+        }
+      }
+      return null
+    }
     window.inboundAudio = async (includeDisconnected = false) => {
       const live = [...peers].filter(pc => includeDisconnected || pc.connectionState === 'connected')
       if (live.length !== 1) return null
