@@ -312,19 +312,27 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       volume.oninput = () => { p.audio.volume = Number(volume.value) }
       const blocked = new Set()
       const play = button(controls, 'Ativar reprodução', 'play', () => {
+        if (!isCurrent(c,p)) return
         for (const player of blocked) startPlayer(player,true)
       })
       play.hidden = true
+      function syncPlayer(player) {
+        if (!isCurrent(c,p)) return
+        if (player.paused && player.srcObject?.active) blocked.add(player)
+        else blocked.delete(player)
+        play.hidden = !blocked.size
+        play.textContent = blocked.size === 1 && blocked.has(p.audio) ? 'Retomar áudio' : 'Ativar reprodução'
+      }
+      // A system interruption can pause a previously playing stream without
+      // rejecting play(). Offer a user gesture. Never unmute or change sinks.
+      p.audio.onpause = p.audio.onplaying = () => syncPlayer(p.audio)
       function startPlayer(player, manual = false) {
         const stream = player.srcObject
         player.play().then(() => {
-          if (!isCurrent(c,p) || player.srcObject !== stream) return
-          blocked.delete(player)
-          play.hidden = !blocked.size
+          if (player.srcObject === stream) syncPlayer(player)
         }).catch(() => {
           if (!isCurrent(c,p) || player.srcObject !== stream || !player.paused) return
-          blocked.add(player)
-          play.hidden = false
+          syncPlayer(player)
           if (manual) notify('O dispositivo não autorizou a reprodução.')
         })
       }
