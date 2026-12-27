@@ -131,6 +131,43 @@ export function summarizeRtp(stats, now, previous, showVideo = true) {
   }
 }
 
+// Keep just one baseline inside this peer. Never expose report IDs or store
+// RTCStatsReports, which may contain network addresses and other private data.
+export function voiceWindow() {
+  let previous
+  return stats => {
+    const last = previous
+    previous = undefined
+    let audio
+    for (const row of stats.values()) {
+      if (row.type !== 'inbound-rtp' || row.kind !== 'audio') continue
+      if (audio) return ''
+      audio = row
+    }
+    if (!audio?.id || !valid(audio.timestamp)) return ''
+    const { id, timestamp, totalSamplesReceived, concealedSamples,
+      jitterBufferDelay, jitterBufferEmittedCount } = audio
+    previous = { id, timestamp, totalSamplesReceived, concealedSamples,
+      jitterBufferDelay, jitterBufferEmittedCount }
+    if (!last || last.id !== id || timestamp <= last.timestamp || timestamp - last.timestamp > 8000) return ''
+
+    const delta = key => valid(last[key]) && valid(previous[key]) && previous[key] >= last[key]
+      ? previous[key] - last[key] : undefined
+    const samples = delta('totalSamplesReceived')
+    const replaced = delta('concealedSamples')
+    const delay = delta('jitterBufferDelay')
+    const emitted = delta('jitterBufferEmittedCount')
+    const parts = []
+    if (samples > 0 && replaced <= samples) {
+      const ratio = 100 * replaced / samples
+      const percent = ratio > 0 && ratio < 0.1 ? '<0,1' : (Math.round(ratio * 10) / 10).toString().replace('.', ',')
+      parts.push('Amostras de voz substituídas ' + percent + '%')
+    }
+    if (emitted > 0 && valid(delay)) parts.push('Buffer de voz ' + Math.round(delay * 1000 / emitted) + ' ms')
+    return parts.join(' · ')
+  }
+}
+
 async function sample(p) {
   if (p.sampling || p.pc.connectionState === 'closed') return
   p.sampling = true
@@ -139,12 +176,13 @@ async function sample(p) {
     if (p.pc.connectionState === 'closed') return
     const result = summarizeRtp(stats, performance.now(), p.last, p.source !== 'none')
     p.last = result.next
-    p.stats.textContent = ['ICE ' + p.pc.iceConnectionState, result.text].filter(Boolean).join(' · ')
+    p.stats.textContent = ['ICE ' + p.pc.iceConnectionState, result.text, p.voice(stats)].filter(Boolean).join(' · ')
     Object.assign(p.stats.dataset, result.counters)
     p.speaking.hidden = !result.speaking
   } catch {
     p.stats.textContent = 'Diagnóstico indisponível'
     p.last = null
+    p.voice = voiceWindow()
     p.speaking.hidden = true
   } finally {
     p.sampling = false
@@ -351,6 +389,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       }
     }
     setSource(p, source)
+    p.voice = voiceWindow()
     p.stats = node('output', p.card)
     p.stats.setAttribute('aria-live', 'off')
     p.stats.setAttribute('aria-label', 'Diagnóstico de ' + name)

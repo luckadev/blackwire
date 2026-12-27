@@ -287,6 +287,14 @@ export async function verifyMedia({ a, b }) {
       'elapsed ms including startup and stats interval', Math.round(performance.now() - started))
 
     await playback([a,b],['none','none'])
+    // Chromium exposes both optional measures. Wait for two observations from
+    // the same inbound audio stream, without requesting any extra media.
+    for (const page of [a,b]) {
+      await page.locator(peer+' output').filter({
+        hasText:/Amostras de voz substituídas [<0-9,]+% · Buffer de voz [0-9]+ ms/
+      }).waitFor({timeout:12000})
+    }
+    console.log('Both peers displayed interval voice metrics during audio-only playback')
     await pauseAndResume(b,'none')
     const baseline = await Promise.all([level(a), level(b)])
     assert.ok(baseline.every(n => n > 0.0001), 'Synthetic input must have measurable remote energy on both sides')
