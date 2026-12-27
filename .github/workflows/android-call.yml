@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [qa/android-call]
+    branches: [qa/android-lens-consent]
   workflow_dispatch:
     inputs:
       markers:

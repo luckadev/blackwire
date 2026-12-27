@@ -174,6 +174,7 @@ async function requestLens(p){
   const flip=p.locator('[data-action=flip-camera]')
   const select=p.locator('select[data-device=videoinput]')
   const orientation=await flip.isVisible()
+  console.log('Lens action available',orientation?'flip':'selector')
   if(orientation)await flip.click()
   else{
     await select.waitFor()
@@ -181,6 +182,7 @@ async function requestLens(p){
     await select.selectOption({index})
     await p.click('[data-action=switch-camera]')
   }
+  console.log('Lens action submitted')
   return {preview,orientation}
 }
 
@@ -195,7 +197,10 @@ async function appConsent({required=false,microphone=false,note=()=>{},accept=tr
     }catch{continue}
     const target=(xml.match(/<node [^>]*>/g)||[]).find(node=>node.includes('package="'+pkg+'"')&&node.includes('resource-id="android:id/button1"'))
     if(!target){
-      if(required)continue
+      if(required){
+        console.log('Waiting for the app consent control, sample',i+1)
+        continue
+      }
       return
     }
     assert.ok(xml.includes('Permitir acesso nesta chamada?')&&xml.includes('câmera'))
@@ -211,14 +216,21 @@ async function appConsent({required=false,microphone=false,note=()=>{},accept=tr
 
 async function switchLens(p,note=()=>{}){
   const {preview,orientation}=await requestLens(p)
-  await appConsent({note})
+  const started=performance.now()
+  // A second capture uses the Android permissions granted in this same
+  // call. The application still requires its own camera consent dialog.
+  await appConsent({required:true,note:()=>{
+    console.log('Observed app camera consent, elapsed ms',Math.round(performance.now()-started))
+    note()
+  }})
+  console.log('Camera consent submitted, elapsed ms',Math.round(performance.now()-started))
   await p.waitForFunction(({preview,orientation})=>{
     const track=document.querySelector(preview)?.srcObject?.getVideoTracks()[0]
     if(!track||track.readyState!=='live'||!track.enabled||window.previousCamera.readyState!=='ended')return false
     const key=orientation?'facingMode':'deviceId'
     return !!track.getSettings()[key]&&!!window.previousSettings[key]&&track.getSettings()[key]!==window.previousSettings[key]
   },{preview,orientation},{timeout:15000})
-  console.log('Old Android track ended. Different camera via',orientation?'orientation':'selector')
+  console.log('Old Android track ended. Different camera via',orientation?'orientation':'selector','elapsed ms',Math.round(performance.now()-started))
 }
 
 // The second call uses the Android permissions granted in the first call.
@@ -452,6 +464,13 @@ try{
   for(const p of [desktopPage,phone])if(p&&!p.isClosed()){
     console.log('Aggregate client state',await snapshot(p).catch(()=>null))
   }
+  if(phone&&!phone.isClosed())console.log('Lens state',await phone.evaluate(()=>{
+    const track=document.querySelector('video[aria-label="Prévia local"]')?.srcObject?.getVideoTracks()[0]
+    const old=window.previousCamera
+    return {old:old?.readyState,now:track?.readyState,enabled:track?.enabled,
+      changed:!!(track&&old&&track!==old),cancelVisible:document.querySelector('[data-action=cancel-camera]')?.hidden===false,
+      disabled:document.querySelector('[data-action=camera]')?.disabled}
+  }).catch(()=>null))
   console.log('Android permission counts',grants())
   process.exitCode=1
 }finally{
