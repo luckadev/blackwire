@@ -10,6 +10,10 @@ Em avaliações anteriores, os [EXEs públicos](https://github.com/luckadev/blac
 
 Os [dois instaladores públicos da alpha.7](https://github.com/luckadev/blackwire/actions/runs/52172138169) passaram na recusa de cadastro sem criar conta. A [repetição em Android 15](https://github.com/luckadev/blackwire/actions/runs/52172914388/job/161332005760) passou nas duas recusas de tela. No próximo ensaio em aparelho físico, conferir se a recusa deixa a voz ativa e a projeção encerrada. Um [pacote sem conteúdo de imagem](../benchmarks/android-projection.md#contadores-após-a-recusa) pode aparecer mesmo numa chamada de voz.
 
+## Fluidez com os dois vídeos ativos
+
+Repetir a [comparação do perfil de envio](../benchmarks/android-remote-profile.md) em ordem inversa, com registro da resolução recebida ao longo da janela. A primeira sequência variou até entre passagens pelo mesmo perfil. Antes de mudar o padrão, confirmar a leitura do texto, o movimento e a continuidade da fala em aparelhos reais.
+
 ## Pausa de vídeo em desenvolvimento
 
 A [pausa por participante](../benchmarks/receiver-video.md) existe no código após a alpha.8. Com dois clientes atualizados, o [ensaio em Chromium](../benchmarks/receiver-video.md#retorno-à-chamada) preservou a pausa após perda temporária do transporte. No aparelho, pause uma imagem, troque de rede e confira se ela só volta após o comando de retomada. Meça a duração e o tráfego transitório da nova negociação. Com uma ponta na alpha.8, confira o aviso de imagem oculta e a continuidade da voz. Mantenha a avaliação pública separada do laboratório.
