@@ -1,0 +1,24 @@
+# Arquitetura do piloto
+
+O núcleo roda em módulos JavaScript com APIs da Web, empacotados com esbuild. A biblioteca supabase-js usa Auth, PostgREST e Realtime. A interface não carrega scripts de CDN. As páginas são embaladas no instalador e no APK. O servidor de CI só atende os dois navegadores durante testes.
+
+| Opção | Evidência e decisão |
+|---|---|
+| [Tauri 2](https://v2.tauri.app/reference/webview-versions/) | Usa WebView2 no Windows e WebView no Android. Exigiria uma camada nativa para permissões e captura além da integração Rust. Reavaliar se os plugins trouxerem benefícios medidos. |
+| [Electron](https://www.electronjs.org/docs/latest/api/desktop-capturer) | Dá controle sobre o Chromium e as fontes de tela no desktop. Não resolve o Android e incorpora um motor adicional à distribuição. |
+| [Flutter WebRTC](https://flutter-webrtc.org/docs/flutter-webrtc/api-docs/media-devices/) | Alternativa para acesso nativo a dispositivos. Exigiria validar os plugins de captura, áudio e reconexão em cada alvo e outra base de apresentação. |
+| [WebView2](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution) e [Android WebView](https://developer.android.com/reference/android/webkit/PermissionRequest) | Opção experimental. Dois hosts pequenos, acesso a APIs por origem e testes de integração com o mesmo conteúdo. Ainda precisam de testes cruzados em hardware. |
+
+## Caminho dos dados
+
+O login produz uma sessão do Supabase Auth. A pessoa escolhe o nome de exibição. Pedidos de amizade e convites são aceitos explicitamente. A conversa direta requer amizade nos dois sentidos. Sala privada, grupo, comunidade e música usam uma sala cada. Comunidades com vários canais e categorias ainda não existem.
+
+Em cada abertura o cliente assina os eventos da sala e lê as 50 mensagens mais recentes. Ao reconectar, pagina a lacuna pelos IDs. Um nonce por tentativa lógica evita duplicação de envio. O navegador atualiza o histórico em ordem e usa textContent. A lista ainda precisa de virtualização. A tabela changes avisa sobre alterações de acesso sem entregar detalhes a terceiros.
+
+Na entrada da chamada, o navegador pede a mídia selecionada. Uma sessão por pessoa e sala troca eventos hello, welcome, description, candidate e bye. O servidor verifica membro, cargo, modo, bloqueios e destino. Ofertas, respostas e candidatos usam a sinalização efêmera. A mídia segue diretamente por WebRTC. As estatísticas vêm de [getStats](https://www.w3.org/TR/webrtc-stats/). O limite de quatro presenças de mídia é um teto preventivo, não uma medição de capacidade. Uma live admite um apresentador. Sem TURN, pares em redes incompatíveis podem não se conectar.
+
+Sessions registra links canônicos como mensagens com tipo próprio. A fila acompanha o histórico carregado. Não há extração, busca automática de metadados, mistura de áudio ou bot de retransmissão. O player oficial, a votação e a reprodução sincronizada de arquivos autorizados são trabalhos futuros.
+
+## Licenças
+
+O código próprio usa MIT. As dependências JS de produção travadas na versão inicial declaram MIT ou 0BSD. WebView2 e o instalador têm termos próprios. O Android depende da WebView do sistema. Confira os avisos dos pacotes, os termos de redistribuição e o inventário do release antes de distribuir. Nenhuma licença sobre música é conferida pela licença do código.

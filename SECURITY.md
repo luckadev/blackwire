@@ -1,0 +1,21 @@
+# Segurança e privacidade
+
+Este projeto está em testes. Não use para conversas confidenciais. Reporte detalhes em privado pelo canal de segurança do GitHub quando disponível. Se o canal privado estiver desativado, peça contato em uma issue sem incluir dados sensíveis. Não publique chaves, sessões, capturas de pessoas, strings de conexão, sinalização, endereços IP ou mensagens.
+
+## Quem tem acesso
+
+O Supabase Auth gerencia a senha e a sessão. O aplicativo guarda a sessão no armazenamento da WebView. Um dispositivo comprometido pode expô-la. O modo convidado não comprova identidade e perde o acesso ao sair. Não há rotação entre dispositivos pela interface nem cofre nativo de credenciais nesta versão.
+
+O cliente usa HTTPS e WSS. A configuração de [cliente público](https://supabase.com/docs/guides/getting-started/api-keys) identifica o projeto e não confere acesso administrativo. A autorização ocorre no banco, com uso do ID extraído da sessão. Permissões de leitura passam por RLS e mutações passam pelas funções da API. O esquema bw não deve ser exposto. Não existe chave service_role no pacote.
+
+O provedor de dados e administradores com privilégios suficientes podem ler mensagens, contatos, identificadores e sinalização. Não há promessa de criptografia de ponta a ponta do produto. Quem entra em uma sala pode ler o histórico disponível. O bloqueio restringe a leitura e novas interações entre os dois usuários, sem apagar cópias anteriores.
+
+WebRTC negocia chaves de transporte entre pares. Use apenas salas confiáveis. Uma conexão direta pode revelar o endereço de rede aos demais participantes. O STUN público da Cloudflare recebe consultas de rede. O aplicativo não grava chamadas. Um cliente modificado ou outro aparelho pode gravar o que recebe. O encerramento remoto de pares depende da cooperação dos clientes. Não há SFU para interromper mídia centralmente.
+
+## Armazenamento
+
+A sinalização deixa de ser legível após 90 segundos. Uma tarefa por minuto remove registros vencidos. Contas, mensagens, vínculos e histórico administrativo persistem no serviço. Ainda faltam política definitiva de retenção, portabilidade, transferência de salas e exclusão de conta pelo titular. Sair da conta não apaga dados. O piloto não aceita uploads.
+
+## Resposta
+
+Em caso de abuso interrompa novas inscrições de convidados no projeto dedicado, confira o total diário e analise eventos sem copiar conteúdo. Um limite diário não substitui controle de abuso na borda. Revogue sessões comprometidas no provedor e considere a validade de tokens já emitidos. Congele a distribuição se a origem ou a integridade do pacote não puder ser demonstrada.
