@@ -19,6 +19,7 @@ async function measure() {
     audio.addEventListener(event, () => { transitions[event]++ }, {signal:observer.signal})
   }
 
+  const renderer = { samples:0, notReady:0, paused:0, muted:0, hidden:0, end:null }
   // Callbacks can be skipped under load. Only an adjacent pair of frame
   // numbers provides an unambiguous interval between consecutive submissions.
   const compositor = {
@@ -56,6 +57,17 @@ async function measure() {
     const clock = audio.currentTime
     const playing = !audio.paused && !audio.muted && audio.readyState >= 2
     const videoReady = !video.paused && video.readyState >= 2 && video.videoWidth > 0
+    const track = video.srcObject?.getVideoTracks()[0]
+    renderer.samples++
+    if (!videoReady) renderer.notReady++
+    if (video.paused) renderer.paused++
+    if (track?.muted) renderer.muted++
+    if (video.hidden) renderer.hidden++
+    renderer.end = {
+      paused:video.paused, readyState:video.readyState, width:video.videoWidth,
+      connected:video.isConnected, hidden:video.hidden, current:document.querySelector('[data-peer] video') === video,
+      track:track?.readyState ?? 'none', muted:track?.muted ?? null
+    }
     const report = await pc.getStats()
     const cost = performance.now()-now
     const rows = [...report.values()]
@@ -123,7 +135,7 @@ async function measure() {
     if (last) compositor.tailMs = round(performance.now()-last.now)
     return {
       total:between(first,prior),worst,intervals:count,
-      maxIntervalMs:maxInterval,maxStatsCallMs:round(maxCost),transitions,compositor
+      maxIntervalMs:maxInterval,maxStatsCallMs:round(maxCost),transitions,compositor,renderer
     }
   } finally {
     observer.abort()
