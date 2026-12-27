@@ -58,7 +58,11 @@ export function videoChoice({control, retry, status, name, peer, choices, send, 
       control.hidden = peer.source === 'none' && !paused() && !state
     },
     connected() {
-      if (current() && (paused() || state === 'retry' || state === 'resuming')) request()
+      // A resume can happen after our offer but before the answer tells us
+      // the other peer supports this extension. Reconcile exactly once.
+      const reconcile = peer.requestedPause && peer.videoControl
+      peer.requestedPause = false
+      if (current() && (paused() || reconcile || state === 'retry' || state === 'resuming')) request()
     },
     acknowledge(receipt) {
       if (!current() || !version || receipt?.revision !== version || receipt.pause !== paused() ||

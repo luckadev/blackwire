@@ -73,6 +73,10 @@ try{
           if(msg.type==='description' && (id==='c'||to==='c'))delete msg.videoControl
           if(msg.videoReceipt && window.loseResume && !msg.videoReceipt.pause)return
           if(msg.videoView)window.requests.push({from:id,to,msg:structuredClone(msg)})
+          if(window.delayAnswer && id==='b' && to==='a' && msg.description?.type==='answer'){
+            window.delayAnswer=false
+            await new Promise(resolve=>{window.answerNow=resolve})
+          }
           if(msg.videoView && window.holdPreference)await new Promise(resolve=>setTimeout(resolve,1500))
           for(const [other,receiver] of Object.entries(calls)){
             if(other===id||to&&other!==to)continue
@@ -135,7 +139,20 @@ try{
   }
   console.log('First video on replacement while paused',JSON.stringify(bursts))
   assert.ok(bursts.every(r=>r.frames===0&&r.bytes===0),'A returning sender published before applying the pause')
-  await page.evaluate(()=>{window.requests=[]})
+  // Resume on the offerer while the answer and capability flag are pending.
+  await control('a','b').click()
+  await peer('a','b').locator('[data-receive=paused]').waitFor()
+  await page.evaluate(async()=>{window.delayAnswer=true;await window.calls.b.leave()})
+  await peer('a','b').waitFor({state:'detached'})
+  await page.evaluate(()=>window.calls.b.join('video'))
+  await page.waitForFunction(()=>!!window.answerNow)
+  await control('a','b').click()
+  assert.equal(await control('a','b').getAttribute('aria-pressed'),'false')
+  await page.evaluate(()=>window.answerNow())
+  await page.waitForFunction(()=>[...document.querySelectorAll('[data-peer] video')].filter(v=>
+    v.readyState>=2 && v.videoWidth>0 && !v.paused).length===6)
+  await peer('a','b').locator('[data-receive=active]').waitFor()
+  await page.evaluate(()=>{window.record();window.requests=[]})
   const pause=control('b','a')
   const older=control('b','c')
   await older.click()
