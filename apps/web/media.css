@@ -164,3 +164,31 @@
 @media (pointer:coarse) {
   .bw-quality select { min-height: 44px; font-size: 1rem; }
 }
+
+.bw-entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem 1rem;
+  font-size: .83rem;
+  color: #ccc;
+  margin-bottom: .55rem;
+}
+.bw-entry label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .6rem;
+  min-width: 0;
+  align-items: center;
+}
+.bw-entry select {
+  width: auto;
+  max-width: 100%;
+  padding: .45rem .55rem;
+  font-size: .88rem;
+  min-height: 36px;
+}
+.bw-entry select:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.bw-entry + p { margin: 0 0 .6rem; }
+@media (pointer: coarse), (max-width: 600px) {
+  .bw-entry select { min-height: 44px; font-size: 1rem; }
+}

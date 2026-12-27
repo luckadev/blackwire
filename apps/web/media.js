@@ -1,7 +1,7 @@
 import {canProject,projectScreen,stopVideo,isProjected} from './projection.js'
 import {browserDisplay,qualityPanel,videoConstraints} from './quality.js'
 import {cameraConstraints, cameraPanel, selectedCamera, swapVideo} from './camera.js'
-import {audioPanel, constraints, lockOutput, route, sendEnabled, swapInput} from './audio.js'
+import {audioPanel, bindTalk, voiceEntry, constraints, lockOutput, route, sendEnabled, swapInput} from './audio.js'
 
 // Signaling is authorized by the room backend. Media flows directly between peers.
 const RTC_CONFIG = {
@@ -32,6 +32,9 @@ function button(parent, text, action, fn) {
   const el = node('button', parent, text)
   el.type = 'button'
   el.dataset.action = action
+  el.addEventListener('keydown', e => {
+    if (e.repeat && e.key === 'Enter') e.preventDefault()
+  })
   el.addEventListener('click', fn)
   return el
 }
@@ -203,7 +206,7 @@ async function sample(p) {
   }
 }
 
-export function createMedia({ root, userId, send, notify, label, canLive = false, checkLive, canPresent = () => false }) {
+export function createMedia({ root, userId, send, notify, label, voicePrefs = {}, canLive = false, checkLive, canPresent = () => false }) {
   const audioState = { input:'', output:'' }
   const quality = { camera:'balanced', screen:'balanced' }
   let panel, picture
@@ -229,6 +232,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       node('p', root, 'Chamadas exigem um ambiente seguro com WebRTC.')
       return
     }
+    if (navigator.mediaDevices?.getUserMedia) voiceEntry(root, voicePrefs)
     const actions = node('div', root, null, 'bw-controls')
     for (const [mode, text] of Object.entries(MODES)) {
       if (mode === 'live' && !canLive) continue
@@ -713,7 +717,9 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     c.mic.setAttribute('aria-pressed', String(c.muted))
     c.hold.hidden = !c.ptt
     c.hold.disabled = c.muted
-    c.hold.textContent = c.audio.enabled ? 'Microfone aberto' : 'Segure para falar'
+    const hintKey = c.shortcut ? ' · ' + c.shortcut : ''
+    c.hold.textContent = (c.audio.enabled ? 'Microfone aberto' : 'Segure para falar') + hintKey
+    c.hold.setAttribute('aria-keyshortcuts', 'Space Enter' + (c.shortcut ? ' ' + c.shortcut : ''))
     c.voiceMode.setAttribute('aria-pressed', String(c.ptt))
     const request = c.capturing
     const pending = request && !request.cancelled && (!request.choice || request.attaching)
@@ -763,6 +769,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
   async function changeInput(c,id) {
     if (!active(c) || c.mode === 'watch' || c.changingInput) return false
     c.changingInput=true
+    c.releaseTalk()
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio:constraints(id), video:false })
       if (!active(c)) { stop(stream); return false }
@@ -926,35 +933,17 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     const controls = node('div', root, null, 'bw-controls')
     if (c.mode !== 'watch') {
       c.mic = button(controls, '', 'mic', () => {
+        c.releaseTalk()
         c.muted = !c.muted
-        c.holding = false
         updateControls(c)
       })
       c.voiceMode = button(controls, 'Apertar para falar', 'ptt', () => {
+        c.releaseTalk()
         c.ptt = !c.ptt
-        c.holding = false
         updateControls(c)
       })
       c.hold = button(controls, '', 'hold', () => {})
-      const hold = active => {
-        if (!c.ptt || c.holding === active) return
-        c.holding = active
-        updateControls(c)
-      }
-      c.hold.onpointerdown = event => {
-        if (!event.isPrimary || event.button !== 0) return
-        c.hold.setPointerCapture(event.pointerId)
-        hold(true)
-      }
-      c.hold.onkeydown = event => {
-        if (!['Space', 'Enter'].includes(event.code)) return
-        event.preventDefault()
-        hold(true)
-      }
-      c.hold.onpointerup = c.hold.onpointercancel = c.hold.onlostpointercapture =
-        c.hold.onkeyup = c.hold.onblur = () => hold(false)
-      window.addEventListener('blur', () => hold(false), { signal: c.abort.signal })
-      document.addEventListener('visibilitychange', () => hold(false), { signal: c.abort.signal })
+      c.releaseTalk = bindTalk(c, () => updateControls(c))
       c.camera = button(controls, '', 'camera', () => capture(c, 'camera'))
       const addScreen = () => {
         if (c.screen || current !== c || (!canProject() && !browserDisplay())) return
@@ -1014,7 +1003,9 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       session: crypto.randomUUID(), mode, starting: true, registered: false,
       volumes: new Map(), blocked: new Set(), peers: new Map(), incoming: new Map(),
       early: [], failures: 0, abort: new AbortController(),
-      audio: null, video: null, source: 'none', deaf: false, muted: false, ptt: false, holding: false
+      audio: null, video: null, source: 'none', deaf: false, holding: false,
+      muted: voicePrefs.mode === 'muted', ptt: voicePrefs.mode === 'ptt',
+      shortcut: voicePrefs.mode === 'ptt' ? voicePrefs.key : ''
     }
     panel?.dispose()
     picture?.dispose()
@@ -1048,6 +1039,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
         })
         if (current !== c) return stop(stream)
         c.audio = stream.getAudioTracks()[0]
+        c.audio.enabled = sendEnabled(c)
         onMicEnded(c,c.audio)
         const track = stream.getVideoTracks()[0]
         if (track) {

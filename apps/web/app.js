@@ -8,6 +8,7 @@ const api = createClient(BW_URL, BW_PUBLIC, {
 })
 const kinds = {private:'Sala privada',group:'Grupo',community:'Comunidade',music:'Música',dm:'Direta'}
 let accessUncertain=false
+let voicePrefs = {}
 let user, data, scope, peopleReady=false, refreshJob, noticeTimer, pollId, inFlight, syncAgain
 const panel = $('panel')
 const details = $('details')
@@ -118,6 +119,7 @@ for (let i=0;i<53;i++) {
 }
 
 async function start(account) {
+  if (user?.id !== account.id) voicePrefs = {}
   user=account
   $('auth').hidden=true
   let existing
@@ -531,7 +533,7 @@ function openRoom(id) {
       if (!s.ready) return
       if (s.media) refresh().then(()=>{if (scope===s&&s.ready&&navigator.onLine) return s.media.resume()}).catch(handleError)
       if (!s.media) s.media=createMedia({
-        root:$('media'),userId:user.id,notify,label,
+        root:$('media'),userId:user.id,notify,label,voicePrefs,
         canLive:!guest()&&mayPresent(room,mine(id)),
         checkLive:()=>accessUncertain ? refresh() : null,
         canPresent:sender=>person(sender)&&mayPresent(room,members(id).find(m=>m.user_id===sender)),
