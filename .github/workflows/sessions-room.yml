@@ -1,0 +1,9 @@
+name: Verify collaborative references
+on:
+  push:
+    branches: [qa/sessions-room]
+permissions:
+  contents: read
+jobs:
+  communication:
+    uses: ./.github/workflows/verify.yml
