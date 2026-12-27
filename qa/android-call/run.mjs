@@ -187,7 +187,9 @@ async function requestLens(p){
 }
 
 async function appConsent({required=false,microphone=false,note=()=>{},accept=true}={}){
-  for(let i=0;i<(required?6:4);i++){
+  // Reading the accessibility tree can itself take several seconds per poll.
+  const started=performance.now()
+  for(let i=0;required?performance.now()-started<30000:i<4;i++){
     await wait(500)
     let xml
     try{
@@ -198,13 +200,15 @@ async function appConsent({required=false,microphone=false,note=()=>{},accept=tr
     const target=(xml.match(/<node [^>]*>/g)||[]).find(node=>node.includes('package="'+pkg+'"')&&node.includes('resource-id="android:id/button1"'))
     if(!target){
       if(required){
-        console.log('Waiting for the app consent control, sample',i+1)
+        console.log('Consent poll: sample, elapsed ms, app, title',i+1,Math.round(performance.now()-started),
+          xml.includes('package="'+pkg+'"'),xml.includes('Permitir acesso nesta chamada?'))
         continue
       }
       return
     }
     assert.ok(xml.includes('Permitir acesso nesta chamada?')&&xml.includes('câmera'))
     if(microphone)assert.ok(xml.includes('microfone'))
+    console.log('Native consent observed after ms',Math.round(performance.now()-started))
     if(!accept)return
     const [,l,t,r,b]=target.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).map(Number)
     note()
@@ -240,6 +244,18 @@ async function backgroundCall(a,b){
   assert.deepEqual(grants(),[true,true])
   await a.click('[data-join=video]')
   await mode(a,'video')
+  await b.evaluate(()=>{
+    const devices=navigator.mediaDevices
+    const capture=devices.getUserMedia
+    window.rejoinState='not requested'
+    devices.getUserMedia=function(options){
+      devices.getUserMedia=capture
+      window.rejoinState='requested'
+      const result=capture.call(this,options)
+      result.then(()=>{window.rejoinState='granted'},()=>{window.rejoinState='denied'})
+      return result
+    }
+  })
   await b.click('[data-join=video]')
   await appConsent({required:true,microphone:true})
   await mode(b,'video')
@@ -632,8 +648,14 @@ async function test(){
     },local,{timeout:12000})
   }
   phase('Leave from Android and verify the two real peers close')
+  assert.ok(await b.evaluate(()=>{
+    const tracks=window.firstCallTracks=window.labPeer().getSenders().map(s=>s.track).filter(Boolean)
+    return ['audio','video'].every(kind=>tracks.some(t=>t.kind===kind&&t.readyState==='live'))
+  }))
   await b.click('[data-action=leave]')
   await mode(b,'idle')
+  assert.ok(await b.evaluate(()=>window.firstCallTracks.every(t=>t.readyState==='ended')))
+  console.log('All Android send tracks ended before rejoining')
   await a.locator('[data-peer]').waitFor({state:'detached'})
   await a.click('[data-action=leave]')
   await mode(a,'idle')
@@ -655,7 +677,8 @@ try{
   }
   if(phone&&!phone.isClosed())console.log('Projection state',await phone.evaluate(()=>{
     const el=document.querySelector('#media [data-action=screen]')
-    return {knownNotices:window.shareResults,enabled:el&&!el.disabled,
+    return {capture:window.rejoinState,registering:document.querySelector('#media')?.textContent.includes('Confirmando acesso à sala…'),
+      knownNotices:window.shareResults,enabled:el&&!el.disabled,
       ready:el?.textContent.trim()==='Compartilhar tela',
       pending:el?.textContent.trim()==='Cancelar pedido de tela'}
   }).catch(()=>null))
