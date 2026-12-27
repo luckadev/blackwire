@@ -20,3 +20,9 @@ Se houver dispositivos identificados, abra **Dispositivos de áudio**. O sistema
 A troca usa [RTCRtpSender.replaceTrack](https://www.w3.org/TR/webrtc/#dom-rtcrtpsender-replacetrack). A [exposição de dispositivos](https://www.w3.org/TR/mediacapture-streams/#device-information-exposure) varia por permissão. O navegador decide se pode usar [setSinkId](https://www.w3.org/TR/audio-output/#dom-htmlmediaelement-setsinkid). No [Chromium usado como referência](https://github.com/chromium/chromium/blob/591a7345b28e38a73c0c83f4adfa4114cbf389b5/third_party/blink/renderer/platform/runtime_enabled_features.json5#L892-L897) esse recurso está desabilitado no Android. O cliente verifica a capacidade disponível a cada sessão.
 
 A suíte contém [testes de ciclo de vida](../tests/audio.test.js), [controles de dispositivo em Chromium](../tests/devices.mjs) e [recepção de mídia](../tests/media.mjs). Consulte o [estado de desenvolvimento](DEVELOPMENT_STATE.md) para distinguir testes sintéticos de verificações físicas.
+
+## Se a chamada conectar sem som
+
+Nas avaliações alpha.1 e alpha.2, a reprodução podia ficar parada à espera da câmera. Para testar a correção, use a alpha.3 nos dois dispositivos. Mantenha as câmeras desligadas no início e confirme que cada pessoa ouve a outra. Verifique também se o volume individual está aberto e se a saída escolhida está disponível. Ao perder uma saída configurada, o cliente silencia o áudio afetado. Em **Dispositivos de áudio**, escolha a saída correta antes de continuar.
+
+A partir da alpha.3, o cliente usa um elemento de áudio por participante. A [troca de câmera](CAMERA.md) não muda a saída de som. O [teste de regressão](../research/reverse-engineering/003-voice-playback.md) acompanha a reprodução antes, durante e depois do vídeo.

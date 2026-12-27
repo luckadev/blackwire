@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.1.0-alpha.3
+
+* O áudio remoto agora tem reprodutor próprio. Nas duas avaliações anteriores, a imagem ainda ausente podia impedir o início da reprodução em chamadas de voz. Recomendamos que os dois participantes usem esta versão para os testes.
+* Durante uma chamada de vídeo, escolha outra câmera quando o sistema oferecer mais de uma. O cliente desliga a anterior antes de solicitar a próxima. Ao cancelar ou recusar, a câmera permanece desligada.
+* O APK **BLACKWIRE A3** tem chave de teste descartável e sessão separada. Preserve as instalações antigas se quiser conservar os convidados que criou nelas. No Windows, feche o cliente antes de instalar. O EXE usa a mesma pasta e não tem assinatura Authenticode.
+* O serviço público continua sem TURN. Algumas redes podem impedir a chamada. Ainda falta a verificação com escuta humana e aparelhos físicos.
+
 ## 0.1.0-alpha.2
 
 Segunda avaliação com teste local de microfone, seleção de dispositivos compatíveis e correção de convites em chamadas ativas.

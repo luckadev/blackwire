@@ -30,9 +30,9 @@ manifest="$dir/AndroidManifest.xml"
 package=io.github.luckadev.blackwire
 name=Blackwire-Android-universal
 if [[ $mode = test ]]; then
-  package+=.alpha2.test
+  package+=.alpha3.test
   manifest="$work/AndroidManifest.xml"
-  sed 's/android:label="BLACKWIRE Rooms"/android:label="BLACKWIRE A2"/' "$dir/AndroidManifest.xml" > "$manifest"
+  sed 's/android:label="BLACKWIRE Rooms"/android:label="BLACKWIRE A3"/' "$dir/AndroidManifest.xml" > "$manifest"
   name+=-test
 fi
 out="$root/artifacts/$name.apk"
@@ -82,11 +82,12 @@ fi
 "$sdk/aapt" dump badging "$work/signed.apk" > "$work/badging"
 grep -Fq "package: name='$package' versionCode='$code' versionName='$version'" "$work/badging"
 if [[ $mode = test ]]; then
-  grep -Fq "application-label:'BLACKWIRE A2'" "$work/badging"
+  grep -Fq "application-label:'BLACKWIRE A3'" "$work/badging"
 fi
 grep -Fq "launchable-activity: name='io.github.luckadev.blackwire.MainActivity'" "$work/badging"
 unzip -tq "$work/signed.apk"
 unzip -p "$work/signed.apk" assets/index.html | cmp - "$root/dist/index.html"
+unzip -p "$work/signed.apk" assets/app.js | cmp - "$root/dist/app.js"
 unzip -Z1 "$work/signed.apk" > "$work/entries"
 grep -qx classes.dex "$work/entries"
 unzip -p "$work/signed.apk" assets/NOTICES.txt | cmp - "$root/dist/NOTICES.txt"

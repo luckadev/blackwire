@@ -1,5 +1,10 @@
 # Histórico de engenharia
 
+## Candidata a 0.1.0-alpha.3
+
+* A correção de [reprodução de voz](../research/reverse-engineering/003-voice-playback.md) passou pelo ensaio em navegadores. Há testes de [troca de câmera](CAMERA.md) e de chamada entre três participantes com saída de um deles. A avaliação do pacote novo ainda depende dos testes de mídia e da verificação dos dois instaladores.
+* O APK de avaliação usa o identificador com final .alpha3.test e nome BLACKWIRE A3. O teste instala as duas prévias anteriores junto com ele para comprovar que o sistema preserva as três instalações.
+
 ## Depois da alpha.2
 
 * No [ensaio privado entre Android e Chromium](https://github.com/luckadev/blackwire/actions/runs/52070503987/job/161004003794), os dois clientes receberam mais de 2.000 pacotes por receptor, mas o reprodutor não ficou pronto. No [teste em dois navegadores](https://github.com/luckadev/blackwire/actions/runs/52071824324/job/161008189442), a posição de reprodução ficou em zero mesmo com 599.040 e 600.960 amostras recebidas. A faixa de vídeo ainda não tinha imagem. Os registros anteriores de transporte são insuficientes para comprovar reprodução.
