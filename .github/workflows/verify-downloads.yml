@@ -2,24 +2,56 @@ name: Verify public alpha downloads
 on:
   workflow_dispatch:
   push:
-    branches: [qa/downloads-a3]
+    branches: [qa/downloads-a4]
     paths:
       - .github/workflows/verify-downloads.yml
 permissions: {}
 jobs:
   verify:
-    if: github.repository == 'luckadev/blackwire' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/qa/downloads-a3')
+    if: github.repository == 'luckadev/blackwire' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/qa/downloads-a4')
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
       - name: Fetch the seven published files without GitHub credentials
         run: |
           set -euo pipefail
-          url='https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.3'
+          url='https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.4'
           for file in SHA256SUMS Blackwire-Windows-x64.exe Blackwire-Android-universal-test.apk SBOM.cdx.json LICENSE.txt NOTICES.txt CHANGELOG.md; do
             curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --max-filesize 180000000 --retry 2 --max-time 90 "$url/$file" -o "$file"
           done
-          echo '2562a614772ddb43649c0e3903f756d51dd8a6371a02fc4f4af9f452f7bd39fa  SHA256SUMS' | sha256sum --check --strict
+          cd "$GITHUB_WORKSPACE"
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, hashlib, urllib.request
+          base = 'https://api.github.com/repos/luckadev/blackwire/'
+          def get(endpoint):
+              req=urllib.request.Request(base+endpoint, headers={'User-Agent':'blackwire-evaluation-verifier'})
+              with urllib.request.urlopen(req,timeout=30) as response:
+                  if response.status!=200: raise SystemExit('Public metadata unavailable')
+                  return json.load(response)
+          tag='v0.1.0-alpha.4'
+          commit='4ad49e7285a813799fd076d2ca596d9433203059'
+          release=get('releases/tags/'+tag)
+          if release['draft'] or not release['prerelease'] or release['tag_name']!=tag or release['target_commitish']!=commit:
+              raise SystemExit('Release mismatch')
+          ref=get('git/ref/tags/'+tag)['object']
+          if ref['type']!='commit' or ref['sha']!=commit: raise SystemExit('Tag mismatch')
+          expected={'SHA256SUMS','Blackwire-Windows-x64.exe','Blackwire-Android-universal-test.apk',
+                    'SBOM.cdx.json','LICENSE.txt','NOTICES.txt','CHANGELOG.md'}
+          assets=release['assets']
+          if len(assets)!=7 or {a['name'] for a in assets}!=expected: raise SystemExit('Unexpected release files')
+          for item in assets:
+              name=item['name']
+              raw=Path(name).read_bytes()
+              sha=hashlib.sha256(raw).hexdigest()
+              if not raw or item['size']!=len(raw) or item['digest']!='sha256:'+sha or item['state']!='uploaded':
+                  raise SystemExit('Download differs from release metadata')
+              print('Public download', name, len(raw), sha)
+          sums=Path('SHA256SUMS').read_text().splitlines()
+          if len(sums)!=6 or {s[66:] for s in sums}!=expected-{'SHA256SUMS'}:
+              raise SystemExit('Unexpected checksum inventory')
+          print('Public release and tag match',commit)
+          PY
           sha256sum --check --strict SHA256SUMS
       - name: Check the APK, embedded bundle, notices and SBOM without executing downloads
         run: |
@@ -29,14 +61,14 @@ jobs:
           "$sdk/apksigner" verify --verbose --print-certs "$apk" | grep -E 'Verified using|certificate SHA-256 digest'
           "$sdk/zipalign" -c 4 "$apk"
           "$sdk/aapt" dump badging "$apk" > badging
-          grep -F "package: name='io.github.luckadev.blackwire.alpha3.test' versionCode='3' versionName='0.1.0-alpha.3'" badging
+          grep -F "package: name='io.github.luckadev.blackwire.alpha4.test' versionCode='4' versionName='0.1.0-alpha.4'" badging
           unzip -p "$apk" assets/NOTICES.txt | cmp - NOTICES.txt
-          unzip -p "$apk" assets/app.js | sha256sum | grep -F '131634861d9e5159dccaa93dff84862f184ce464c3aedcfdd9c759b8c443f40e'
+          unzip -p "$apk" assets/app.js | sha256sum | grep -F 'f1a32e55197b49bbfe9b663d3b53361c5c2b18c6450a488bae898f42c6e08354'
           python3 - <<'PY'
           from pathlib import Path
           import json, hashlib
           report=json.loads(Path('SBOM.cdx.json').read_text())
-          if report.get('bomFormat')!='CycloneDX' or report['metadata']['component']['version']!='0.1.0-alpha.3':
+          if report.get('bomFormat')!='CycloneDX' or report['metadata']['component']['version']!='0.1.0-alpha.4':
               raise SystemExit('Unexpected SBOM identity')
           components={c['name']:c for c in report['components']}
           if 'Microsoft.Web.WebView2' not in components:
@@ -49,5 +81,5 @@ jobs:
               if {'alg':'SHA-256','content':digest} not in components[name]['hashes']:
                   raise SystemExit('SBOM hash mismatch')
               print(name,len(raw),digest)
-          print('All public downloads match the pinned manifest and application hashes.')
+          print('All public downloads match the release manifest, metadata, tag and pinned application bundle.')
           PY
