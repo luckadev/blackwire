@@ -83,12 +83,12 @@ export async function checkSwitch(page) {
   if(await output.isVisible()) {
     await output.selectOption({index:1})
     await page.waitForFunction(()=>{
-      const v=document.querySelector('#media [data-peer] video')
+      const v=document.querySelector('#media [data-peer] audio')
       return v && !!v.sinkId && !v.muted
     },undefined,{timeout:8000})
     await panel.locator('[data-action=default-output]').click()
     await page.waitForFunction(()=>{
-      const v=document.querySelector('#media [data-peer] video')
+      const v=document.querySelector('#media [data-peer] audio')
       return v && !v.sinkId && !v.muted
     },undefined,{timeout:8000})
     console.log('Remote media routed to a synthetic output and back to system default')

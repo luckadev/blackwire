@@ -54,8 +54,8 @@ function observe() {
     const measurements = []
     for (const name of expected) {
       const card = players.find(el => el.querySelector('strong')?.textContent === name)
-      const player = card?.querySelector('video')
-      if (!player || player.paused || player.muted || !player.srcObject) return null
+      const player = card?.querySelector('audio')
+      if (!player || player.readyState < 2 || player.paused || player.muted || !player.srcObject) return null
       const [track] = player.srcObject.getAudioTracks()
       if (!track || track.readyState !== 'live') return null
       const pc = active.find(item => item.getReceivers().some(receiver => receiver.track === track))
@@ -66,7 +66,7 @@ function observe() {
       if (audio.length !== 1) return null
       const s = audio[0]
       const counters = {
-        packets: s.packetsReceived, bytes: s.bytesReceived, samples: s.totalSamplesReceived,
+        time: player.currentTime, packets: s.packetsReceived, bytes: s.bytesReceived, samples: s.totalSamplesReceived,
         energy: s.totalAudioEnergy, seconds: s.totalSamplesDuration
       }
       if (!Object.values(counters).every(Number.isFinite) || counters.packets <= 0) return null
@@ -206,6 +206,7 @@ async function measure(memberCount) {
     const samples = end.samples - start.samples
     const seconds = end.seconds - start.seconds
     const energy = end.energy - start.energy
+    check(end.time > start.time + 0.35)
     check(packets > 0 && bytes > 0 && samples > 0 && seconds >= 1.5 && energy > 0)
     const rms = Math.sqrt(energy / seconds)
     check(rms > 0.0001)
