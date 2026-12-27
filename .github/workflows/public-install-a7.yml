@@ -1,0 +1,164 @@
+name: Public alpha.7 offline installer checks
+on:
+  push:
+    branches: [qa/public-install-a7]
+    paths: ['.github/workflows/public-install-a7.yml', 'tests/public-install-a7.cs', 'tests/public-install-a7.py']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: >-
+      github.repository == 'luckadev/blackwire' &&
+      github.ref == 'refs/heads/qa/public-install-a7' &&
+      github.actor == 'luckadev' && github.actor == github.repository_owner &&
+      github.event.created == false && github.event.forced == false &&
+      github.event.before == '17c50e060f1064e12613a8ffcd84a0e8922ebc5f' &&
+      github.run_attempt == 1
+    name: Verify public EXE and installed JavaScript, cancel consent and remove
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      EXPECTED_INSTALLER_SHA256: '9d3aaec8689a52dfbd9a02b5c7c975a8a519a0689d29023bcf11375266687230'
+      EXPECTED_WEB_SHA256: '11a7ba4b658ba9b28f525a2cad125f3c21325674afc135d66b691912ccdbe300'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compile the isolated .NET UI Automation test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+          $wpf = Join-Path $framework 'WPF'
+          $reference = Join-Path ${env:ProgramFiles(x86)} 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
+          $refs = foreach ($name in 'UIAutomationClient.dll','UIAutomationTypes.dll','WindowsBase.dll') {
+            $file = Join-Path $wpf $name
+            if (-not (Test-Path -LiteralPath $file)) { $file = Join-Path $reference $name }
+            if (-not (Test-Path -LiteralPath $file)) { throw "Missing .NET assembly $name" }
+            "/reference:$file"
+          }
+          & "$framework\csc.exe" /nologo /codepage:65001 /target:exe /platform:x64 "/out:$env:RUNNER_TEMP\Consent.exe" @refs tests\public-install-a7.cs
+      - name: Download only the public alpha.7 Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or -not $IsWindows) { throw 'Use a clean hosted Windows runner.' }
+          $url = 'https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.7/Blackwire-Windows-x64.exe'
+          $exe = Join-Path $env:RUNNER_TEMP 'Blackwire-Windows-x64.exe'
+          curl.exe --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --max-redirs 3 --max-filesize 180000000 --retry 2 --max-time 120 $url -o $exe
+          if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $env:EXPECTED_INSTALLER_SHA256) {
+            throw 'Installer SHA-256 mismatch. No executable will run.'
+          }
+      - name: Check the WebView2 runtime and provision only a signed Microsoft bootstrapper if missing
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+              throw 'Use a fresh GitHub-hosted Windows runner.'
+          }
+          function Invoke-BlackwireProcess([string]$Executable, [string]$Arguments) {
+              $proc = Start-Process -FilePath $Executable -ArgumentList $Arguments -PassThru -WindowStyle Hidden
+              if (-not $proc.WaitForExit(120000)) {
+                  $proc.Kill($true)
+                  throw 'Smoke timeout.'
+              }
+              if ($proc.ExitCode -ne 0) { throw "Smoke failed for $Executable ($($proc.ExitCode))" }
+          }
+
+          # Only provision the ephemeral runner. The app never installs a runtime in the background.
+          $client = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $versions = Get-ItemPropertyValue -Path "HKLM:\SOFTWARE\WOW6432Node\$client","HKCU:\Software\$client" -Name pv -ErrorAction SilentlyContinue
+          if (-not ($versions | Where-Object { [version]$_ -gt [version]'0.0.0.0' })) {
+              $bootstrapper = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+              Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper
+              $cert = Get-AuthenticodeSignature -LiteralPath $bootstrapper
+              if ($cert.Status -ne 'Valid' -or $cert.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') {
+                  throw 'Invalid WebView2 installer signature.'
+              }
+              Invoke-BlackwireProcess $bootstrapper '/silent /install'
+          }
+      - name: Install, check the bundled app before launch, dismiss guest notice and uninstall
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $exe = Join-Path $env:RUNNER_TEMP 'Blackwire-Windows-x64.exe'
+          & "$env:RUNNER_TEMP\Consent.exe" $exe
+
+  android:
+    if: >-
+      github.repository == 'luckadev/blackwire' &&
+      github.ref == 'refs/heads/qa/public-install-a7' &&
+      github.actor == 'luckadev' && github.actor == github.repository_owner &&
+      github.event.created == false && github.event.forced == false &&
+      github.event.before == '17c50e060f1064e12613a8ffcd84a0e8922ebc5f' &&
+      github.run_attempt == 1
+    name: Open the public APK offline, dismiss the guest notice and check capture state
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check the exact public Android package, certificate and JavaScript before install
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.7/Blackwire-Android-universal-test.apk'
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --max-filesize 500000 --retry 2 --max-time 90 "$url" -o public.apk
+          echo '7456dcce5d7f1bdbf5a174592fdc036d18fffd9a5596cba33929b187bd3eb50b  public.apk' | sha256sum --check --strict
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs public.apk > signature
+          grep -Fx 'Signer #1 certificate SHA-256 digest: d6c62cae3fea046c4f3e0d1a814bc2fe8a6aba13afbe196f2eb3e729f699d2b7' signature
+          unzip -p public.apk assets/app.js | sha256sum | grep -F '11a7ba4b658ba9b28f525a2cad125f3c21325674afc135d66b691912ccdbe300'
+      - name: Test login and guest cancellation without creating an account
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          image='system-images;android-35;google_apis;x86_64'
+          sdkmanager --install 'emulator' "$image"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd -n blackwire -k "$image" -d pixel_6 -p "$ANDROID_AVD_HOME/blackwire.avd" --force
+          avdmanager list avd
+          emulator -list-avds | grep -Fx blackwire
+          adb start-server
+          emulator -avd blackwire -no-window -no-snapshot -no-boot-anim -no-audio \
+            -camera-front none -camera-back none -gpu swiftshader -accel on \
+            > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          cleanup() {
+            status=$?
+            if (( status != 0 )); then
+              tail -n 60 "$RUNNER_TEMP/emulator.log" || true
+            fi
+            timeout 10s adb -e emu kill >/dev/null 2>&1 || true
+            exit "$status"
+          }
+          trap cleanup EXIT
+          timeout 120s adb -e wait-for-device
+          for attempt in {1..90}; do
+            kill -0 "$emulator_pid"
+            boot="$(adb -e shell getprop sys.boot_completed | tr -d '\r')"
+            if [[ "$boot" == 1 ]]; then break; fi
+            sleep 2
+          done
+          [[ "$boot" == 1 ]] || { echo 'Android boot timeout.' >&2; exit 1; }
+          adb -e shell input keyevent KEYCODE_WAKEUP
+          adb -e shell wm dismiss-keyguard
+          [[ "$(adb -e shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]]
+          adb -e shell svc power stayon true
+          adb -e shell svc wifi disable
+          adb -e shell svc data disable
+          adb -e install public.apk
+          adb -e shell am start -W -n 'io.github.luckadev.blackwire.alpha7.test/io.github.luckadev.blackwire.MainActivity'
+          timeout 150s python3 -I tests/public-install-a7.py
+          adb -e uninstall io.github.luckadev.blackwire.alpha7.test
