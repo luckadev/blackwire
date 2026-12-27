@@ -1,7 +1,7 @@
 name: Communication
 on:
   push:
-    branches: [main]
+    branches: [main, qa/group-voice]
     paths-ignore: ['**.md', 'branding/**']
   pull_request:
   workflow_call:
@@ -13,6 +13,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   contracts:
+    if: github.ref != 'refs/heads/qa/group-voice'
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -69,4 +70,8 @@ jobs:
           npm ci --ignore-scripts
           BW_FIXTURES=1 npm run build
           ./node_modules/.bin/playwright install chromium --only-shell
-          npm run e2e
+          if [[ "$GITHUB_REF" == refs/heads/qa/group-voice ]]; then
+            BW_FIXTURES=1 node tests/group-voice.mjs
+          else
+            npm run e2e
+          fi
