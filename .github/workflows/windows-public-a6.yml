@@ -1,0 +1,89 @@
+name: Public alpha.6 Windows installer offline check
+on:
+  push:
+    branches: [qa/windows-public-a6]
+    paths: ['.github/workflows/windows-public-a6.yml', 'tests/windows-public-a6.cs']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: >-
+      github.repository == 'luckadev/blackwire' &&
+      github.ref == 'refs/heads/qa/windows-public-a6' &&
+      github.actor == 'luckadev' && github.actor == github.repository_owner &&
+      github.event.created == false && github.event.forced == false &&
+      github.event.before == '440de43f050970e12e8f3bd1ddaa312f43e78e40' &&
+      github.run_attempt == 1
+    name: Verify public EXE and installed JavaScript, cancel consent and remove
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      EXPECTED_INSTALLER_SHA256: 'f741b834336f0c6ba3bd72af14575548168e53b598d7013db2a3d99134595fd4'
+      EXPECTED_WEB_SHA256: '9d6c65ae2287fce77ccc11167f6fa42203ac3bc7997c898034c26ca8ae8b533a'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compile the isolated .NET UI Automation test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+          $wpf = Join-Path $framework 'WPF'
+          $reference = Join-Path ${env:ProgramFiles(x86)} 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
+          $refs = foreach ($name in 'UIAutomationClient.dll','UIAutomationTypes.dll','WindowsBase.dll') {
+            $file = Join-Path $wpf $name
+            if (-not (Test-Path -LiteralPath $file)) { $file = Join-Path $reference $name }
+            if (-not (Test-Path -LiteralPath $file)) { throw "Missing .NET assembly $name" }
+            "/reference:$file"
+          }
+          & "$framework\csc.exe" /nologo /codepage:65001 /target:exe /platform:x64 "/out:$env:RUNNER_TEMP\Consent.exe" @refs tests\windows-public-a6.cs
+      - name: Download only the public alpha.6 Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or -not $IsWindows) { throw 'Use a clean hosted Windows runner.' }
+          $url = 'https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.6/Blackwire-Windows-x64.exe'
+          $exe = Join-Path $env:RUNNER_TEMP 'Blackwire-Windows-x64.exe'
+          curl.exe --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --max-redirs 3 --max-filesize 180000000 --retry 2 --max-time 120 $url -o $exe
+          if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $env:EXPECTED_INSTALLER_SHA256) {
+            throw 'Installer SHA-256 mismatch. No executable will run.'
+          }
+      - name: Check the WebView2 runtime and provision only a signed Microsoft bootstrapper if missing
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+              throw 'Use a fresh GitHub-hosted Windows runner.'
+          }
+          function Invoke-BlackwireProcess([string]$Executable, [string]$Arguments) {
+              $proc = Start-Process -FilePath $Executable -ArgumentList $Arguments -PassThru -WindowStyle Hidden
+              if (-not $proc.WaitForExit(120000)) {
+                  $proc.Kill($true)
+                  throw 'Smoke timeout.'
+              }
+              if ($proc.ExitCode -ne 0) { throw "Smoke failed for $Executable ($($proc.ExitCode))" }
+          }
+
+          # Only provision the ephemeral runner. The app never installs a runtime in the background.
+          $client = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $versions = Get-ItemPropertyValue -Path "HKLM:\SOFTWARE\WOW6432Node\$client","HKCU:\Software\$client" -Name pv -ErrorAction SilentlyContinue
+          if (-not ($versions | Where-Object { [version]$_ -gt [version]'0.0.0.0' })) {
+              $bootstrapper = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+              Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper
+              $cert = Get-AuthenticodeSignature -LiteralPath $bootstrapper
+              if ($cert.Status -ne 'Valid' -or $cert.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') {
+                  throw 'Invalid WebView2 installer signature.'
+              }
+              Invoke-BlackwireProcess $bootstrapper '/silent /install'
+          }
+      - name: Install, check the bundled app before launch, dismiss guest notice and uninstall
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $exe = Join-Path $env:RUNNER_TEMP 'Blackwire-Windows-x64.exe'
+          & "$env:RUNNER_TEMP\Consent.exe" $exe
