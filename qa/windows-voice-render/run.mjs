@@ -2,7 +2,9 @@ import { strict as assert } from 'node:assert'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { createServer } from 'node:net'
+import { connect } from 'node:net'
+import { createInterface } from 'node:readline'
+import { once } from 'node:events'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from 'playwright'
@@ -11,41 +13,39 @@ import { publish } from './publisher.mjs'
 const lab = process.env.BW_RENDER_LAB
 const binary = join(lab,'receiver','Blackwire.exe')
 const events = async () => readFile(join(lab,'receiver','events.txt'),'utf8').catch(() => '')
-const snapshot = () => receiver.evaluate(() => window.lab.snapshot())
-let app, webview, receiver, edge, sender, phase, errors = 0
+const snapshot = () => ask('snapshot')
+let app, pipe, lines, edge, sender, phase, errors = 0
 
 function step(name) {
   phase = name
   console.log(name)
 }
 
+async function ask(op,message) {
+  pipe.write(JSON.stringify({op,message})+'\n')
+  const response = await lines.next()
+  assert.ok(!response.done)
+  const result = JSON.parse(response.value)
+  assert.ok(!result?.failure)
+  return result
+}
 async function open() {
-  const server = createServer()
-  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve))
-  const port = server.address().port
-  await new Promise(resolve => server.close(resolve))
+  const id = randomUUID()
   app = spawn(binary,[],{stdio:'ignore',env:{
-    ...process.env, WEBVIEW2_USER_DATA_FOLDER:join(lab,'profile'),
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port
+    ...process.env, WEBVIEW2_USER_DATA_FOLDER:join(lab,'profile'),BW_RENDER_PIPE:id
   }})
-  for (let i=0;i<60;i++) {
+  for (let i=0;i<140;i++) {
     assert.equal(app.exitCode,null)
-    try {
-      webview = await chromium.connectOverCDP('http://127.0.0.1:'+port,{timeout:3500})
-      break
-    } catch { await wait(300) }
-  }
-  assert.ok(webview)
-  for (let i=0;i<120;i++) {
-    receiver = webview.contexts().flatMap(context => context.pages())
-      .find(p => p.url() === 'https://blackwire.local/index.html')
-    if (receiver) break
+    const host = await events()
+    if (host.includes('ready') || host.includes('init-') || host.includes('host-')) break
     await wait(250)
   }
-  assert.ok(receiver)
-  receiver.setDefaultTimeout(12000)
-  receiver.on('pageerror',() => { errors++ })
-  await receiver.waitForFunction(() => isSecureContext && !!window.lab)
+  assert.ok((await events()).includes('ready'))
+  pipe = connect('\\\\.\\pipe\\bw-render-'+id)
+  await once(pipe,'connect')
+  lines = createInterface({input:pipe,crlfDelay:Infinity})[Symbol.asyncIterator]()
+  assert.equal((await ask('status')).secure,true)
+  step('Open independent Edge publisher')
   edge = await chromium.launch({channel:'msedge',headless:true})
   sender = await edge.newPage()
   sender.setDefaultTimeout(12000)
@@ -87,22 +87,21 @@ async function test() {
   step('Open disposable WebView2 and independent Edge publisher')
   await open()
   step('Start viewer and offer audio with an empty video transceiver')
-  await receiver.click('[data-join=watch]')
-  await receiver.locator('#media[data-mode=watch]').waitFor()
-  const [hello] = await receiver.evaluate(() => window.lab.drain())
+  assert.ok(await ask('watch'))
+  assert.equal((await ask('status')).mode,'watch')
+  const [hello] = await ask('drain')
   assert.equal(hello.type,'hello')
   const session = {mode:'live',source:'none',session:randomUUID(),target:hello.session,exchange:randomUUID()}
-  const deliver = message => receiver.evaluate(m => window.lab.receive(m),{...session,...message})
+  const deliver = message => ask('receive',{...session,...message})
   const description = await sender.evaluate(() => window.publisher.offer())
   await deliver({type:'description',description})
   for (let i=0;i<100;i++) {
-    const messages = await receiver.evaluate(() => window.lab.drain())
+    const messages = await ask('drain')
     if (messages.length) await sender.evaluate(m => window.publisher.accept(m),messages)
     if (['connected','completed'].includes((await snapshot()).ice)) break
     await wait(180)
   }
-  const play = receiver.locator('[data-action=play]')
-  if (await play.isVisible()) await play.click()
+  await ask('play')
   step('Require active audio playback before any video frame')
   await measure('none')
   assert.equal((await snapshot()).frames,0)
@@ -123,14 +122,14 @@ async function test() {
   await measure('none')
   step('Check native playback, receiver mute control and shutdown')
   assert.ok((await events()).includes('playing'))
-  await receiver.click('[data-action=deafen]')
+  assert.ok(await ask('deafen'))
   assert.equal((await snapshot()).muted,true)
-  await receiver.click('[data-action=deafen]')
+  assert.ok(await ask('deafen'))
   assert.equal((await snapshot()).muted,false)
-  await receiver.click('[data-action=leave]')
-  await receiver.locator('#media[data-mode=idle]').waitFor()
+  assert.ok(await ask('leave'))
+  assert.equal((await ask('status')).mode,'idle')
   assert.equal((await snapshot()).ice,'closed')
-  assert.equal(await receiver.locator('[data-peer]').count(),0)
+  assert.equal((await snapshot()).tracks,undefined)
   assert.equal(await sender.evaluate(() => window.publisher.close()),'closed')
   assert.equal(errors,0)
   assert.doesNotMatch(await events(),/permission|screen/)
@@ -145,14 +144,14 @@ const deadline = setTimeout(() => {
 try {
   await test()
 } catch (err) {
-  console.error('Failed phase',phase,'type',err.name,'page errors',errors)
+  console.error('Failed phase',phase,'type',err.name,'page errors',errors,'locations',err.stack?.match(/run\.mjs:\d+/g))
   console.error('Native events',(await events()).trim().split('\n').slice(0,12))
-  if (receiver) console.error('Receiver',await snapshot().catch(() => null))
+  if (lines && !pipe.destroyed) console.error('Receiver',await snapshot().catch(() => null))
   if (sender) console.error('Publisher',await sender.evaluate(() => window.publisher?.state()).catch(() => null))
   process.exitCode = 1
 } finally {
   await edge?.close().catch(() => {})
-  await webview?.close().catch(() => {})
+  pipe?.destroy()
   app?.kill()
   clearTimeout(deadline)
 }

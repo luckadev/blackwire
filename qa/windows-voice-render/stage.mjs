@@ -15,15 +15,11 @@ await copyFile('apps/desktop/Blackwire.csproj', join(desktop, 'Blackwire.csproj'
 
 // Observe only booleans in a copy of the host. Leave its permission policy unchanged.
 const host = await readFile('apps/desktop/Program.cs','utf8')
-const observer = `
-            var state = Path.Combine(AppContext.BaseDirectory, "events.txt");
-            core.IsDocumentPlayingAudioChanged += (_, _) =>
-                File.AppendAllText(state, core.IsDocumentPlayingAudio && !core.IsMuted ? "playing\\n" : "quiet\\n");
-            core.PermissionRequested += (_, _) => File.AppendAllText(state, "permission\\n");
-            core.ScreenCaptureStarting += (_, _) => File.AppendAllText(state, "screen\\n");`
+const observer = ' RenderObserver.Attach(core);'
+await copyFile('qa/windows-voice-render/RenderObserver.cs',join(desktop,'RenderObserver.cs'))
 const anchor = 'var core = view.CoreWebView2;'
 assert.equal(host.split(anchor).length,2)
-await writeFile(join(desktop, 'Program.cs'),host.replace(anchor,anchor+observer))
+await writeFile(join(desktop, 'Program.cs'),host.replace(anchor,anchor+observer).replace("result = 2;",'RenderObserver.Log("init-"+ex.GetType().Name); result = 2;'))
 
 // No backend, account, STUN service or public distribution bundle in this test.
 const source = await readFile('apps/web/media.js','utf8')

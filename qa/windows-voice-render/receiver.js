@@ -45,3 +45,20 @@ window.lab = {
     return state
   }
 }
+
+window.pointFor = op => {
+  const selector = op === 'watch' ? '[data-join=watch]' : '[data-action='+op+']'
+  const item = root.querySelector(selector)
+  if (!item || !item.getClientRects().length) return null
+  item.scrollIntoView({block:'center'})
+  const box = item.getBoundingClientRect()
+  return {x:box.x+box.width/2,y:box.y+box.height/2}
+}
+window.requestLab = async ({op,message}) => {
+  window.labReply = null
+  try {
+    if (op==='receive') await window.lab.receive(message)
+    window.labReply = op==='snapshot' ? await window.lab.snapshot() :
+      op==='drain' ? window.lab.drain() : {secure:isSecureContext, mode:root.dataset.mode}
+  } catch { window.labReply = {failure:true} }
+}
