@@ -107,15 +107,49 @@ internal static class WindowsPublished
     {
         WaitFor(app, "Seus contatos", false);
         WaitFor(app, "Online", false);
-        var root = AutomationElement.FromHandle(app.MainWindowHandle);
-        var buttons = root.FindAll(TreeScope.Descendants,
-            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
-        foreach (AutomationElement b in buttons)
+        Console.WriteLine("PASS: contacts visible and connection indicator Online.");
+        // Realtime can subscribe before the initial REST profile snapshot finishes.
+        // Wait separately for the UIA handle, including in a collapsed sidebar.
+        string previous = stage;
+        stage = previous + " / wait for guest handle";
+        var timer = Stopwatch.StartNew();
+        bool opened = false;
+        while (timer.Elapsed.TotalSeconds < 30)
         {
-            string name = b.Current.Name;
-            if (name != null && name.StartsWith("@guest_", StringComparison.OrdinalIgnoreCase)) return name;
+            app.Refresh();
+            if (app.HasExited) throw new InvalidOperationException();
+            try
+            {
+                var root = AutomationElement.FromHandle(app.MainWindowHandle);
+                if (!opened)
+                {
+                    var nav = Find(root, "Salas", true);
+                    if (nav != null && !nav.Current.IsOffscreen && nav.Current.IsEnabled)
+                    {
+                        opened = true;
+                        ((InvokePattern)nav.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+                        Thread.Sleep(400);
+                    }
+                }
+                var labels = root.FindAll(TreeScope.Descendants,
+                    new OrCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button),
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text)));
+                foreach (AutomationElement b in labels)
+                {
+                    string name = (b.Current.Name ?? "").Trim();
+                    if (System.Text.RegularExpressions.Regex.IsMatch(name, "^@guest_[a-f0-9]{16}$"))
+                    {
+                        Console.WriteLine("PASS: profile identifier loaded in the accessible interface.");
+                        stage = previous;
+                        return name;
+                    }
+                }
+            }
+            catch (ElementNotAvailableException) { }
+            catch (System.Runtime.InteropServices.COMException) { }
+            Thread.Sleep(350);
         }
-        throw new InvalidOperationException();
+        throw new TimeoutException();
     }
 
     static void StopApp(Process app)
@@ -209,7 +243,7 @@ internal static class WindowsPublished
                 Environment.GetEnvironmentVariable("GITHUB_RUN_ATTEMPT") != "1" ||
                 Environment.GetEnvironmentVariable("GITHUB_ACTOR") != "luckadev" ||
                 Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") != "push" ||
-                Environment.GetEnvironmentVariable("PREVIOUS_COMMIT") != "bb94b6dd8fbf21d58c2bdb4163f2e31f2236f821" ||
+                Environment.GetEnvironmentVariable("PREVIOUS_COMMIT") != "0e6f8a795efb590ac5b3ad720af4504889f19a46" ||
                 args.Length != 1) return 2;
             string folder = Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP"),
                 "Blackwire-UIA-" + Guid.NewGuid().ToString("N"));

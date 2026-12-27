@@ -14,7 +14,7 @@ jobs:
       github.ref == 'refs/heads/qa/windows-offline' &&
       github.actor == 'luckadev' &&
       github.actor == github.repository_owner &&
-      github.event.before == 'bb94b6dd8fbf21d58c2bdb4163f2e31f2236f821' &&
+      github.event.before == '0e6f8a795efb590ac5b3ad720af4504889f19a46' &&
       github.run_attempt == 1
     name: Published EXE, one guest, restoration and logout
     runs-on: windows-2025
