@@ -1,0 +1,67 @@
+name: Android and Chromium WebRTC
+on:
+  workflow_call:
+  push:
+    branches: [qa/android-call]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: 'android-call-${{ github.ref }}'
+  cancel-in-progress: false
+jobs:
+  media:
+    if: github.repository == 'luckadev/blackwire' && github.actor == github.repository_owner
+    name: Android 15 and Chromium on disposable Auth and Realtime
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: supabase/setup-cli@db40df660d57006daca82304fe4ca02b38d35246
+        with:
+          version: 3.8.0
+      - name: Start disposable Auth, database and Realtime
+        shell: bash
+        run: |
+          set -eu
+          supabase --version
+          supabase init --help > /dev/null
+          supabase start --help > /dev/null
+          supabase init
+          if ! supabase start > "$RUNNER_TEMP/startup" 2>&1; then
+            grep -iE 'error|failed|unhealthy' "$RUNNER_TEMP/startup" | cut -c1-180 | grep -Ev '(eyJ|key|secret|password|token|sb_)' | tail -15 || true
+            exit 1
+          fi
+          supabase status -o env > "$RUNNER_TEMP/stack.env"
+      - name: Schema and access boundaries
+        run: |
+          source "$RUNNER_TEMP/stack.env"
+          psql -Xq -v ON_ERROR_STOP=1 "$DB_URL" -f server/schema.sql -f server/guests.sql -f server/test.sql -f server/guest-test.sql
+          psql -Xq -v ON_ERROR_STOP=1 "$DB_URL" -c "NOTIFY pgrst, 'reload schema'"
+      - name: Create a private TURN bridge with two test clients
+        run: bash qa/android-call/relay.sh
+      - name: Build isolated clients and verify the certificate and package identity
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y pulseaudio pulseaudio-utils xvfb xauth libxcb-cursor0 libxkbcommon-x11-0
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install chromium --only-shell
+          ./node_modules/.bin/eslint qa/android-call
+          source "$RUNNER_TEMP/stack.env"
+          export ANON_KEY API_URL
+          bash qa/android-call/stage.sh
+      - name: Exercise the application on an Android emulator and Chromium
+        run: bash qa/android-call/emulator.sh
+      - name: Dispose of the test relay
+        if: always()
+        run: |
+          docker rm -f bw-relay >/dev/null 2>&1 || true
+          docker network rm bw-private >/dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/voice-relay/pass" "$RUNNER_TEMP/voice-relay/turn.conf"

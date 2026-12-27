@@ -4,7 +4,7 @@
 
 **IN DEVELOPMENT** · A [candidata](https://github.com/luckadev/blackwire/tree/b5f417bfd5d1ee1205085797078a4860dd2237ff) ainda não foi publicada. [Comunicação](https://github.com/luckadev/blackwire/actions/runs/52140407182) e [pacotes nativos](https://github.com/luckadev/blackwire/actions/runs/52140407126) passaram, incluindo a coexistência dos três APKs. A [reprodução no WebView2](WINDOWS-AUDIO.md) avançou antes do início do vídeo. A [investigação de voz](../research/reverse-engineering/003-voice-playback.md) explica a falha das duas versões anteriores. Não dependa delas para chamadas.
 
-**BLOCKED** · No [ensaio Android 15](https://github.com/luckadev/blackwire/actions/runs/52140480545/job/161228023323), os reprodutores avançaram, mas a entrada do emulador apresentou energia zero. Verificar o sinal antes da WebView e repetir o teste com os dois sentidos ativos, mudo e retomada.
+**TESTED** · A [chamada Android 15 e Chromium](https://github.com/luckadev/blackwire/actions/runs/52142006841/job/161233236961) passou com a entrada virtual configurada no emulador. O [diagnóstico](ANDROID-CALL.md) registra também casos de silêncio em outras configurações. A escuta humana continua pendente. A publicação exige repetir os testes na ponta de main com o instalador e o APK de avaliação.
 
 ## Última avaliação pública
 

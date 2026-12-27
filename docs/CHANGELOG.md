@@ -2,6 +2,8 @@
 
 ## Candidata a 0.1.0-alpha.3
 
+* A [chamada entre Android 15 e Chromium](ANDROID-CALL.md) passou pelo teste de permissões, energia, mudo, reprodução, vídeo, troca de câmera e encerramento. O relay privado só existe durante o teste.
+
 * O [teste de reprodução no Windows](WINDOWS-AUDIO.md) verifica a recepção independente da câmera, a chegada de vídeo, o mudo e a recuperação do áudio com o componente WebView2 em um ambiente temporário. O emissor é um processo Edge separado.
 
 * A correção de [reprodução de voz](../research/reverse-engineering/003-voice-playback.md) passou pelo ensaio em navegadores. Há testes de [troca de câmera](CAMERA.md) e de chamada entre três participantes com saída de um deles. A avaliação do pacote novo ainda depende dos testes de mídia e da verificação dos dois instaladores.

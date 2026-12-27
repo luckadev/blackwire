@@ -1,6 +1,6 @@
 # Próximo ciclo
 
-Verificar a entrada virtual no Android 15 e no Android 16, com [testes independentes](https://github.com/luckadev/blackwire/actions). A [candidata alpha.3](https://github.com/luckadev/blackwire/tree/b5f417bfd5d1ee1205085797078a4860dd2237ff) passou nos testes do instalador, do APK e de três navegadores. A [reprodução no Windows](WINDOWS-AUDIO.md) passou no host de teste. A publicação depende da verificação de áudio nos dois sentidos no Android, da inspeção REA e da repetição de todos os testes no mesmo commit.
+Executar os testes e a publicação de avaliação da alpha.3 em main. A [chamada entre Android 15 e Chromium](ANDROID-CALL.md) e a [reprodução no WebView2](WINDOWS-AUDIO.md) integram os requisitos de publicação. Conferir os sete arquivos públicos sem credenciais e verificar a atualização manual do cliente Windows. O roteiro de escuta humana segue pendente.
 
 ## Prioridade da fase 02
 

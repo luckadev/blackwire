@@ -1,0 +1,37 @@
+# Chamada entre Android e Chromium em CI
+
+Este ensaio usa o aplicativo para cadastrar duas contas em uma instância descartável, aceitar amizade, trocar mensagens em ambos os sentidos e entrar por convite numa sala privada onde o anfitrião já fala. O cliente móvel é um WebView no emulador Android 15 x86_64. O outro cliente é Chromium num processo separado do mesmo runner. O banco, o Auth, o Realtime e o transporte WebRTC são reais. Os microfones e as câmeras são virtuais.
+
+## Consentimento e reprodução
+
+O [ensaio](../qa/android-call/run.mjs) primeiro recusa o pedido de microfone pelo controle do sistema. Exige que o cliente volte ao estado de repouso sem pares ativos e sem permissões concedidas. Na segunda tentativa, concede só o microfone durante o uso. A câmera depende de outra solicitação. A troca de câmera precisa encerrar a faixa anterior e mudar a orientação ou o dispositivo.
+
+Cada medição exige pelo menos 2,2 segundos adicionais de áudio recebido, avanço do relógio do reprodutor superior a 350 ms e aumento de pacotes, bytes e amostras nas duas pontas. O valor RMS é a raiz da razão entre as variações de energia e de duração calculadas pelo [WebRTC Stats](https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-totalaudioenergy). O limite para sinal ativo é superior a 0,001. No mudo, apenas a recepção no Chromium deve cair abaixo de 0,0001. Com vídeo, os dois receptores precisam mostrar imagem e decodificar novos quadros. A saída do Android precisa encerrar os dois pares.
+
+## Como o ambiente fica isolado
+
+* O [workflow](../.github/workflows/android-call.yml) usa um runner Linux padrão do GitHub e exige o proprietário do repositório. Não consome vagas de convidados do serviço hospedado.
+* O [preparo do APK](../qa/android-call/stage.sh) trabalha em uma cópia temporária. O pacote termina em `.medialab.test`. Só essa cópia habilita a inspeção local da WebView. Uma autoridade de teste assina um certificado de um dia para localhost. A cópia confia nessa autoridade apenas nesse domínio e a chave da autoridade é apagada após o uso.
+* O [relay de teste](../qa/android-call/relay.sh) roda em uma rede interna do Docker sem publicar portas, com credencial aleatória temporária. O caminho usa TCP via ADB e duas alocações TURN. O único destino de retransmissão admitido é o próprio relay. A conexão direta entre o emulador e o navegador [não se completou no primeiro ensaio](https://github.com/luckadev/blackwire/actions/runs/52068492394/job/160997594780).
+* O [teste do APK de avaliação](../apps/android/smoke.sh) rejeita certificados de laboratório, a API de depuração e endereços do ambiente descartável no pacote de avaliação. Não há servidor TURN no serviço público.
+
+O teste não grava som, imagem ou mensagens. Os logs mostram contadores agregados e estados do aplicativo. A energia mede o áudio recebido. O avanço do reprodutor acrescenta evidência de reprodução no software. A qualidade percebida, o volume no alto-falante, o Bluetooth, o eco acústico, o desempenho ARM64 e chamadas entre redes diferentes dependem do [ensaio com aparelhos e pessoas](QA.md).
+
+## Diagnóstico do microfone emulado
+
+Uma [primeira medição](https://github.com/luckadev/blackwire/actions/runs/52138829402/job/161222698485) mostrou avanço dos dois reprodutores. A fonte no emulador, porém, marcou energia zero. O [driver WAV](https://github.com/luckadev/blackwire/actions/runs/52140356250/job/161227634133) e a [entrada virtual por gRPC](https://github.com/luckadev/blackwire/actions/runs/52140480545/job/161228023323) também não produziram sinal suficiente. No [ensaio nativo anterior à captura WebView](https://github.com/luckadev/blackwire/actions/runs/52141282904/job/161230632850), a origem de comunicação do Android 15 registrou RMS de 0,0000605 em 43.200 amostras.
+
+O [experimento sem rede](https://github.com/luckadev/blackwire/tree/a6364ba8a3316d23baeb6ed96b86875fbffbb154/qa/avd-probe) retirou WebView, WebRTC, Supabase e a permissão de internet. Uma atividade de teste pediu a permissão de microfone do Android. Dois tipos de entrada do [AudioRecord](https://developer.android.com/reference/android/media/AudioRecord) mediram somente a energia de amostras virtuais.
+
+| Placa solicitada no emulador Android 15 | Microfone | Comunicação por voz |
+|---|---:|---:|
+| [VirtioSndCard ligada](https://github.com/luckadev/blackwire/actions/runs/52141568119/job/161231564523) | 0,00000735 | 0,08848 |
+| [VirtioSndCard desligada](https://github.com/luckadev/blackwire/actions/runs/52141568119/job/161231563985) | 0,70700 | 0,70700 |
+
+Os números são RMS de cada leitura, com 43.200 amostras por entrada. O runner registrou 0,20693 na fonte sintética antes de iniciar o emulador. A [seleção de dispositivo no AOSP](https://android.googlesource.com/platform/external/qemu/+/emu-master-dev/android-qemu2-glue/main.cpp#1398) varia com a configuração. O Android não permitiu consultar a placa efetiva em /proc/asound. A tabela registra os parâmetros de inicialização. Os níveis diferentes não demonstram que o emulador reproduziu fielmente a forma de onda de entrada.
+
+No [Android 16 com varredura de frequência](https://github.com/luckadev/blackwire/actions/runs/52141303317/job/161230700152), a fonte de comunicação nativa marcou 0,15239. No receptor em Chromium, o nível ativo ficou perto de 0,0001, abaixo do requisito. As leituras nativas e WebRTC são consecutivas e usam mecanismos de captura distintos. Esse ensaio por si só não identifica qual estágio atenuou o sinal.
+
+Na [chamada completa com Android 15](https://github.com/luckadev/blackwire/actions/runs/52142006841/job/161233236961), a configuração com VirtioSndCard desligada passou sem o código de medição nativa. O cliente Android usou a captura de microfone normal do WebView. Antes do vídeo, o receptor Chromium mediu RMS de 0,459 e o Android mediu 0,488. No mudo do Android, o Chromium mediu 0,000031 e o Android continuou recebendo áudio. A voz voltou após a reativação. Depois da troca de câmera, os dois clientes ainda reproduziam som e receberam novos quadros.
+
+O teste de publicação usa essa configuração. A fonte é virtual. A medição confirma que os receptores receberam áudio com energia e avançaram na reprodução, sem afirmar que os sinais são acusticamente idênticos. O [teste do Windows](WINDOWS-AUDIO.md) cobre separadamente o WebView2.

@@ -12,4 +12,4 @@ A aplicação negociava transceptores de voz e vídeo na entrada. Um único repr
 
 Na [repetição](https://github.com/luckadev/blackwire/actions/runs/52138732735/job/161222386922), a reprodução já passava de quatro segundos em ambas as pontas com as câmeras desligadas. O mesmo teste registrou mais de 24 segundos com câmera e mais de 33 segundos após desligá-la. Os reprodutores sinalizaram avanço, com readyState igual a 4. O teste em grupo verifica a reprodução em cada direção. As versões alpha.1 e alpha.2 permanecem inalteradas e podem apresentar o problema.
 
-Consulte [HTMLMediaElement](https://html.spec.whatwg.org/multipage/media.html#htmlmediaelement), [MediaStream](https://www.w3.org/TR/mediacapture-streams/#mediastream) e o [roteiro no Android](../../docs/QA.md).
+Consulte [HTMLMediaElement](https://html.spec.whatwg.org/multipage/media.html#htmlmediaelement), [MediaStream](https://www.w3.org/TR/mediacapture-streams/#mediastream) e o [procedimento no Android](../../docs/ANDROID-CALL.md).

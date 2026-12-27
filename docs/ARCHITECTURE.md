@@ -22,3 +22,9 @@ Sessions registra links canônicos como mensagens com tipo próprio. A fila acom
 ## Licenças
 
 O código próprio usa MIT. As dependências JS de produção travadas na versão inicial declaram MIT ou 0BSD. WebView2 e o instalador têm termos próprios. O Android depende da WebView do sistema. Confira os avisos dos pacotes, os termos de redistribuição e o inventário do release antes de distribuir. Nenhuma licença sobre música é conferida pela licença do código.
+
+## Reprodução e captura
+
+Para cada participante remoto, a aplicação liga a faixa de voz a um reprodutor de áudio e a faixa de imagem a um elemento de vídeo sem som. A ausência de quadros de vídeo deixa de bloquear o início da voz. O usuário pode escolher uma saída de áudio nos sistemas compatíveis. O cliente silencia uma nova faixa até confirmar a rota e descarta solicitações antigas ao desconectar. Consulte [áudio](AUDIO.md) e [câmera](CAMERA.md).
+
+O [laboratório Android](ANDROID-CALL.md) usa um relay privado e uma instância descartável do Supabase só dentro do runner. O APK e o EXE de avaliação usam a infraestrutura do piloto e tentam conexão WebRTC direta.
