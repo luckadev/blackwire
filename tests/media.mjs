@@ -75,8 +75,56 @@ async function level(page, seconds = 2.2) {
   throw new Error('No progress in inbound sample time')
 }
 
+// Apply Chromium's WebRTC packet-loss emulation only inside the two CI browsers.
+// Prove a reception stall independently of the command's return status.
+async function networkLab(pages) {
+  const sessions = await Promise.all(pages.map(p => p.context().newCDPSession(p)))
+  await Promise.all(sessions.map(s => s.send('Network.enable')))
+  const configure = loss => Promise.all(sessions.map(s => s.send('Network.emulateNetworkConditionsByRule', {
+    offline:false, matchedNetworkConditions:[{
+      urlPattern:'', latency:0, downloadThroughput:-1, uploadThroughput:-1, packetLoss:loss
+    }]
+  })))
+  await configure(0)
+  const stats = () => Promise.all(pages.map(p => p.evaluate(() => window.inboundAudio())))
+  return async () => {
+    const before = await stats()
+    let stop, end
+    try {
+      await configure(100)
+      await delay(1200)
+      stop = await stats()
+      await delay(2500)
+      end = await stats()
+      console.log('RTP loss experiment, snapshots at both receivers', {before, stop, end})
+      for (const [i,p] of pages.entries()) {
+        assert.equal(await p.locator('#network').getAttribute('data-ok'), 'true')
+        assert.ok(stop[i]?.packets > 0 && stop[i]?.bytes > 0)
+        assert.equal(end[i]?.packets, stop[i].packets, 'RTP packets did not stop')
+        assert.equal(end[i]?.bytes, stop[i].bytes, 'RTP payload did not stop')
+      }
+    } finally {
+      await configure(0)
+    }
+    const started = performance.now()
+    const ms = await Promise.all(pages.map(async (p,i) => {
+      while (performance.now() - started < 12000) {
+        const now = await p.evaluate(() => window.inboundAudio())
+        if (now && now.bytes > end[i].bytes && now.packets > end[i].packets) return Math.round(performance.now() - started)
+        await delay(80)
+      }
+      throw new Error('RTP did not resume')
+    }))
+    const rms = await Promise.all(pages.map(p => level(p)))
+    assert.ok(rms.every(n => n > 0.0001))
+    console.log('New RTP after clearing loss, first observed ms and non-silent RMS', {ms,rms})
+    await Promise.all(sessions.map(s => s.detach()))
+  }
+}
+
 export async function verifyMedia({ a, b }) {
   try {
+    const interrupt = await networkLab([a,b])
     const started = performance.now()
     await enter(a, 'voice')
     await enter(b, 'voice')
@@ -87,6 +135,7 @@ export async function verifyMedia({ a, b }) {
 
     const baseline = await Promise.all([level(a), level(b)])
     assert.ok(baseline.every(n => n > 0.0001), 'Synthetic input must have measurable remote energy on both sides')
+    await interrupt()
     await press(a, 'mic', true)
     // Allow queued packets and the decoder tail to clear before sampling.
     await level(b, 0.8)
