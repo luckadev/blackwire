@@ -210,6 +210,73 @@ async function revokeDuringJoin(viewer, demote) {
 
 // Delay only the presenter's roster response. Its live connection cannot rely
 // on a successful bye after a demotion, so the viewer must enforce the change.
+
+async function interruptedRegistration(page,other) {
+  phase = 'capture begins but the initial live registration has not reached the server'
+  const path = '**/rest/v1/rpc/signal'
+  let release, arrived = false, left = false, cleaned = false
+  const gate = new Promise(resolve=>{release=resolve})
+  const hold = async route => {
+    const request=route.request()
+    if (request.method()!=='POST') return route.continue()
+    const type=request.postDataJSON()?.p_kind
+    if (type==='hello') {
+      arrived=true
+      await gate
+      check(left)
+    }
+    if (type==='hello' || type==='bye') {
+      const response=await route.fetch()
+      check(response.ok())
+      if (type==='bye') {
+        if (left) cleaned=true
+        left=true
+      }
+      return route.fulfill({response})
+    }
+    return route.continue()
+  }
+  await page.evaluate(()=>{
+    const devices=navigator.mediaDevices,original=devices.getUserMedia
+    devices.getUserMedia=async options=>{
+      devices.getUserMedia=original
+      const stream=await original.call(devices,options)
+      const tracks=stream.getTracks()
+      window.localTracks=()=>tracks.map(t=>t.readyState)
+      return stream
+    }
+  })
+  await page.route(path,hold)
+  try {
+    await page.click('#media [data-join=live]')
+    await page.waitForFunction(()=>window.localTracks?.().length===2&&window.localTracks().every(t=>t==='live'))
+    const start=performance.now()
+    while(!arrived && performance.now()-start<4000) await delay(40)
+    check(arrived)
+    phase = 'camera and microphone must stop if registration never completes'
+    await page.waitForFunction(()=>window.localTracks().every(t=>t==='ended'),null,{timeout:18500})
+    await page.locator('#media[data-mode=idle]').waitFor({timeout:1500})
+    const ended=performance.now()
+    while(!left && performance.now()-ended<3000) await delay(50)
+    check(left)
+    console.log('Both local tracks ended before registration returned, observed ms',Math.round(ended-start))
+    phase = 'late registration must release the presenter slot'
+    release()
+    const deadline=performance.now()+5000
+    while(!cleaned && performance.now()<deadline) await delay(50)
+    check(cleaned)
+    check(await page.locator('#media[data-mode=idle]').count()===1)
+  } finally {
+    release()
+    await page.unroute(path,hold)
+  }
+  await other.click('#media [data-join=live]')
+  await other.locator('#media[data-mode=live]').waitFor({timeout:5000})
+  await other.click('#media [data-action=leave]')
+  await other.locator('#media[data-mode=idle]').waitFor()
+  console.log('Late registration closed, second authorized presenter took the slot')
+}
+
 async function revokeLive() {
   const [owner, presenter, viewer] = clients
   const row = page => page.locator('#details .person').filter({hasText:labels[1]})
@@ -218,12 +285,13 @@ async function revokeLive() {
     await button(row(owner),value).click()
     await owner.locator('#panel').waitFor({state:'hidden'})
   }
-  const startLive = async () => {
+  const startLive = async (testJoin=false) => {
     await role('Promover')
     await presenter.locator('#media [data-join=live]').waitFor()
     await viewer.click('#members')
     await row(viewer).locator('small').filter({hasText:'Moderação'}).waitFor()
     await viewer.click('#close')
+    if (testJoin) await interruptedRegistration(presenter,owner)
     await presenter.click('#media [data-join=live]')
     await presenter.locator('#media[data-mode=live]').waitFor()
   }
@@ -256,7 +324,7 @@ async function revokeLive() {
     await viewer.locator('#media[data-mode=idle]').waitFor()
   }
   phase = 'promote a member for a live broadcast'
-  await startLive()
+  await startLive(true)
   phase = 'receive live audio and video before revocation'
   await viewer.click('#media [data-join=watch]')
   await viewer.waitForFunction(() => window.pinLive())
