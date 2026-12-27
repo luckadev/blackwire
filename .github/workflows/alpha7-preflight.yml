@@ -1,0 +1,15 @@
+name: Android A7 package and screen transport
+on:
+  push:
+    branches: [qa/alpha7-media]
+permissions:
+  contents: read
+jobs:
+  android:
+    uses: ./.github/workflows/android-call.yml
+    with:
+      patterns: true
+  clients:
+    uses: ./.github/workflows/native.yml
+  windows:
+    uses: ./.github/workflows/windows-voice-render.yml
