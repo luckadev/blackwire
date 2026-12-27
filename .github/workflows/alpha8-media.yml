@@ -1,0 +1,11 @@
+name: Android and Windows voice preflight A8
+on:
+  push:
+    branches: [qa/alpha8-media]
+permissions:
+  contents: read
+jobs:
+  lab:
+    uses: ./.github/workflows/android-call.yml
+  renderer:
+    uses: ./.github/workflows/windows-voice-render.yml
