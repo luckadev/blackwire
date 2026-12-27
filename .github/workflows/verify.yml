@@ -70,3 +70,5 @@ jobs:
           BW_FIXTURES=1 npm run build
           ./node_modules/.bin/playwright install chromium --only-shell
           npm run e2e
+      - name: Three-way voice, removal and continuity of the remaining connection
+        run: BW_FIXTURES=1 node tests/group-voice.mjs

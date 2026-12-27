@@ -24,7 +24,7 @@ const button=(page,name)=>page.getByRole('button',{name,exact:true})
 const visible=target=>target.waitFor({state:'visible',timeout:18000})
 async function pageFor(width) {
   const browser=await chromium.launch({headless:true,args:[
-    '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
+    '--use-fake-device-for-media-stream=device-count=4','--use-fake-ui-for-media-stream',
     '--autoplay-policy=no-user-gesture-required'
   ]})
   browsers.push(browser)
@@ -64,6 +64,8 @@ async function pageFor(width) {
         super.close()
       }
     }
+    window.sendsCamera = track => track?.kind === 'video' && [...peers].some(pc =>
+      pc.connectionState === 'connected' && pc.getSenders().some(sender => sender.track === track))
     window.iceProbe = () => ({
       history,
       active: [...peers].map(pc => ({

@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import {checkMeter, checkSwitch} from './devices.mjs'
+import { checkCameras, guardViewer, failCamera } from './cameras.mjs'
 import { setTimeout as delay } from 'node:timers/promises'
 
 // Two authenticated Playwright pages, alone in the same room. Page a may present.
@@ -260,7 +261,7 @@ export async function verifyMedia({ a, b }) {
     await control(a, 'camera').click()
     const upgraded = await progress(b, 'camera')
     console.log('Voice upgraded to camera, remote decode', upgraded)
-    await control(a, 'camera').click()
+    await checkCameras(a,b,{progress,level,press})
     await progress(b, 'none')
     await leave(b)
     await a.locator(peer).waitFor({ state: 'detached', timeout: 12000 })
@@ -286,11 +287,14 @@ export async function verifyMedia({ a, b }) {
     assert.equal(await a.locator(root + ' .bw-peer:not([data-peer]) video').evaluate(el => el.srcObject === null), true)
     await Promise.all([leave(a), leave(b)])
 
+    await guardViewer(b)
     await enter(b, 'watch')
     assert.equal(await control(b, 'mic').count(), 0)
     assert.equal(await control(b, 'test-mic').count(), 0)
     assert.equal(await b.locator('#media select[data-device=audioinput]').count(),0)
     assert.equal(await control(b, 'camera').count(), 0)
+    assert.equal(await b.locator('#media [data-device=videoinput]').count(), 0)
+    assert.equal(await control(b, 'flip-camera').count(), 0)
     await enter(a, 'live')
     const live = await progress(b, 'camera')
     assert.equal(live.sent, 0, 'Viewer must never publish RTP')
@@ -299,7 +303,7 @@ export async function verifyMedia({ a, b }) {
       return !!data && Number(data.sent) > 0 && Number(data.bytes) === 0
     }, peer, { timeout, polling: 250 })
     console.log('Presenter to viewer, one-way RTP', live)
-    await leave(a)
+    await failCamera(a,b)
     await b.locator(peer).waitFor({ state: 'detached', timeout: 12000 })
   } finally {
     await Promise.all([leave(a), leave(b)])

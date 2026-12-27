@@ -1,0 +1,281 @@
+// Cloud CI only. Observe an actual three-way mesh, using disposable accounts,
+// native browser RTCStatsReports and virtual microphones. Never log page text,
+// Playwright exceptions, identifiers, raw candidates, descriptions or secrets.
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { setTimeout as delay } from 'node:timers/promises'
+import { chromium } from 'playwright'
+
+let phase = 'fixture preflight'
+const clients = []
+const browsers = []
+const labels = Array.from({length: 3}, () => 'p_' + randomUUID().slice(0, 12).replaceAll('-', ''))
+const files = new Map([
+  ['/', 'text/html'], ['/app.js', 'text/javascript'], ['/mark.svg', 'image/svg+xml'],
+  ['/ui.css', 'text/css'], ['/media.css', 'text/css']
+])
+const server = createServer(async (req, res) => {
+  if (!files.has(req.url)) return res.writeHead(404).end()
+  try {
+    const data = await readFile('dist' + (req.url === '/' ? '/index.html' : req.url))
+    res.writeHead(200, { 'Content-Type': files.get(req.url) + '; charset=utf-8' })
+    res.end(data)
+  } catch {
+    res.writeHead(500).end()
+  }
+})
+
+function check(condition) {
+  if (!condition) throw new Error('Group voice check failed')
+}
+
+// Runs inside each browser. Match inbound audio to the actual MediaStreamTrack
+// held by each participant's player. Pin the exact connection objects to check
+// which paths were closed and that the surviving pair was never replaced.
+function observe() {
+  const Native = window.RTCPeerConnection
+  const all = new Set()
+  const pinned = new Map()
+  window.RTCPeerConnection = class extends Native {
+    constructor(...args) {
+      super(...args)
+      all.add(this)
+    }
+  }
+  window.groupSample = async ({ expected, pin }) => {
+    const players = [...document.querySelectorAll('#media [data-peer]')]
+    const active = [...all].filter(pc => pc.connectionState !== 'closed')
+    if (active.length !== expected.length || players.length !== expected.length) return null
+    if (pinned.size && [...pinned].some(([name, pc]) =>
+      !expected.includes(name) && pc.connectionState !== 'closed')) return null
+    const matched = new Map()
+    const measurements = []
+    for (const name of expected) {
+      const card = players.find(el => el.querySelector('strong')?.textContent === name)
+      const player = card?.querySelector('video')
+      if (!player || player.paused || player.muted || !player.srcObject) return null
+      const [track] = player.srcObject.getAudioTracks()
+      if (!track || track.readyState !== 'live') return null
+      const pc = active.find(item => item.getReceivers().some(receiver => receiver.track === track))
+      if (!pc || pc.connectionState !== 'connected' || !['connected', 'completed'].includes(pc.iceConnectionState)) return null
+      if (pinned.size && pinned.get(name) !== pc) return null
+      const report = await pc.getStats()
+      const audio = [...report.values()].filter(s => s.type === 'inbound-rtp' && s.kind === 'audio')
+      if (audio.length !== 1) return null
+      const s = audio[0]
+      const counters = {
+        packets: s.packetsReceived, bytes: s.bytesReceived, samples: s.totalSamplesReceived,
+        energy: s.totalAudioEnergy, seconds: s.totalSamplesDuration
+      }
+      if (!Object.values(counters).every(Number.isFinite) || counters.packets <= 0) return null
+      matched.set(name, pc)
+      measurements.push(counters)
+    }
+    if (new Set(matched.values()).size !== expected.length) return null
+    if (pin) for (const [name, pc] of matched) pinned.set(name, pc)
+    const closed = [...pinned.values()].filter(pc => pc.connectionState === 'closed').length
+    return { closed, measurements }
+  }
+}
+
+let browserErrors = 0
+async function openClient(origin) {
+  const browser = await chromium.launch({ headless: true, args: [
+    '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
+    '--autoplay-policy=no-user-gesture-required'
+  ] })
+  browsers.push(browser)
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  page.setDefaultTimeout(18000)
+  page.on('pageerror', () => { browserErrors++ })
+  page.on('response', res => {
+    const url = new URL(res.url())
+    if (url.pathname.startsWith('/rest/v1/rpc/') && res.status() >= 400)
+      console.error('RPC error status', res.status())
+  })
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if ([origin, 'http://127.0.0.1:54321'].includes(url.origin)) return route.continue()
+    browserErrors++
+    return route.abort()
+  })
+  await page.addInitScript(observe)
+  await page.goto(origin)
+  return page
+}
+
+const button = (scope, name) => scope.getByRole('button', { name, exact: true })
+const ready = page => page.locator('#network[data-ok=true]').waitFor()
+
+async function signup(page, i) {
+  const email = labels[i] + '@example.org'
+  const password = randomUUID() + '!aA'
+  await page.fill('#email', email)
+  await page.fill('#password', password)
+  await page.click('#signup')
+  await page.fill('#display', labels[i])
+  await page.fill('#handle', labels[i])
+  await button(page, 'Salvar perfil').click()
+  await ready(page)
+  // Match the two-party suite: start the room with independent password logins.
+  await page.click('#logout')
+  await page.locator('#email').waitFor()
+  await page.fill('#email', email)
+  await page.fill('#password', password)
+  await page.click('#login')
+  await ready(page)
+  await page.locator('#me').filter({ hasText: labels[i] }).waitFor()
+}
+
+async function setup() {
+  phase = 'three independent signups'
+  await Promise.all(clients.map(signup))
+  const owner = clients[0]
+  for (const i of [1, 2]) {
+    phase = 'submit friend request ' + i
+    await owner.fill('#friendHandle', labels[i])
+    await button(owner, 'Adicionar').click()
+    phase = 'await acceptance control ' + i
+    await button(clients[i], 'Aceitar').click()
+    phase = 'await accepted friendship on both sides ' + i
+    await button(clients[i], 'Conversar').waitFor()
+    await button(owner, 'Conversar').nth(i-1).waitFor()
+  }
+  phase = 'create group'
+  await owner.click('#newRoom')
+  await owner.fill('#roomName', 'Ensaio')
+  await owner.selectOption('#roomKind', 'group')
+  await button(owner, 'Criar sala').click()
+  await owner.locator('#media [data-join=voice]').waitFor()
+  phase = 'send and accept both invitations'
+  for (const i of [1, 2]) {
+    phase = 'invite member ' + i
+    await owner.click('#members')
+    await owner.fill('#inviteHandle', labels[i])
+    await button(owner.locator('#details'), 'Enviar convite').click()
+    await owner.locator('#panel').waitFor({ state: 'hidden' })
+    phase = 'accept group invitation ' + i
+    await button(clients[i], 'Entrar na sala').click()
+    await clients[i].locator('#media [data-join=voice]').waitFor()
+  }
+  phase = 'confirm membership on all three clients'
+  for (const page of clients) {
+    await page.click('#members')
+    for (const name of labels) await page.locator('#details .person b').filter({ hasText: name }).waitFor()
+    await page.click('#close')
+    await ready(page)
+  }
+  phase = 'enter group voice'
+  for (const page of clients) {
+    await page.click('#media [data-join=voice]')
+    await page.locator('#media[data-mode=voice]').waitFor()
+  }
+}
+
+async function snapshot(memberCount, pin = false) {
+  return Promise.all(clients.map((page, index) => page.evaluate(
+    args => window.groupSample(args),
+    { pin, expected: index >= memberCount ? [] : labels.slice(0, memberCount).filter((_, i) => i !== index) }
+  )))
+}
+
+async function waitForPaths(memberCount, timeout) {
+  const deadline = performance.now() + timeout
+  while (performance.now() < deadline) {
+    const result = await snapshot(memberCount)
+    if (result.every(Boolean)) return result
+    await delay(200)
+  }
+  throw new Error('Missing media paths')
+}
+
+// Compare two snapshots for each individual receiver, without pooling energy
+// across a participant's audio streams. Concealed samples alone cannot pass.
+async function measure(memberCount) {
+  const before = await snapshot(memberCount, memberCount === 3)
+  check(before.every(Boolean))
+  await delay(2600)
+  const after = await snapshot(memberCount)
+  check(after.every(Boolean))
+  const changes = after.map(({measurements}, client) => measurements.map((end, path) => {
+    const start = before[client].measurements[path]
+    const packets = end.packets - start.packets
+    const bytes = end.bytes - start.bytes
+    const samples = end.samples - start.samples
+    const seconds = end.seconds - start.seconds
+    const energy = end.energy - start.energy
+    check(packets > 0 && bytes > 0 && samples > 0 && seconds >= 1.5 && energy > 0)
+    const rms = Math.sqrt(energy / seconds)
+    check(rms > 0.0001)
+    return { packets, bytes, samples, energy: +energy.toFixed(6), rms: +rms.toFixed(6) }
+  }))
+  check(changes.flat().length === memberCount * (memberCount - 1))
+  console.log('Synthetic input, per-receiver native RTP deltas by client', JSON.stringify(changes))
+}
+
+async function run() {
+  check(process.env.BW_FIXTURES === '1' && process.env.GITHUB_ACTIONS === 'true')
+  const html = await readFile('dist/index.html', 'utf8')
+  check(html.includes('connect-src http://127.0.0.1:54321 ws://127.0.0.1:54321;'))
+  check((await readFile('dist/app.js', 'utf8')).includes('http://127.0.0.1:54321'))
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  phase = 'browser startup'
+  const origin = 'http://127.0.0.1:' + server.address().port
+  for (let i = 0; i < 3; i++) clients.push(await openClient(origin))
+  await setup()
+  phase = 'six connected voice directions'
+  await waitForPaths(3, 48000)
+  phase = 'six active inbound audio streams'
+  await measure(3)
+
+  phase = 'remove one member with the room owner controls'
+  const [owner, remaining, removed] = clients
+  await owner.click('#members')
+  const target = owner.locator('#details .person').filter({ hasText: labels[2] })
+  const start = performance.now()
+  await button(target, 'Remover').click()
+  await owner.locator('#panel').waitFor({ state: 'hidden' })
+  await removed.locator('#directory').waitFor()
+  phase = 'confirm closure at all four affected connection endpoints'
+  const result = await waitForPaths(2, 12000)
+  const closed = result.map(r => r.closed)
+  check(closed[0] === 1 && closed[1] === 1 && closed[2] === 2)
+  check(await removed.locator('#rooms button').count() === 0)
+  console.log('Closed original peer connections per browser', closed, 'observed ms after removal click', Math.round(performance.now() - start))
+  phase = 'remaining original connection still carries audio both ways'
+  await measure(2)
+  phase = 'clean exit'
+  await Promise.all([owner, remaining].map(async page => {
+    await page.click('#media[data-mode=voice] [data-action=leave]')
+    await page.locator('#media[data-mode=idle]').waitFor()
+  }))
+  const ended = await waitForPaths(0, 6000)
+  check(ended.every(r => r.closed === 2))
+  check(browserErrors === 0)
+  console.log('Three independent browsers, six active inbound streams, two links closed by removal, one bidirectional link preserved')
+}
+
+try {
+  await run()
+} catch {
+  console.error('Group voice failed during phase', phase)
+  for (const page of clients) {
+    const counts = await page.evaluate(() => ({
+      online: !!document.querySelector('#network[data-ok=true]'),
+      inVoice: !!document.querySelector('#media[data-mode=voice]'),
+      contacts: document.querySelectorAll('#inbox .person').length,
+      rooms: document.querySelectorAll('#rooms button').length,
+      peers: document.querySelectorAll('#media [data-peer]').length,
+      connected: document.querySelectorAll('#media [data-peer][data-state=connected]').length,
+      received: [...document.querySelectorAll('#media output[data-audio-bytes]')].map(el => Number(el.dataset.audioBytes))
+    })).catch(() => null)
+    console.error('Aggregate client state', counts)
+  }
+  process.exitCode = 1
+} finally {
+  await Promise.allSettled(browsers.map(browser => browser.close()))
+  server.close()
+}
