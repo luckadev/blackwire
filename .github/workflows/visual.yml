@@ -1,0 +1,52 @@
+name: Visual QA
+on:
+  push:
+    branches: ['qa/visual']
+    paths: ['.github/workflows/visual.yml','apps/web/**']
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.repository == 'luckadev/blackwire' && github.ref == 'refs/heads/qa/visual'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts && npm run build
+      - run: ./node_modules/.bin/playwright install chromium --only-shell
+      - name: Inspect only the unauthenticated entry screen
+        run: |
+          python3 -m http.server 8273 --directory dist --bind 127.0.0.1 >/dev/null 2>&1 &
+          trap 'kill $!' EXIT
+          mkdir -p branding/preview
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright'
+          const browser=await chromium.launch()
+          for (const [width,height] of [[1280,800],[390,844]]) {
+            const p=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'})
+            await p.goto('http://127.0.0.1:8273')
+            await p.waitForSelector('#guest')
+            await p.waitForSelector('#wires path')
+            const clean=await p.evaluate(()=>!document.querySelector('#email').value && !document.querySelector('#password').value && document.querySelector('#home').hidden && document.body.scrollWidth<=innerWidth)
+            if (!clean) throw new Error('Expected a clean, unauthenticated screen without horizontal overflow')
+            await p.screenshot({path:'branding/preview/'+width+'.png'})
+          }
+          await browser.close()
+          JS
+      - name: Save the two previews only to this review branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- branding/preview/1280.png branding/preview/390.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'Compare desktop and mobile sign-in views'
+            git push origin HEAD:qa/visual
+          fi
