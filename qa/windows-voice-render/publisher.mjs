@@ -1,3 +1,4 @@
+import { limitRate } from '../../apps/web/rate.js'
 import { pauseEncoding } from '../../apps/web/receive.js'
 
 // Run in a separate Edge process. No microphone, camera, recording or system audio.
@@ -71,6 +72,7 @@ export function publish() {
         }
         return counts
       },
+      limit:low => limitRate(endpoint,low),
       pause:async pause => {
         const ok = await pauseEncoding(endpoint,pause)
         return ok && track?.readyState === 'live' && video.sender.track === track && track.enabled
@@ -88,8 +90,8 @@ export function publish() {
             paint.fillRect(0,0,320,180)
             paint.fillStyle = '#eee'
             paint.fillRect(position++ % 300,60,20,60)
-          },80)
-          track = canvas.captureStream(10).getVideoTracks()[0]
+          },33)
+          track = canvas.captureStream(24).getVideoTracks()[0]
           await video.sender.replaceTrack(track)
         } else {
           await video.sender.replaceTrack(null)

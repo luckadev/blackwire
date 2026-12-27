@@ -95,7 +95,7 @@ async function connectMedia(mode) {
   const session = {mode:mode==='watch'?'live':'voice',source:'none',session:randomUUID(),target:hello.session,exchange:randomUUID()}
   const deliver = message => ask('receive',{...session,...message})
   const description = await sender.evaluate(duplex => window.publisher.offer(duplex),mode==='voice')
-  await deliver({type:'description',description,videoControl:mode==='watch'})
+  await deliver({type:'description',description,videoControl:mode==='watch',videoRate:mode==='watch'})
   for (let i=0;i<100;i++) {
     const messages = await ask('drain')
     if (messages.length) await sender.evaluate(m => window.publisher.accept(m),messages)
@@ -121,10 +121,40 @@ async function toggleViewer(deliver,pause) {
   await deliver({type:'welcome',source:'screen',videoReceipt:{...request.videoView,ok}})
 }
 
+async function changeCadence(deliver,low) {
+  assert.ok(await ask('limit-video'))
+  let request
+  for(let i=0;i<24&&!request;i++) {
+    await wait(80)
+    request = (await ask('drain')).find(m => m.type==='welcome' && m.videoRateRequest)
+  }
+  assert.equal(request?.videoRateRequest.low,low)
+  const ok=await sender.evaluate(value=>window.publisher.limit(value),low)
+  assert.equal(ok,true)
+  await deliver({type:'welcome',source:'screen',videoRateReceipt:{...request.videoRateRequest,ok}})
+}
+
+async function rateWindow(stage,low) {
+  await wait(1300)
+  const before=await snapshot()
+  const start=performance.now()
+  await measure('screen')
+  await wait(1700)
+  const after=await snapshot()
+  const fps=(after.frames-before.frames)*1000/(performance.now()-start)
+  console.log('Receiver rate',JSON.stringify({stage,fps,audioSamples:after.samples-before.samples}))
+  assert.ok(after.samePeer&&after.sameTrack&&after.visual&&after.samples>before.samples)
+  assert.equal(after.rate,low?'limited':'normal')
+  assert.ok(low ? fps>0&&fps<=13 : fps>15)
+}
+
 async function viewerPreference(deliver) {
   step('Suspend only the incoming synthetic display in WebView2 and keep voice playing')
   await deliver({type:'hello',source:'screen'})
   await measure('screen')
+  await rateWindow('initial',false)
+  await changeCadence(deliver,true)
+  await rateWindow('limited',true)
   await toggleViewer(deliver,true)
   await wait(1800)
   const start = await snapshot()
@@ -140,6 +170,9 @@ async function viewerPreference(deliver) {
   const resumed = await snapshot()
   assert.ok(resumed.samePeer && resumed.sameTrack && resumed.videoBytes>stop.videoBytes)
   assert.equal(resumed.receive,'active')
+  await rateWindow('resumed with cap',true)
+  await changeCadence(deliver,false)
+  await rateWindow('restored',false)
   console.log('WebView2 receive pause',JSON.stringify({before:start.videoBytes,after:stop.videoBytes,
     resumed:resumed.videoBytes,audioSamples:stop.samples-start.samples,frames:resumed.frames-stop.frames}))
 }

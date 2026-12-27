@@ -1,3 +1,4 @@
+import {observeContinuity} from './continuity.mjs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {readFile} from 'node:fs/promises'
@@ -76,4 +77,45 @@ export async function receiveExperiment(a,b,readPair){
   await b.click('[data-action=preview]')
   await windowStats('preview-restored')
   console.log('PASS: receiver pause, uninterrupted audio and return on original tracks')
+
+  // Keep the Android camera at 12 fps and the preview visible. Exercise
+  // each sender, including restoration without a track change.
+  const button='[data-peer] [data-action=limit-video]'
+  async function toggleRate(page,low){
+    await page.click(button)
+    await page.locator('[data-rate='+(low?'limited':'normal')+']').waitFor({timeout:12000})
+  }
+  async function rateWindow(stage,limited){
+    await delay(2400)
+    await check(a,false,false)
+    await check(b,false,false)
+    const snapshot=page=>page.evaluate(async()=>{
+      const {video}=window.receiverProbe
+      const config=video.getParameters().encodings
+      const row=[...(await video.getStats()).values()].find(r=>r.type==='outbound-rtp'&&r.kind==='video')
+      return {time:row.timestamp,frames:row.framesEncoded,bytes:row.bytesSent,cap:config[0].maxFramerate??null}
+    })
+    const start=await snapshot(a)
+    const [desktop,device]=await observeContinuity([a,b])
+    const end=await snapshot(a)
+    const out=await snapshot(b)
+    const fps=1000*(end.frames-start.frames)/(end.time-start.time)
+    const {wallMs,decoded,dropped,freezes,frozenMs,playoutMs,videoBytes}=device.total
+    console.log('Receiver rate',JSON.stringify({stage,fps,cap:end.cap,reverseCap:out.cap,wallMs,decoded,
+      dropped,freezes,frozenMs,playoutMs,videoBytes,sizes:device.sizes,reverseFrames:desktop.total.decoded}))
+    assert.ok(fps>0 && end.bytes>start.bytes && (!limited || fps<=13))
+    assert.equal(start.cap,limited?12:null)
+    assert.equal(end.cap,start.cap)
+    assert.equal(out.cap,limited?12:null)
+    await check(a,false,false)
+    await check(b,false,false)
+  }
+  await rateWindow('original',false)
+  await toggleRate(b,true)
+  await toggleRate(a,true)
+  await rateWindow('limited',true)
+  await toggleRate(a,false)
+  await toggleRate(b,false)
+  await rateWindow('restored',false)
+  console.log('PASS: negotiated and restored video rate in both directions')
 }
