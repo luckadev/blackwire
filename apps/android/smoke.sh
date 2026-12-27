@@ -8,6 +8,10 @@ tool="${ANDROID_HOME:?}/build-tools/36.0.0"
 "$tool/apksigner" verify "$apk"
 badging="$("$tool/aapt" dump badging "$apk")"
 [[ "$badging" == "package: name='$package' "* ]]
+if grep -q 'android.permission.FOREGROUND_SERVICE' <<< "$badging"; then
+  echo 'Unvalidated screen service in evaluation client.' >&2
+  exit 1
+fi
 # Reject any trace of the separate media lab in the ordinary evaluation build.
 python3 - "$apk" <<'PY'
 from sys import argv
@@ -15,8 +19,8 @@ from zipfile import ZipFile
 with ZipFile(argv[1]) as apk:
     if any(path.endswith(('.pem', '.crt', '.key', '/lab.xml')) for path in apk.namelist()):
         raise SystemExit('Unexpected certificate, key or lab resources')
-    if b'setWebContentsDebuggingEnabled' in apk.read('classes.dex'):
-        raise SystemExit('WebView debugging API in evaluation client')
+    if any(api in apk.read('classes.dex') for api in (b'setWebContentsDebuggingEnabled', b'Testar cores')):
+        raise SystemExit('Lab-only API or controls in evaluation client')
     bundle = apk.read('assets/app.js')
     if any(item in bundle for item in (b'turn:127.0.0.1', b'https://localhost:4443', b'http://127.0.0.1:54321')):
         raise SystemExit('Private test infrastructure in evaluation client')

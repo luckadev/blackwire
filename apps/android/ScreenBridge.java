@@ -39,6 +39,10 @@ final class ScreenBridge implements ProjectionService.Listener {
 
     void attach() {
         if (port != null || !trusted()) return;
+        // The optional service must be declared by this build. Never advertise
+        // projection or transfer a port when the capability is absent.
+        Intent service = new Intent(activity, ProjectionService.class);
+        if (activity.getPackageManager().resolveService(service, 0) == null) return;
         try {
             WebMessagePort[] pair = web.createWebMessageChannel();
             port = pair[0];

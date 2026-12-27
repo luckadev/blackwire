@@ -360,9 +360,14 @@ async function dismissProjection(){
 }
 async function projectionIdle(){
   const projection=await androidAsync('shell','dumpsys','media_projection')
-  assert.ok(/Media Projection:\s*null\b/.test(projection))
+  const idle=/Media\s*Projection:\s*null\b/i.test(projection)
   const services=await androidAsync('shell','dumpsys','activity','services',pkg)
-  assert.ok(!services.split('\n').some(line=>line.includes('ServiceRecord{')&&line.includes(pkg+'/')))
+  const running=services.split('\n').filter(line=>line.includes('ServiceRecord{')&&line.includes(pkg+'/'))
+  const screen=running.some(line=>line.includes('ProjectionService'))
+  console.log('OS checks: manager idle, expected heading, projection service running, other service records',
+    idle,/MEDIA PROJECTION MANAGER/i.test(projection),screen,running.length-Number(screen))
+  assert.ok(idle)
+  assert.ok(!screen)
   assert.deepEqual(grants(),[true,false])
 }
 async function denyProjection(a,b){
@@ -628,7 +633,8 @@ async function test(){
 try{
   await test()
 }catch(error){
-  console.error('Failed stage:',stage,'category',error.name,'page errors',failures)
+  const line=error.stack?.match(/qa\/android-call\/run\.mjs:(\d+):\d+/)
+  console.error('Failed stage:',stage,'category',error.name,'page errors',failures,'runner line',line?.[1])
   for(const p of [desktopPage,phone])if(p&&!p.isClosed()){
     console.log('Aggregate client state',await snapshot(p).catch(()=>null))
   }

@@ -70,5 +70,9 @@ jobs:
           BW_FIXTURES=1 npm run build
           ./node_modules/.bin/playwright install chromium --only-shell
           npm run e2e
+      - name: Projection bridge, static screen, cancellation and lost channel
+        run: |
+          ./node_modules/.bin/eslint qa/projection
+          node qa/projection/run.mjs
       - name: Three-way voice, removal and continuity of the remaining connection
         run: BW_FIXTURES=1 node tests/group-voice.mjs

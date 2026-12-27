@@ -7,5 +7,3 @@ permissions:
 jobs:
   android:
     uses: ./.github/workflows/android-call.yml
-    with:
-      patterns: true
