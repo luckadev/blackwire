@@ -1,8 +1,8 @@
-name: Android and Chromium WebRTC
+name: Post-switch Android video stability
 on:
   workflow_call:
   push:
-    branches: [qa/android-call]
+    branches: [qa/android-video-stability]
   workflow_dispatch:
 permissions:
   contents: read

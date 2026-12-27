@@ -195,6 +195,40 @@ async function switchLens(p){
   console.log('Old Android track ended. Different camera via',orientation?'orientation':'selector')
 }
 
+// Count frames submitted to the compositor after the first post-switch sample.
+// No frames, media data, track names or account IDs are exported.
+async function sustainedVideo(){
+  const pages=[desktopPage,phone]
+  await Promise.all(pages.map(page=>page.evaluate(()=>{
+    const video=document.querySelector('[data-peer] video')
+    const result=window.renderTest={frames:0,largestGap:0,start:performance.now(),last:performance.now()}
+    function count(t){
+      result.largestGap=Math.max(result.largestGap,t-result.last)
+      result.last=t
+      result.frames++
+      video.requestVideoFrameCallback(count)
+    }
+    video.requestVideoFrameCallback(count)
+  })))
+  let prior=await readPair()
+  for(let i=0;i<4;i++){
+    await wait(3000)
+    const next=await readPair()
+    const diff=next.map((r,k)=>({decoded:r.frames-prior[k].frames,bytes:r.videoBytes-prior[k].videoBytes,
+      audioMs:Math.round(1000*(r.clock-prior[k].clock)),audioSamples:r.samples-prior[k].samples,
+      rms:Math.sqrt((r.energy-prior[k].energy)/(r.duration-prior[k].duration)),playing:r.playing,visual:r.visual}))
+    console.log('Post-switch interval',i+1,JSON.stringify(diff))
+    assert.ok(diff.every(r=>r.playing&&r.visual&&r.audioMs>350&&r.audioSamples>0&&r.rms>0.001))
+    prior=next
+  }
+  const result=await Promise.all(pages.map(page=>page.evaluate(()=>{
+    const r=window.renderTest, end=performance.now()
+    return {frames:r.frames,ms:Math.round(end-r.start),longestGapMs:Math.round(Math.max(end-r.last,r.largestGap))}
+  })))
+  console.log('Post-switch compositor Chromium then Android',JSON.stringify(result))
+  assert.ok(result.every(r=>r.frames>=4&&r.longestGapMs<4500))
+}
+
 async function test(){
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted')
   assert.equal(shell('getprop','ro.kernel.qemu').trim(),'1')
@@ -287,6 +321,8 @@ async function test(){
   phase('Switch the Android camera during video and check both playback clocks')
   await switchLens(b)
   const switched=await sample(true)
+  phase('Check actual video presentation for at least twelve seconds after switching')
+  await sustainedVideo()
   phase('Leave from Android and verify the two real peers close')
   await b.click('[data-action=leave]')
   await mode(b,'idle')
