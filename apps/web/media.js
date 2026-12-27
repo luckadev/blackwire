@@ -1,5 +1,5 @@
 import {cameraConstraints, cameraPanel, selectedCamera, swapVideo} from './camera.js'
-import {audioPanel, constraints, route, sendEnabled, swapInput} from './audio.js'
+import {audioPanel, constraints, lockOutput, route, sendEnabled, swapInput} from './audio.js'
 
 // Signaling is authorized by the room backend. Media flows directly between peers.
 const RTC_CONFIG = {
@@ -258,8 +258,15 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     c.peers.delete(p.id)
     p.pc.onicecandidate = p.pc.ontrack = p.pc.onconnectionstatechange = null
     p.pc.close()
-    if (p.video) p.video.srcObject = null
-    stop(p.stream)
+    // Invalidate any pending output switch before detaching the players.
+    if (p.audio) lockOutput(p)
+    for (const player of [p.audio,p.video]) {
+      if (!player) continue
+      player.muted = true
+      player.pause()
+      stop(player.srcObject)
+      player.srcObject = null
+    }
     p.card.remove()
     waiting(c)
   }
@@ -288,7 +295,12 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     p.speaking.hidden = true
     if (c.mode !== 'live') {
       p.origin = node('span', row)
-      p.video = video(p.card, p.stream, true)
+      // An inactive video transceiver may never produce its first frame.
+      // Audio must be playable even while the remote camera has sent nothing.
+      p.audio = node('audio', p.card)
+      p.audio.muted = true
+      p.audio.setAttribute('aria-label', 'Áudio de ' + name)
+      p.video = video(p.card, null, true)
       route(c,p,audioState.output).then(ok => {
         if (ok === false && isCurrent(c,p) && !p.routed) panel?.outputError?.()
       })
@@ -297,12 +309,25 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       const volume = node('input', controls)
       Object.assign(volume, { type: 'range', min: '0', max: '1', step: '0.05', value: '1' })
       volume.setAttribute('aria-label', 'Volume de ' + name)
-      volume.oninput = () => { p.video.volume = Number(volume.value) }
+      volume.oninput = () => { p.audio.volume = Number(volume.value) }
+      const blocked = new Set()
       const play = button(controls, 'Ativar reprodução', 'play', () => {
-        p.video.play().catch(() => notify('O dispositivo não autorizou a reprodução.'))
+        for (const player of blocked) startPlayer(player,true)
       })
       play.hidden = true
-      p.video.onplaying = () => { play.hidden = true }
+      function startPlayer(player, manual = false) {
+        const stream = player.srcObject
+        player.play().then(() => {
+          if (!isCurrent(c,p) || player.srcObject !== stream) return
+          blocked.delete(player)
+          play.hidden = !blocked.size
+        }).catch(() => {
+          if (!isCurrent(c,p) || player.srcObject !== stream || !player.paused) return
+          blocked.add(player)
+          play.hidden = false
+          if (manual) notify('O dispositivo não autorizou a reprodução.')
+        })
+      }
       if (p.video.requestFullscreen) {
         p.full = button(controls, 'Tela inteira', 'fullscreen', () => {
           p.video.requestFullscreen().catch(() => notify('Tela inteira indisponível.'))
@@ -310,8 +335,11 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       }
       p.pc.ontrack = ({ track }) => {
         if (!isCurrent(c, p)) return
-        p.stream.addTrack(track)
-        p.video.play().catch(() => { play.hidden = p.video.paused })
+        const player = track.kind === 'audio' ? p.audio : p.video
+        if (player.srcObject?.getTracks().includes(track)) return
+        stop(player.srcObject)
+        player.srcObject = new MediaStream([track])
+        startPlayer(player)
       }
     }
     setSource(p, source)
@@ -383,7 +411,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
   function peer(c, id, msg, exchange, attempts = 0, seen = Date.now()) {
     const p = {
       id, session: msg.session, exchange, attempts, pc: new RTCPeerConnection(RTC_CONFIG),
-      stream: new MediaStream(), pending: [], senders: {}, outgoing: Promise.resolve(),
+      pending: [], senders: {}, outgoing: Promise.resolve(),
       seen, down: Date.now()
     }
     c.peers.set(id, p)
@@ -688,7 +716,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     if (c.mode !== 'live') {
       const deaf = button(controls, 'Silenciar saída', 'deafen', () => {
         c.deaf = !c.deaf
-        for (const p of c.peers.values()) p.video.muted = c.deaf || !p.routed
+        for (const p of c.peers.values()) p.audio.muted = c.deaf || !p.routed
         deaf.textContent = c.deaf ? 'Ativar saída' : 'Silenciar saída'
         deaf.setAttribute('aria-pressed', String(c.deaf))
       })

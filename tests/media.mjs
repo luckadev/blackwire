@@ -32,7 +32,10 @@ async function progress(page, source, previous = 0) {
     if (endpoint?.dataset.state !== 'connected') return false
     const video = endpoint.querySelector('video')
     const data = endpoint.querySelector('output')?.dataset
-    if (!video || video.dataset.source !== source || !data || video.paused) return false
+    const player = endpoint.querySelector('audio')
+    if (!video || video.dataset.source !== source || !data || !player || player.paused) return false
+    if (!video.muted || video.srcObject?.getAudioTracks().length) return false
+    if (source !== 'none' && (video.paused || video.readyState < 2)) return false
     const audio = Number(data.audioBytes)
     const samples = Number(data.samples)
     const frames = Number(data.frames)
@@ -47,6 +50,47 @@ async function progress(page, source, previous = 0) {
   } finally {
     await result.dispose()
   }
+}
+
+// RTP can arrive while the media element never reaches playing. Observe the
+// actual remote player, not the local preview or only the WebRTC receiver.
+async function observePlayer(page) {
+  await page.evaluate(() => {
+    const started = new WeakSet()
+    document.addEventListener('playing', event => {
+      if (event.target.matches?.('#media [data-peer] audio')) started.add(event.target)
+    }, true)
+    window.remotePlayer = () => {
+      const pane = document.querySelector('#media [data-peer]')
+      const v = pane?.querySelector('audio')
+      if (!v?.srcObject) return null
+      return {
+        source:pane.querySelector('video').dataset.source, ready:v.readyState, paused:v.paused, muted:v.muted,
+        playing:started.has(v), time:v.currentTime,
+        samples:Number(pane.querySelector('output')?.dataset.samples || 0),
+        tracks:v.srcObject.getTracks().map(t => [t.kind,t.muted,t.readyState])
+      }
+    }
+  })
+}
+
+async function playback(pages, sources) {
+  const read = () => Promise.all(pages.map(p => p.evaluate(() => window.remotePlayer())))
+  const first = await read()
+  assert.ok(first.every(p => p?.samples > 0))
+  const deadline = performance.now() + 12000
+  let now
+  do {
+    await delay(200)
+    now = await read()
+    if (now.every((p,i) => p?.source === sources[i] && p.ready >= 2 && !p.paused && !p.muted &&
+        p.playing && p.tracks.length === 1 && p.tracks[0][0] === 'audio' && p.time > first[i].time+0.35 && p.samples > first[i].samples)) {
+      console.log('Remote playback advancing',JSON.stringify(now))
+      return
+    }
+  } while (performance.now() < deadline)
+  console.log('Remote playback stalled',JSON.stringify({first,now}))
+  assert.fail('Inbound RTP did not result in active remote playback on both clients')
 }
 
 async function press(page, action, expected) {
@@ -207,6 +251,7 @@ async function networkLab(pages) {
 export async function verifyMedia({ a, b }) {
   try {
     await checkMeter(a)
+    await Promise.all([a,b].map(observePlayer))
     const interrupt = await networkLab([a,b])
     const started = performance.now()
     await enter(a, 'voice')
@@ -216,6 +261,7 @@ export async function verifyMedia({ a, b }) {
     console.log('Voice RTP in both directions, synthetic input', voice,
       'elapsed ms including startup and stats interval', Math.round(performance.now() - started))
 
+    await playback([a,b],['none','none'])
     const baseline = await Promise.all([level(a), level(b)])
     assert.ok(baseline.every(n => n > 0.0001), 'Synthetic input must have measurable remote energy on both sides')
     await interrupt()
@@ -243,9 +289,9 @@ export async function verifyMedia({ a, b }) {
     console.log('Audio active after application offline/online transition')
 
     await press(b, 'deafen', true)
-    assert.ok(await b.locator(peer + ' video').evaluate(el => el.muted))
+    assert.ok(await b.locator(peer + ' audio').evaluate(el => el.muted))
     await press(b, 'deafen', false)
-    assert.equal(await b.locator(peer + ' video').evaluate(el => el.muted), false)
+    assert.equal(await b.locator(peer + ' audio').evaluate(el => el.muted), false)
     await press(a, 'ptt', true)
     await control(a, 'hold').focus()
     await a.keyboard.down('Space')
@@ -261,8 +307,10 @@ export async function verifyMedia({ a, b }) {
     await control(a, 'camera').click()
     const upgraded = await progress(b, 'camera')
     console.log('Voice upgraded to camera, remote decode', upgraded)
+    await playback([a,b],['none','camera'])
     await checkCameras(a,b,{progress,level,press})
     await progress(b, 'none')
+    await playback([a,b],['none','none'])
     await leave(b)
     await a.locator(peer).waitFor({ state: 'detached', timeout: 12000 })
     await leave(a)
@@ -303,6 +351,7 @@ export async function verifyMedia({ a, b }) {
       return !!data && Number(data.sent) > 0 && Number(data.bytes) === 0
     }, peer, { timeout, polling: 250 })
     console.log('Presenter to viewer, one-way RTP', live)
+    await playback([b],['camera'])
     await failCamera(a,b)
     await b.locator(peer).waitFor({ state: 'detached', timeout: 12000 })
   } finally {
