@@ -46,6 +46,17 @@ try{
   await page.goto(origin)
   await page.evaluate(async()=>{
     const {createMedia}=await import('/media.js')
+    const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+    navigator.mediaDevices.getUserMedia=async options=>{
+      const stream=await capture(options)
+      window.localMic=stream.getAudioTracks()[0]
+      return stream
+    }
+    const replace=RTCRtpSender.prototype.replaceTrack
+    RTCRtpSender.prototype.replaceTrack=function(track){
+      if(track?.kind==='audio' && track===window.localMic)window.micAudit?.push(['attach',track.enabled])
+      return replace.call(this,track)
+    }
     const Native=window.RTCPeerConnection
     window.RTCPeerConnection=class extends Native{
       constructor(config){
@@ -61,7 +72,10 @@ try{
     }
     const client=(userId,other)=>createMedia({
       userId,root:document.getElementById(userId),notify:()=>{},label:id=>id,
-      send:async(_,msg)=>{queueMicrotask(()=>window[other].receive(userId,structuredClone(msg)))}
+      send:async(_,msg)=>{
+        if(userId==='a'&&msg.type==='hello')window.micAudit?.push(['hello',window.localMic.enabled])
+        queueMicrotask(()=>window[other].receive(userId,structuredClone(msg)))
+      }
     })
     window.senderCall=client('a','listenerCall')
     window.listenerCall=client('b','senderCall')
@@ -98,5 +112,71 @@ try{
   await page.keyboard.down('Space')
   await check('Space repeat after blur',false)
   await page.keyboard.up('Space')
+  async function quietJoin(mode){
+    await page.evaluate(async()=>{
+      await window.senderCall.leave()
+      await window.listenerCall.leave()
+      window.receiver=null
+      window.micAudit=[]
+    })
+    await page.locator('#a [data-voice=mode]').selectOption(mode)
+    if(mode==='ptt')await page.locator('#a [data-voice=key]').selectOption('F8')
+    await page.evaluate(async()=>{
+      await window.listenerCall.join('voice')
+      await window.senderCall.join('voice')
+    })
+    await page.waitForFunction(()=>window.receiver?.connectionState==='connected')
+    await delay(1200)
+    const [energy,duration]=await sample()
+    const observed=await page.evaluate(()=>window.micAudit)
+    console.log(mode,'from first sample',{energy,duration,observed})
+    assert.ok(duration>0 && Math.sqrt(energy/duration)<speech*0.05)
+    assert.deepEqual(observed,[['hello',false],['attach',false]])
+  }
+
+  await quietJoin('muted')
+  await control('mic').click()
+  await check('First explicit unmute',true)
+  await quietJoin('ptt')
+  await control('mic').focus()
+  await page.keyboard.down('F8')
+  await check('Chosen shortcut',true)
+  await page.locator('textarea').focus()
+  await page.keyboard.down('F8')
+  await check('Typing cancels a held shortcut',false)
+  await page.keyboard.up('F8')
+  await page.keyboard.down('F8')
+  await check('Typing blocks a new shortcut',false)
+  await page.keyboard.up('F8')
+  await control('hold').focus()
+  await page.keyboard.down('F9')
+  await check('Unassigned shortcut',false)
+  await page.keyboard.up('F9')
+  await page.keyboard.down('F8')
+  await page.keyboard.press('Escape')
+  await page.keyboard.down('F8')
+  await check('Escape and repeat',false)
+  await page.keyboard.up('F8')
+  const box=await control('hold').boundingBox()
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+  await page.mouse.down()
+  await page.keyboard.press('Shift')
+  await check('Pointer press and unrelated key release',true)
+  await page.mouse.move(0,0)
+  await page.mouse.up()
+  await check('Release outside button',false)
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+  await page.mouse.down()
+  await page.mouse.down({button:'middle'})
+  await page.mouse.up({button:'left'})
+  await page.mouse.move(box.x+box.width/2+1,box.y+box.height/2)
+  await check('Primary released while middle button stays down',false)
+  await page.mouse.up({button:'middle'})
+  await page.evaluate(async()=>{
+    await window.senderCall.leave()
+    await window.listenerCall.leave()
+  })
+  assert.equal(await page.locator('#a [data-voice=mode]').inputValue(),'ptt')
+  assert.equal(await page.locator('#a [data-voice=key]').inputValue(),'F8')
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
