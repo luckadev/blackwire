@@ -154,6 +154,26 @@ async function deliver(from,to) {
   await button(from,'Enviar').click()
   await to.getByText(message,{exact:true}).waitFor()
 }
+async function expectDirection(page,role){
+  await page.waitForFunction(role=>{
+    const peer=window.labPeer()
+    const local=document.querySelector('video[aria-label="Prévia local"]')
+    const remote=document.querySelector('[data-peer] video')
+    if(!peer||!local||!remote)return false
+    if(!window.directionPeer)window.directionPeer=peer
+    if(peer!==window.directionPeer)return false
+    const track=peer.getSenders().find(s=>s.track?.kind==='video')?.track
+    if(role==='send'){
+      if(!track||track.readyState!=='live'||!track.enabled||local.srcObject?.getVideoTracks()[0]!==track)return false
+      window.labCamera=track
+    }else if(track||local.srcObject||(window.labCamera&&window.labCamera.readyState!=='ended'))return false
+    if(role==='receive'){
+      return !remote.hidden&&remote.dataset.source==='camera'&&!remote.paused&&remote.readyState>=2&&remote.videoWidth>0
+    }
+    return remote.hidden&&remote.dataset.source==='none'
+  },role,{timeout:18000})
+}
+
 async function test(){
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted')
   assert.equal(shell('getprop','ro.kernel.qemu').trim(),'1')
@@ -236,13 +256,26 @@ async function test(){
   await b.click('[data-action=mic]')
   await wait(800)
   const resumed=await sample()
+  phase('Measure Chromium camera to Android while voice continues both ways')
+  await a.click('[data-action=camera]')
+  await Promise.all([expectDirection(a,'send'),expectDirection(b,'receive')])
   assert.deepEqual(grants(),[true,false])
-  for(let n=1;n<=2;n++){
-    phase('Measure twelve seconds of voice only, window '+n)
-    await observeContinuity([a,b])
-    assert.deepEqual(grants(),[true,false])
-    await Promise.all([mode(a,'voice'),mode(b,'voice')])
-  }
+  await wait(1600)
+  await observeContinuity([a,b],1)
+  assert.deepEqual(grants(),[true,false])
+  phase('Stop the Chromium camera, check track ended, no video senders and remote preview hidden')
+  await a.click('[data-action=camera]')
+  await Promise.all([expectDirection(a,'idle'),expectDirection(b,'idle')])
+  phase('Grant Android camera and measure Android video to Chromium with audio both ways')
+  await b.click('[data-action=camera]')
+  await permission(true)
+  assert.deepEqual(grants(),[true,true])
+  await Promise.all([expectDirection(a,'receive'),expectDirection(b,'send')])
+  await wait(1600)
+  await observeContinuity([a,b],0)
+  phase('Stop Android camera and verify both inactive video senders before hangup')
+  await b.click('[data-action=camera]')
+  await Promise.all([expectDirection(a,'idle'),expectDirection(b,'idle')])
   phase('Leave from Android and verify the two real peers close')
   await b.click('[data-action=leave]')
   await mode(b,'idle')
@@ -254,7 +287,7 @@ async function test(){
   phase('Require nonzero audio energy before and after mute and silence only in the muted direction')
   for(const pair of [speech,resumed])assert.ok(pair.every(s=>s.rms>0.001))
   assert.ok(muted[0].rms<0.0001&&muted[1].rms>0.001)
-  console.log('PASS: Android WebView and Chromium completed a voice-only WebRTC call with virtual microphones and no Android camera grant.')
+  console.log('PASS: Android WebView and Chromium carried bidirectional audio and alternating one-way video. Both virtual camera tracks ended.')
 }
 try{
   await test()

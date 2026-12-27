@@ -1,7 +1,7 @@
-name: Android voice clock control without cameras
+name: Android call with one video direction at a time
 on:
   push:
-    branches: [qa/voice-clock-control]
+    branches: [qa/video-directions]
 permissions:
   contents: read
 concurrency:
