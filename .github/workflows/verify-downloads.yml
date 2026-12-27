@@ -2,24 +2,24 @@ name: Verify public alpha downloads
 on:
   workflow_dispatch:
   push:
-    branches: [qa/downloads-a7]
+    branches: [qa/downloads-a8]
     paths:
       - .github/workflows/verify-downloads.yml
 permissions: {}
 jobs:
   verify:
-    if: github.repository == 'luckadev/blackwire' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/qa/downloads-a7')
+    if: github.repository == 'luckadev/blackwire' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/qa/downloads-a8')
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
       - name: Fetch the seven published files without GitHub credentials
         run: |
           set -euo pipefail
-          url='https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.7'
+          url='https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.8'
           for file in SHA256SUMS Blackwire-Windows-x64.exe Blackwire-Android-universal-test.apk SBOM.cdx.json LICENSE.txt NOTICES.txt CHANGELOG.md; do
             curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --max-filesize 180000000 --retry 2 --max-time 90 "$url/$file" -o "$file"
           done
-          echo 'f9116968c865a13ffe562162079d5395d837605d0d755b40e5aeea2e6d0a4086  SHA256SUMS' | sha256sum --check --strict
+          echo 'fac3ad9fd0e703f6c867c64527dcee8a8b213280dd21d84f4707d7ff9721303f  SHA256SUMS' | sha256sum --check --strict
           sha256sum --check --strict SHA256SUMS
       - name: Check the APK, embedded bundle, notices and SBOM without executing downloads
         run: |
@@ -28,14 +28,14 @@ jobs:
           sdk="$ANDROID_HOME/build-tools/36.0.0"
           "$sdk/apksigner" verify --verbose --print-certs "$apk" > signature
           grep -Fx 'Verified using v3 scheme (APK Signature Scheme v3): true' signature
-          grep -Fx 'Signer #1 certificate SHA-256 digest: d6c62cae3fea046c4f3e0d1a814bc2fe8a6aba13afbe196f2eb3e729f699d2b7' signature
+          grep -Fx 'Signer #1 certificate SHA-256 digest: d8f25845a155a4e3b99982836d1dcc05ff60026ecd823948d0ccdab52838ae5e' signature
           "$sdk/zipalign" -c 4 "$apk"
           "$sdk/aapt" dump badging "$apk" > badging
-          grep -F "package: name='io.github.luckadev.blackwire.alpha7.test' versionCode='8' versionName='0.1.0-alpha.7'" badging
-          grep -F "application-label:'BLACKWIRE A7'" badging
+          grep -F "package: name='io.github.luckadev.blackwire.alpha8.test' versionCode='9' versionName='0.1.0-alpha.8'" badging
+          grep -F "application-label:'BLACKWIRE A8'" badging
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > manifest.xml
           unzip -p "$apk" assets/NOTICES.txt | cmp - NOTICES.txt
-          unzip -p "$apk" assets/app.js | sha256sum | grep -F '11a7ba4b658ba9b28f525a2cad125f3c21325674afc135d66b691912ccdbe300'
+          unzip -p "$apk" assets/app.js | sha256sum | grep -F '86f3e70327c88983305da02ad495a077576b56f451358df1dec1abbdbc63e754'
           python3 - <<'PY'
           from pathlib import Path
           import json, hashlib
@@ -61,9 +61,9 @@ jobs:
               dex=apk.read("classes.dex")
               if apk.testzip() or any(s in dex for s in [b"Testar cores",b"setWebContentsDebuggingEnabled",b".medialab.test"]):
                   raise SystemExit("Invalid or laboratory APK")
-          print("Public A7 package has six expected permissions and private projection components.")
+          print("Public A8 package has six expected permissions and private projection components.")
           report=json.loads(Path('SBOM.cdx.json').read_text())
-          if report.get('bomFormat')!='CycloneDX' or report['metadata']['component']['version']!='0.1.0-alpha.7':
+          if report.get('bomFormat')!='CycloneDX' or report['metadata']['component']['version']!='0.1.0-alpha.8':
               raise SystemExit('Unexpected SBOM identity')
           components={c['name']:c for c in report['components']}
           if 'Microsoft.Web.WebView2' not in components:
