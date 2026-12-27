@@ -199,7 +199,7 @@ async function sample(p) {
   }
 }
 
-export function createMedia({ root, userId, send, notify, label, canLive = false, canPresent = () => false }) {
+export function createMedia({ root, userId, send, notify, label, canLive = false, checkLive, canPresent = () => false }) {
   const audioState = { input:'', output:'' }
   const quality = { camera:'balanced', screen:'balanced' }
   let panel, picture
@@ -832,6 +832,13 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     waiting(c)
   }
 
+  function interruptLive() {
+    if (current?.mode !== 'live' && current?.mode !== 'watch') return false
+    // leave stops capture and closes peers before awaiting the bye.
+    leave()
+    return true
+  }
+
   async function join(mode) {
     if (current || destroyed || !Object.hasOwn(MODES, mode) || (mode === 'live' && !canLive)) return
     const c = {
@@ -850,6 +857,21 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     const row = node('div', root, null, 'bw-controls')
     const progress = node('span', row, mode === 'watch' ? 'Entrando na sala…' : 'Aguardando permissão…')
     button(row, 'Cancelar', 'leave', leave)
+    if (mode === 'live' || mode === 'watch') {
+      try {
+        const check = checkLive?.()
+        if (check) {
+          progress.textContent = 'Verificando o acesso à sala…'
+          await check
+          if (current !== c) return
+          if (mode === 'live') progress.textContent = 'Aguardando permissão…'
+        }
+      } catch {
+        if (current === c) await leave()
+        if (!current && !destroyed) notify('Não foi possível confirmar o acesso à live. Tente de novo.')
+        return
+      }
+    }
     if (mode !== 'watch') {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -949,5 +971,5 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
   }
 
   idle()
-  return { join, leave, receive, resume, disconnect, revalidatePresenters, destroy }
+  return { join, leave, receive, resume, disconnect, interruptLive, revalidatePresenters, destroy }
 }
