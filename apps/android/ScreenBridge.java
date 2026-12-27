@@ -79,6 +79,8 @@ final class ScreenBridge implements ProjectionService.Listener {
             finish("ended");
         } else if (request != null && running && message.equals("ack:" + request)) {
             ProjectionService.acknowledge(this);
+        } else if (request != null && running && message.equals("pong:" + request)) {
+            ProjectionService.alive(this);
         } else if (message.matches("start:[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")) {
             String id = message.substring(6);
             if (request != null || !resumed || !activity.hasWindowFocus()) {
@@ -90,7 +92,7 @@ final class ScreenBridge implements ProjectionService.Listener {
                 dialog = new AlertDialog.Builder(activity)
                         .setTitle("Compartilhar a tela?")
                         .setMessage("Quem está na chamada poderá ver a área escolhida, inclusive mensagens e notificações visíveis. "
-                                + "Para mostrar outro aplicativo, use a tela dividida. A transmissão termina ao sair do BLACKWIRE. "
+                                + "Mantenha o BLACKWIRE visível, inclusive no seletor. Se o aplicativo ficar oculto, a chamada termina. Para mostrar outro aplicativo, use a tela dividida. "
                                 + "O microfone mantém o estado atual. O áudio do sistema não será enviado.")
                         .setPositiveButton("Abrir seletor", (d, which) -> choose(id))
                         .setNegativeButton("Cancelar", (d, which) -> cancel(id))
@@ -144,6 +146,11 @@ final class ScreenBridge implements ProjectionService.Listener {
     void stop() {
         resumed = visible = false;
         finish("ended");
+    }
+
+    @Override public void onIdle() {
+        if (!visible || !running || request == null || !send("ping:" + request))
+            finish("error");
     }
 
     @Override public void onFrame(String jpeg) {

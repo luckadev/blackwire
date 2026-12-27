@@ -148,31 +148,36 @@ public final class MainActivity extends Activity {
         }
 
         @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            active = false;
             sharing.detach();
+            pending = null;
+            finishRequest(false);
+            destroyWeb();
             finish();
             return true;
         }
 
         @Override public void onPageFinished(WebView view, String url) {
+            if (view != web) return;
             if (HOME.equals(url)) sharing.attach();
             if (HOME.equals(url) && getPackageName().endsWith(".test")) verifyLaunch(40);
         }
     }
 
     private void verifyLaunch(int attempts) {
-        if (isDestroyed() || attempts == 0) return;
+        if (web == null || isDestroyed() || attempts == 0) return;
         web.evaluateJavascript(
             "location.origin==='https://" + HOST + "' && isSecureContext && " +
             "!!document.querySelector('main#root') && !!document.querySelector('#email') && " +
             "!!document.querySelector('#password') && typeof RTCPeerConnection==='function' && " +
             "typeof navigator.mediaDevices?.getUserMedia==='function'", result -> {
                 if ("true".equals(result)) Log.i("BlackwireSmoke", "secure-login-webrtc-ready");
-                else web.postDelayed(() -> verifyLaunch(attempts - 1), 250);
+                else if (web != null) web.postDelayed(() -> verifyLaunch(attempts - 1), 250);
             });
     }
 
     private boolean inApp() {
-        return web.getUrl() != null && local(Uri.parse(web.getUrl()));
+        return web != null && web.getUrl() != null && local(Uri.parse(web.getUrl()));
     }
 
     private final class Media extends WebChromeClient {
@@ -257,6 +262,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (web == null) return;
         stopped = false;
         active = true;
         web.onResume();
@@ -273,16 +279,24 @@ public final class MainActivity extends Activity {
         stopped = true;
         sharing.stop();
         finishRequest(false);
-        web.evaluateJavascript("window.dispatchEvent(new Event('blackwire-background'))", null);
-        web.onPause();
+        if (web != null) {
+            web.evaluateJavascript("window.dispatchEvent(new Event('blackwire-background'))", null);
+            web.onPause();
+        }
         super.onStop();
     }
 
     @Override protected void onDestroy() {
         sharing.detach();
         finishRequest(false);
-        ((android.view.ViewGroup)web.getParent()).removeView(web);
-        web.destroy();
+        destroyWeb();
         super.onDestroy();
+    }
+
+    private void destroyWeb() {
+        if (web == null) return;
+        if (web.getParent() != null) ((android.view.ViewGroup)web.getParent()).removeView(web);
+        web.destroy();
+        web = null;
     }
 }

@@ -326,13 +326,19 @@ async function projectionPrompt(openPicker){
       n.toLowerCase().includes('text="'+text.toLowerCase()+'"')&&n.includes('enabled="true"')&&n.includes('clickable="true"'))
     const cancel=action('button2','Cancelar'),open=action('button1','Abrir seletor')
     if(!cancel||!open)continue
-    const bounds=(openPicker?open:cancel).match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
+    const selected=openPicker==='pattern'?action('button3','Testar cores'):openPicker?open:cancel
+    if(!selected)continue
+    const bounds=selected.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
     assert.ok(bounds)
     const [,l,t,r,b]=bounds.map(Number)
     assert.ok(r>l&&b>t)
     const windows=(await androidAsync('shell','dumpsys','window')).split('\n')
-    assert.ok(windows.some(l=>l.includes('mCurrentFocus=')&&l.includes(pkg))&&
-      windows.some(l=>l.includes('mFocusedApp=')&&l.includes(pkg+'/')))
+    const focus=windows.some(l=>l.includes('mCurrentFocus=')&&l.includes(pkg))
+    const app=windows.some(l=>l.includes('mFocusedApp=')&&l.includes(pkg+'/'))
+    if(!focus||!app){
+      console.log('App confirmation focus, component',focus,app)
+      continue
+    }
     await androidAsync('shell','input','tap',String((l+r)>>1),String((t+b)>>1))
     return
   }
@@ -363,7 +369,9 @@ async function denyProjection(a,b){
   phase('Require Android screen control in a real audio-only call')
   const selector='#media [data-action=screen]'
   const share=b.locator(selector)
-  assert.ok(await share.isVisible(),'Missing Android screen sharing')
+  const available=await share.isVisible()
+  if(!available)console.log('Projection APIs present',await b.evaluate(()=>[typeof HTMLCanvasElement.prototype.captureStream,typeof createImageBitmap,typeof crypto.randomUUID]))
+  assert.ok(available,'Missing Android screen sharing')
   assert.equal((await share.textContent()).trim(),'Compartilhar tela')
   assert.ok(await share.isEnabled())
   for(const p of [a,b])await p.evaluate(()=>{window.sharePeer=window.labPeer()})
@@ -380,8 +388,13 @@ async function denyProjection(a,b){
     await projectionIdle()
     const baseline=await b.evaluate(()=>window.shareNotices)
     await share.click()
+    phase('Look for the native disclosure with both app controls')
     await projectionPrompt(openPicker)
-    if(openPicker)await dismissProjection()
+    if(openPicker){
+      phase('Wait for a focused MediaProjection selector, then use BACK')
+      await dismissProjection()
+    }
+    phase('Verify the denied request returns to voice')
     await b.waitForFunction(({baseline,selector})=>{
       const el=document.querySelector(selector)
       return window.shareNotices>baseline&&el&&!el.disabled&&el.textContent==='Compartilhar tela'
@@ -411,6 +424,55 @@ async function denyProjection(a,b){
     console.log('Projection denied, voice preserved on original peers, no video or active projection',openPicker?'SystemUI':'app')
   }
   await b.evaluate(()=>window.shareObserver.disconnect())
+}
+
+async function checkPattern(a,b){
+  phase('Feed a synthetic Android surface without granting display access')
+  await projectionIdle()
+  const share=b.locator('#media [data-action=screen]')
+  await share.click()
+  await projectionPrompt('pattern')
+  const testColor=async channel=>{
+    await a.waitForFunction(index=>{
+      const video=document.querySelector('[data-peer] video[data-source=screen]')
+      if(!video||video.readyState<2||video.paused||video.hidden||video.videoWidth<1)return false
+      const canvas=document.createElement('canvas')
+      canvas.width=canvas.height=1
+      const ctx=canvas.getContext('2d')
+      ctx.drawImage(video,0,0,1,1)
+      const rgb=ctx.getImageData(0,0,1,1).data
+      return rgb[index]>180&&rgb[2-index]<70&&rgb[1]<70
+    },channel,{timeout:12000,polling:100})
+  }
+  phase('Require decoded red from the Android surface in Chromium')
+  await testColor(0)
+  const before=await snapshot(a)
+  assert.ok(before.frames>0)
+  assert.equal(await b.evaluate(()=>{
+    const t=window.labPeer().getSenders().find(s=>s.track?.kind==='video')?.track
+    window.sharedTrack=t
+    return t?.readyState==='live'&&t.enabled&&
+      !document.querySelector('video[aria-label="Prévia local"]')?.srcObject
+  }),true)
+  phase('Require the last blue change, then no further surface updates for 11 seconds')
+  await testColor(2)
+  const after=await snapshot(a)
+  assert.ok(after.frames>before.frames&&after.videoBytes>before.videoBytes)
+  await wait(11000)
+  await testColor(2)
+  assert.equal((await share.textContent()).trim(),'Parar transmissão da tela')
+  assert.ok(await b.evaluate(()=>window.sharedTrack.readyState==='live'&&window.sharedTrack.enabled))
+  assert.ok((await sample()).every(s=>s.rms>0.001))
+  console.log('Synthetic Android surface decoded, additional frames and bytes',after.frames-before.frames,after.videoBytes-before.videoBytes)
+  phase('Stop sending a synthetic screen without closing the voice connection')
+  await share.click()
+  await a.waitForFunction(()=>document.querySelector('[data-peer] video')?.dataset.source==='none')
+  await b.waitForFunction(()=>window.sharedTrack.readyState==='ended'&&
+    !window.labPeer().getSenders().some(s=>s.track?.kind==='video'))
+  for(const p of [a,b])assert.ok(await p.evaluate(()=>window.labPeer()===window.sharePeer))
+  await projectionIdle()
+  assert.ok((await sample()).every(s=>s.rms>0.001))
+  console.log('PASS: synthetic surface to WebRTC, no MediaProjection or camera in use')
 }
 
 async function test(){
@@ -496,6 +558,7 @@ async function test(){
   await wait(800)
   const resumed=await sample()
   if(process.env.BW_PROJECTION==='1'&&process.env.BW_MARKERS!=='1')await denyProjection(a,b)
+  if(process.env.BW_PATTERNS==='1')await checkPattern(a,b)
   phase('Start both cameras and accept the Android system request')
   await a.click('[data-action=camera]')
   await b.click('[data-action=camera]')

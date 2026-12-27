@@ -20,6 +20,7 @@ public final class ProjectionService extends Service {
 
     interface Listener {
         void onFrame(String jpeg);
+        void onIdle();
         void onClosed(boolean failed);
     }
 
@@ -51,9 +52,14 @@ public final class ProjectionService extends Service {
         Session s = current;
         if (s != null && s.listener == listener && s.waiting && s.pump != null) {
             s.waiting = false;
-            s.arm();
+            s.idle();
             s.pump.ack();
         }
+    }
+
+    static void alive(Listener listener) {
+        Session s = current;
+        if (s != null && s.listener == listener && s.probing && !s.waiting) s.idle();
     }
 
     public static final class Stop extends BroadcastReceiver {
@@ -118,7 +124,28 @@ public final class ProjectionService extends Service {
         MediaProjection projection;
         VirtualDisplay display;
         FramePump pump;
-        boolean waiting;
+        boolean waiting, probing;
+
+        // A static display may stop producing images. Ask for a liveness
+        // response separately, without holding or resending the last image.
+        final Runnable probe = this::checkReceiver;
+        void checkReceiver() {
+            if (current != this || waiting) return;
+            if (locked()) { close(false); return; }
+            probing = true;
+            arm();
+            listener.onIdle();
+        }
+        void idle() {
+            probing = false;
+            main.removeCallbacks(timeout);
+            main.removeCallbacks(probe);
+            main.postDelayed(probe, 2500);
+        }
+        boolean locked() {
+            return !service.getSystemService(PowerManager.class).isInteractive()
+                    || service.getSystemService(KeyguardManager.class).isKeyguardLocked();
+        }
 
         Session(Intent permission, Listener listener, Rect bounds) {
             this.bounds = bounds;
@@ -152,10 +179,12 @@ public final class ProjectionService extends Service {
 
         @Override public void frame(String jpeg) {
             if (current != this || waiting) return;
-            if (service.getSystemService(KeyguardManager.class).isKeyguardLocked()) {
+            if (locked()) {
                 close(false);
                 return;
             }
+            main.removeCallbacks(probe);
+            probing = false;
             waiting = true;
             arm();
             listener.onFrame(jpeg);
@@ -171,6 +200,7 @@ public final class ProjectionService extends Service {
             current = null;
             permission = null;
             main.removeCallbacks(timeout);
+            main.removeCallbacks(probe);
             if (display != null) {
                 try { display.release(); } catch (RuntimeException ignored) {}
             }

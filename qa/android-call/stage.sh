@@ -44,6 +44,10 @@ const file='apps/web/media.js'
 writeFileSync(file,readFileSync(file,'utf8').replace('iceServers: []','...'+JSON.stringify(config)))
 NODE
 
+if [[ "${BW_PATTERNS:-0}" = 1 ]]; then
+  node "$GITHUB_WORKSPACE/qa/projection/patterns.mjs"
+fi
+
 # Desktop uses loopback. Android uses TLS over adb reverse to the very same stack.
 BW_FIXTURES=1 node scripts/build.mjs
 mv dist desktop
