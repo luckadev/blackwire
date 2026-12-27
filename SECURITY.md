@@ -18,6 +18,12 @@ Nas avaliações até a alpha.3, um espectador que já recebeu a mudança de car
 
 A alpha.4 pode deixar de processar a lista de participantes quando a consulta de presença falha. O [teste com três clientes](https://github.com/luckadev/blackwire/actions/runs/52152097551/job/161265168111) reproduziu essa condição no código da avaliação. Na [correção da alpha.5](https://github.com/luckadev/blackwire/actions/runs/52152381042/job/161266065386), a presença é opcional. O espectador valida o cargo quando recebe a lista de participantes e quando processa sinais pendentes. Falhas nas leituras essenciais ou na entrega dos eventos ainda podem atrasar o encerramento. Em uma conversa direta, os dois contatos ativos continuam elegíveis conforme as regras do servidor. Em salas coletivas, apenas o proprietário e a moderação podem apresentar. Até que um cliente receba a atualização, a conexão direta pode continuar.
 
+### Captura e interrupção de acesso após a alpha.5
+
+O [teste com falha de leitura de membros](benchmarks/live-access.md) reproduziu a permanência do espectador na alpha.5. No código em desenvolvimento, uma falha na consulta conjunta do diretório ou um prazo de 10 segundos esgotado durante essa consulta encerra a live no cliente afetado. Uma nova entrada requer dados atualizados. O prazo é por consulta. Eventos que não chegaram, abas suspensas e consultas sucessivas ainda podem atrasar a interrupção. Uma falha de rede pode interromper uma transmissão legítima.
+
+Na alpha.5, [o botão de desligar a câmera fica indisponível](benchmarks/capture-stop.md) enquanto o aplicativo aguarda o seletor de tela. Antes de pedir uma janela, desligue a câmera se não quiser transmitir sua imagem. Se o seletor bloquear o aplicativo, cancele pelo sistema. O código posterior permite interromper o vídeo durante a espera, quando o aplicativo está acessível, e descarta autorizações tardias. Ocultar a prévia nunca interrompe o envio.
+
 ## Armazenamento
 
 A sinalização deixa de ser legível após 90 segundos. Uma tarefa por minuto remove registros vencidos. Contas, mensagens, vínculos e histórico administrativo persistem no serviço. Ainda faltam política definitiva de retenção, portabilidade, transferência de salas e exclusão de conta pelo titular. Sair da conta não apaga dados. O piloto não aceita uploads.

@@ -7,6 +7,7 @@ const api = createClient(BW_URL, BW_PUBLIC, {
   auth: { persistSession:true, autoRefreshToken:true, detectSessionInUrl:false, flowType:'pkce' }
 })
 const kinds = {private:'Sala privada',group:'Grupo',community:'Comunidade',music:'Música',dm:'Direta'}
+let accessUncertain=false
 let user, data, scope, peopleReady=false, refreshJob, noticeTimer, pollId, inFlight, syncAgain
 const panel = $('panel')
 const details = $('details')
@@ -36,6 +37,7 @@ function notify(message) {
 }
 
 function handleError(e) {
+  if (e?.code==='LIVE_ACCESS') return notify('A live foi interrompida porque não foi possível confirmar o acesso à sala. Tente entrar de novo.')
   const code=e?.code
   if (code==='23505') return notify('Identificador já usado. Escolha outro.')
   if (code==='42501') return notify('Confira o identificador e sua permissão para essa ação.')
@@ -244,13 +246,34 @@ function connect() {
       if (status==='SUBSCRIBED') schedule()
     })
 }
+// A rejected read or a request that never settles must not let an old
+// roster keep a live stream open. Presence is independent of these reads.
+async function readDirectory() {
+  const controller=new AbortController()
+  let timer
+  try {
+    const queries=['profiles','friends','rooms','members','blocks'].map(table=>
+      result(api.from(table).select('*').abortSignal(controller.signal)))
+    const timeout=new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('Room access timeout')),10000)
+    })
+    return await Promise.race([Promise.all(queries),timeout])
+  } catch (error) {
+    controller.abort()
+    accessUncertain=true
+    if (scope?.media?.interruptLive()) throw Object.assign(new Error('Live interrupted'),{code:'LIVE_ACCESS'})
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
+}
 async function refresh() {
   if (inFlight) {syncAgain=true;return inFlight}
   inFlight=(async()=>{
     do {
       syncAgain=false
-      const [profiles,friends,rooms,memberRows,blocks]=await Promise.all(
-        ['profiles','friends','rooms','members','blocks'].map(listing))
+      const [profiles,friends,rooms,memberRows,blocks]=await readDirectory()
+      accessUncertain=false
       const previous=data
       data={profiles:index(profiles),friends,rooms,members:memberRows,blocks,presence:Object.create(null)}
       if (scope) {
@@ -510,6 +533,7 @@ function openRoom(id) {
       if (!s.media) s.media=createMedia({
         root:$('media'),userId:user.id,notify,label,
         canLive:!guest()&&mayPresent(room,mine(id)),
+        checkLive:()=>accessUncertain ? refresh() : null,
         canPresent:sender=>person(sender)&&mayPresent(room,members(id).find(m=>m.user_id===sender)),
         send:(to,payload)=>rpc('signal',{p_room:id,p_to:to,p_kind:payload.type,p_payload:payload})
       })

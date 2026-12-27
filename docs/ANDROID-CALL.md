@@ -56,4 +56,12 @@ No [controle de voz](https://github.com/luckadev/blackwire/actions/runs/52148167
 
 A rotina de [teste](../qa/android-call/run.mjs) preserva as duas janelas de comparação após a troca de câmera. No modo padrão, depois das duas janelas pede o perfil **Economia**. Confere largura, altura, taxa de captura e continuidade da faixa. Oculta a prévia local, exige a mesma conexão e o mesmo transmissor com a faixa ativa, verifica quadros e áudio recebidos nos dois sentidos e restaura a imagem local antes de sair. O modo com marcadores de cor continua dedicado à latência da troca.
 
-Os [resultados com as três configurações da prévia](../benchmarks/camera-timing.md) sugerem repetir o ensaio com a resolução fixa. A ausência de prévia não desliga a câmera. A afirmação sobre consumo de CPU vale somente para o processo do emulador. O teste não mediu consumo de bateria no celular.
+Os [ensaios com prévia local](../benchmarks/camera-timing.md) incluem medições com a resolução fixa. A ausência de prévia não desliga a câmera. A afirmação sobre consumo de CPU vale somente para o processo do emulador. O teste não mediu consumo de bateria no celular.
+
+## Voltar à tela inicial durante a troca de câmera
+
+O [ensaio no Android 15](https://github.com/luckadev/blackwire/actions/runs/52155289921/job/161275440288) inicia outra chamada depois da saída normal. O aparelho virtual já tem as duas permissões do sistema. A confirmação do aplicativo ainda é necessária. O teste aprova a chamada, verifica áudio e vídeo nas duas direções e pede uma troca de câmera. A câmera anterior termina antes do novo consentimento. O microfone permanece ativo nesse momento.
+
+O teste envia Home com a confirmação pendente. O Chromium removeu o par antes da volta ao aplicativo. O controlador observou 9.031 ms entre o comando e a confirmação da saída remota. A medição inclui automação e comunicação entre clientes. Ela não indica o instante em que o microfone desligou. A mesma WebView retornou ao repouso, com o pedido negado, zero novas concessões, as duas faixas encerradas e o par fechado. As permissões do sistema permaneceram concedidas.
+
+O ensaio usou um relay restrito ao laboratório. Ainda falta verificar os indicadores do aparelho físico, a troca entre fone e alto-falante e a tela de bloqueio. O aplicativo encerra a chamada quando a atividade para. Não oferece chamadas contínuas em segundo plano.

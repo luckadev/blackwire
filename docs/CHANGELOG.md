@@ -1,5 +1,13 @@
 # Histórico de engenharia
 
+## Avaliação 0.1.0-alpha.6
+
+* [Interrupção de vídeo e autorizações que chegam após o cancelamento](../benchmarks/capture-stop.md). O cliente mantém a voz quando o envio de vídeo é interrompido durante a troca.
+* [Falha e demora na leitura dos membros da live](../benchmarks/live-access.md). Os testes distinguem a indisponibilidade de presença de uma falha na atualização dos dados de acesso.
+* [Entrada pendente e confirmação tardia](../benchmarks/live-access.md). O cliente encerra as faixas locais e tenta liberar o registro atrasado sem voltar à chamada.
+* [Duas negativas de tela no WebView2](WINDOWS-AUDIO.md) e [saída durante a confirmação da câmera no Android](ANDROID-CALL.md). Os testes exercitam os componentes nativos nos runners.
+* [Prévia em resolução fixa no Android](../benchmarks/camera-timing.md). Sem mudança automática do perfil de captura.
+
 ## Avaliação 0.1.0-alpha.5
 
 * [Falha de presença](https://github.com/luckadev/blackwire/actions/runs/52152097551/job/161265168111) e [correção no espectador](https://github.com/luckadev/blackwire/actions/runs/52152381042/job/161266065386). O teste entrega os membros, recusa a consulta opcional e atrasa a atualização do apresentador.

@@ -208,6 +208,80 @@ async function revokeDuringJoin(viewer, demote) {
   console.log('Revoked live offer received during registration created zero new peers')
 }
 
+// Delay registration before the POST reaches the disposable service.
+async function interruptedRegistration(page,other) {
+  phase = 'capture begins but the initial live registration has not reached the server'
+  const path = '**/rest/v1/rpc/signal'
+  let release, arrived = false, left = false, cleaned = false
+  const gate = new Promise(resolve=>{release=resolve})
+  const hold = async route => {
+    const request=route.request()
+    if (request.method()!=='POST') return route.continue()
+    const type=request.postDataJSON()?.p_kind
+    if (type==='hello') {
+      arrived=true
+      await gate
+      if (!left) return route.abort()
+    }
+    if (type==='hello' || type==='bye') {
+      const response=await route.fetch()
+      check(response.ok())
+      if (type==='bye') {
+        if (left) cleaned=true
+        left=true
+      }
+      return route.fulfill({response})
+    }
+    return route.continue()
+  }
+  await page.evaluate(()=>{
+    const devices=navigator.mediaDevices,original=devices.getUserMedia
+    devices.getUserMedia=async options=>{
+      devices.getUserMedia=original
+      const stream=await original.call(devices,options)
+      const tracks=stream.getTracks()
+      window.localTracks=()=>tracks.map(t=>t.readyState)
+      return stream
+    }
+  })
+  await page.route(path,hold)
+  try {
+    await page.click('#media [data-join=live]')
+    await page.waitForFunction(()=>window.localTracks?.().length===2&&window.localTracks().every(t=>t==='live'))
+    const start=performance.now()
+    while(!arrived && performance.now()-start<4000) await delay(40)
+    check(arrived)
+    phase = 'camera and microphone must stop if registration never completes'
+    const stopped=await page.waitForFunction(()=>window.localTracks().every(t=>t==='ended'),null,{timeout:18500})
+      .then(()=>true,()=>false)
+    const states=await page.evaluate(()=>window.localTracks())
+    console.log('Unconfirmed registration track states',states,'elapsed ms',Math.round(performance.now()-start))
+    check(stopped && states.length===2 && states.every(t=>t==='ended'))
+    await page.locator('#media[data-mode=idle]').waitFor({timeout:1500})
+    const ended=performance.now()
+    while(!left && performance.now()-ended<3000) await delay(50)
+    check(left)
+    console.log('Both local tracks ended before registration returned, observed ms',Math.round(ended-start))
+    phase = 'late registration must release the presenter slot'
+    release()
+    const deadline=performance.now()+5000
+    while(!cleaned && performance.now()<deadline) await delay(50)
+    check(cleaned)
+    check(await page.locator('#media[data-mode=idle]').count()===1)
+  } finally {
+    release()
+    await page.unroute(path,hold)
+  }
+  await other.click('#media [data-join=live]')
+  await other.locator('#media[data-mode=live]').waitFor({timeout:5000})
+  const closed=other.waitForResponse(r=>new URL(r.url()).pathname==='/rest/v1/rpc/signal' &&
+    r.request().method()==='POST' && r.request().postDataJSON()?.p_kind==='bye' && r.ok())
+  await other.click('#media [data-action=leave]')
+  await closed
+  await other.locator('#media[data-mode=idle]').waitFor()
+  console.log('Late registration closed, second authorized presenter took the slot')
+}
+
 // Delay only the presenter's roster response. Its live connection cannot rely
 // on a successful bye after a demotion, so the viewer must enforce the change.
 async function revokeLive() {
@@ -218,12 +292,13 @@ async function revokeLive() {
     await button(row(owner),value).click()
     await owner.locator('#panel').waitFor({state:'hidden'})
   }
-  const startLive = async () => {
+  const startLive = async (testJoin=false) => {
     await role('Promover')
     await presenter.locator('#media [data-join=live]').waitFor()
     await viewer.click('#members')
     await row(viewer).locator('small').filter({hasText:'Moderação'}).waitFor()
     await viewer.click('#close')
+    if (testJoin) await interruptedRegistration(presenter,owner)
     await presenter.click('#media [data-join=live]')
     await presenter.locator('#media[data-mode=live]').waitFor()
   }
@@ -256,7 +331,7 @@ async function revokeLive() {
     await viewer.locator('#media[data-mode=idle]').waitFor()
   }
   phase = 'promote a member for a live broadcast'
-  await startLive()
+  await startLive(true)
   phase = 'receive live audio and video before revocation'
   await viewer.click('#media [data-join=watch]')
   await viewer.waitForFunction(() => window.pinLive())
@@ -303,6 +378,58 @@ async function revokeLive() {
   phase = 'presenter explicitly loses live access and all users return to voice'
   await lostAccess()
   await stopWatching()
+
+  phase = 'establish fresh live before interrupting both membership reads'
+  await startLive()
+  await viewer.click('#media [data-join=watch]')
+  await viewer.waitForFunction(()=>window.pinLive())
+  await presenter.evaluate(()=>{
+    // Capture only the lifetimes of this participant's outgoing tracks.
+    const track=document.querySelector('#media video[aria-label="Prévia local"]').srcObject.getVideoTracks()[0]
+    window.stoppedCamera=()=>track.readyState==='ended'
+  })
+  let resumeRead, stalled=false
+  const paused=new Promise(resolve=>{resumeRead=resolve})
+  const stall=async route=>{
+    if (route.request().method()!=='GET') return route.continue()
+    stalled=true
+    await paused
+    await route.continue().catch(()=>{})
+  }
+  await presenter.route(path,stall)
+  await viewer.route(path,unavailable)
+  try {
+    phase = 'viewer sees a failed membership read on demotion while presenter read hangs'
+    await Promise.all([viewer.waitForResponse(r=>
+      new URL(r.url()).pathname==='/rest/v1/members' && r.status()===503),role('Tornar membro')])
+    phase = 'viewer must close the live connection on an essential read failure'
+    await viewer.waitForFunction(()=>window.liveClosed(),null,{timeout:7500})
+    await viewer.locator('#media[data-mode=idle]').waitFor({timeout:2000})
+    check(stalled && !await presenter.evaluate(()=>window.stoppedCamera()))
+    phase = 'a retry cannot start watching from stale membership data'
+    const before=await viewer.evaluate(()=>window.peerCount())
+    await viewer.click('#media [data-join=watch]')
+    await viewer.locator('#media[data-mode=idle]').waitFor({timeout:7500})
+    check(await viewer.evaluate(()=>window.peerCount())===before)
+    phase = 'presenter must release the camera when the essential read times out'
+    await presenter.waitForFunction(()=>window.stoppedCamera(),null,{timeout:15000})
+    await presenter.locator('#media[data-mode=idle]').waitFor()
+    console.log('Viewer stopped on failed membership read, stale retry blocked, presenter camera stopped on timeout')
+  } finally {
+    resumeRead()
+    await viewer.unroute(path,unavailable)
+    await presenter.unroute(path,stall)
+  }
+  phase = 'refresh access after interruption without reopening either live endpoint'
+  for (const page of [viewer,presenter]) {
+    await page.click('#members')
+    await row(page).locator('small').filter({hasText:'Membro'}).waitFor()
+    await page.click('#close')
+    await page.locator('#media[data-mode=idle]').waitFor()
+  }
+  await lostAccess()
+  check(await presenter.evaluate(()=>window.stoppedCamera()))
+  console.log('Recovered room access without resuming capture after demotion')
 }
 
 async function setup() {

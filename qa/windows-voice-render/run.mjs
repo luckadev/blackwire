@@ -31,7 +31,7 @@ async function ask(op,message) {
 }
 async function open() {
   const id = randomUUID()
-  app = spawn(binary,[],{stdio:'ignore',env:{
+  app = spawn(binary,['--smoke-test'],{stdio:'ignore',env:{
     ...process.env, WEBVIEW2_USER_DATA_FOLDER:join(lab,'profile'),BW_RENDER_PIPE:id
   }})
   for (let i=0;i<140;i++) {
@@ -81,19 +81,15 @@ async function measure(source, silence=false) {
   throw Error('Playback timeout')
 }
 
-async function test() {
-  assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted')
-  assert.equal(process.platform,'win32')
-  step('Open disposable WebView2 and independent Edge publisher')
-  await open()
-  step('Start viewer and offer audio with an empty video transceiver')
-  assert.ok(await ask('watch'))
-  assert.equal((await ask('status')).mode,'watch')
+async function connectMedia(mode) {
+  assert.ok(await ask(mode))
+  for (let i=0;i<80 && (await ask('status')).mode==='joining';i++) await wait(80)
+  assert.equal((await ask('status')).mode,mode)
   const [hello] = await ask('drain')
   assert.equal(hello.type,'hello')
-  const session = {mode:'live',source:'none',session:randomUUID(),target:hello.session,exchange:randomUUID()}
+  const session = {mode:mode==='watch'?'live':'voice',source:'none',session:randomUUID(),target:hello.session,exchange:randomUUID()}
   const deliver = message => ask('receive',{...session,...message})
-  const description = await sender.evaluate(() => window.publisher.offer())
+  const description = await sender.evaluate(duplex => window.publisher.offer(duplex),mode==='voice')
   await deliver({type:'description',description})
   for (let i=0;i<100;i++) {
     const messages = await ask('drain')
@@ -102,6 +98,78 @@ async function test() {
     await wait(180)
   }
   await ask('play')
+  return deliver
+}
+
+async function requireVoice() {
+  let first
+  for (let i=0;i<70;i++) {
+    await wait(150)
+    const now = await sender.evaluate(() => window.publisher.received())
+    assert.equal(now.videoBytes,0)
+    if (i === 20 || i === 55) console.log('Voice diagnostics',JSON.stringify({input:(await snapshot()).screen,output:now}))
+    if (!now.samples || !now.seconds || !Number.isFinite(now.energy)) continue
+    if (!first && (now.paused || now.ready < 2 || !now.energy)) continue
+    first ??= now
+    const seconds = now.seconds - first.seconds
+    if (seconds < 1) continue
+    const samples = now.samples - first.samples
+    const rms = Math.sqrt((now.energy-first.energy)/seconds)
+    const playerMs = Math.round((now.time - first.time)*1000)
+    const bytes = now.bytes - first.bytes
+    console.log('Edge received synthetic WebView2 voice',JSON.stringify({samples,playerMs,bytes,rms,level:now.level,videoBytes:now.videoBytes}))
+    assert.ok(samples > 0 && playerMs > 350 && bytes > 0 && rms > 0.001 && !now.paused)
+    return
+  }
+  throw Error('No inbound voice')
+}
+
+async function denyScreen() {
+  step('Join voice with synthetic input after closing the receive-only session')
+  assert.equal((await snapshot()).screen.microphones,0)
+  await ask('drain')
+  await sender.evaluate(() => { delete window.publisher })
+  await sender.click('button')
+  await sender.waitForFunction(() => !!window.publisher)
+  await connectMedia('voice')
+  await sender.evaluate(() => window.publisher.listen())
+  await requireVoice()
+  for (let attempt = 1;attempt <= 2;attempt++) {
+    step('Require native screen denial and continued voice ' + attempt)
+    assert.ok(await ask('screen'))
+    for (let i=0;i<70;i++) {
+      if ((await snapshot()).screen.notices === attempt) break
+      await wait(100)
+    }
+    const {screen,mode,errors:localErrors} = await snapshot()
+    assert.equal(mode,'voice')
+    assert.equal(localErrors + errors,0)
+    assert.equal(screen.microphones,1)
+    for (const key of ['gestures','requests','denied','notices']) assert.equal(screen[key],attempt)
+    assert.ok(screen.informed && screen.ready && !screen.preview && screen.voice==='live' && screen.enabled)
+    const log = await events()
+    assert.doesNotMatch(log,/permission/)
+    assert.equal(log.split('screen-denied').length-1,attempt)
+    console.log('Trusted input, native cancellation, NotAllowedError, visible notice and enabled retry',attempt)
+    await requireVoice()
+  }
+  assert.ok(await ask('leave'))
+  const end = await snapshot()
+  assert.equal(end.mode,'idle')
+  assert.equal(end.ice,'closed')
+  assert.equal(end.screen.voice,'ended')
+  assert.equal(await sender.evaluate(() => window.publisher.close()),'closed')
+  assert.doesNotMatch(await events(),/permission/)
+  console.log('PASS: Two native screen denials, uninterrupted synthetic voice, no video sent, clean exit.')
+}
+
+async function test() {
+  assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted')
+  assert.equal(process.platform,'win32')
+  step('Open disposable WebView2 and independent Edge publisher')
+  await open()
+  step('Start viewer and offer audio with an empty video transceiver')
+  const deliver = await connectMedia('watch')
   step('Require active audio playback before any video frame')
   await measure('none')
   assert.equal((await snapshot()).frames,0)
@@ -134,6 +202,7 @@ async function test() {
   assert.equal(errors,0)
   assert.doesNotMatch(await events(),/permission|screen/)
   console.log('PASS: Native WebView2 signaled playback. No sensor prompts. Both peers closed.')
+  await denyScreen()
 }
 
 const deadline = setTimeout(() => {

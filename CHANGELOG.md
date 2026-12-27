@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.1.0-alpha.6
+
+* Quando pedir para compartilhar a tela, você pode cancelar só o pedido ou desligar também a câmera. O seletor do sistema pode impedir o acesso aos botões do aplicativo. Feche o seletor nesse caso.
+* Também é possível desistir de ligar a câmera durante uma chamada de voz. Uma permissão que chegue depois do cancelamento não inicia a transmissão.
+* A live é interrompida se o aplicativo não conseguir atualizar a lista de acesso. Tente entrar novamente quando a conexão voltar. Por segurança, continue encerrando a transmissão antes de alterar cargos.
+* Se o servidor não confirmar a entrada em até 15 segundos depois que o aplicativo pede acesso à sala, a tentativa é encerrada e o cliente desliga os sensores. O tempo que você leva para responder à permissão não conta.
+
 ## 0.1.0-alpha.5
 
 * Ao assistir a uma live, o aplicativo aplica a perda de permissão do apresentador mesmo se não conseguir consultar quem está online. A lista de membros ainda precisa chegar. Encerre a transmissão antes de mudar cargos.

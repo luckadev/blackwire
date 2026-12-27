@@ -8,6 +8,19 @@ Quem assiste a uma live não precisa liberar câmera ou microfone. Se você esti
 
 A alpha.4 permite cancelar também enquanto os transmissores ainda estão soltando a câmera anterior. O botão para ligar a câmera volta a ficar disponível ao fim dessa operação. Se você cancelar antes do novo pedido, não deve aparecer outra solicitação de acesso. Se já houver uma caixa de permissão do sistema, o aplicativo descarta qualquer autorização tardia.
 
+## Antes de compartilhar uma janela
+
+Na **alpha.5**, a câmera pode continuar transmitindo enquanto o seletor de tela está aberto. O controle para desligá-la fica indisponível durante o pedido. Desligue a câmera antes de abrir o seletor se precisar interromper a imagem. Se já o abriu, cancele pelo sistema e volte ao aplicativo.
+
+Na alpha.6, o aplicativo mostra quando a câmera ainda está ligada. Se o sistema permitir interagir com o aplicativo durante a seleção, você tem duas opções.
+
+* **Desligar câmera** interrompe a imagem e cancela o pedido de tela. A chamada de voz continua.
+* **Cancelar pedido de tela** mantém a câmera como estava. A outra pessoa continua vendo a imagem se a câmera estava ligada.
+
+Para desistir de ligar a câmera numa conversa de voz, use **Cancelar pedido de câmera**. Se o diálogo do sistema ainda estiver aberto, feche-o. O aplicativo não controla esse diálogo. Se a autorização chegar depois do cancelamento, o cliente descarta a faixa recebida.
+
+Quando a fonte já estiver em preparação, use **Parar transmissão da tela** ou **Desligar câmera**. O cliente encerra a faixa local e aguarda a liberação dos transmissores antes de permitir outro pedido. Veja o [ensaio com duas contas](../benchmarks/capture-stop.md).
+
 ## Como o cliente escolhe a câmera
 
 O [controle](../apps/web/camera.js) usa [restrições exatas de captura](https://www.w3.org/TR/mediacapture-streams/#dom-constraindomstringparameters-exact) e confere a fonte entregue antes de habilitá-la. Identificadores de dispositivos e nomes das fontes não fazem parte da sinalização. A faixa fica desativada até que todos os transmissores ativos concluam a [substituição](https://www.w3.org/TR/webrtc/#dom-rtcrtpsender-replacetrack). O cliente descarta permissões concedidas após o cancelamento.

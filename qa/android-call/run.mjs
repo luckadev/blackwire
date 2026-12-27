@@ -162,7 +162,7 @@ async function deliver(from,to) {
   await button(from,'Enviar').click()
   await to.getByText(message,{exact:true}).waitFor()
 }
-async function switchLens(p,note=()=>{}){
+async function requestLens(p){
   const preview='video[aria-label="Prévia local"]'
   const count=await p.evaluate(async selector=>{
     window.previousCamera=document.querySelector(selector).srcObject.getVideoTracks()[0]
@@ -181,7 +181,11 @@ async function switchLens(p,note=()=>{}){
     await select.selectOption({index})
     await p.click('[data-action=switch-camera]')
   }
-  for(let i=0;i<4;i++){
+  return {preview,orientation}
+}
+
+async function appConsent({required=false,microphone=false,note=()=>{},accept=true}={}){
+  for(let i=0;i<(required?6:4);i++){
     await wait(500)
     let xml
     try{
@@ -190,13 +194,24 @@ async function switchLens(p,note=()=>{}){
       await androidAsync('shell','rm','-f','/sdcard/consent.xml')
     }catch{continue}
     const target=(xml.match(/<node [^>]*>/g)||[]).find(node=>node.includes('package="'+pkg+'"')&&node.includes('resource-id="android:id/button1"'))
-    if(!target)break
+    if(!target){
+      if(required)continue
+      return
+    }
     assert.ok(xml.includes('Permitir acesso nesta chamada?')&&xml.includes('câmera'))
+    if(microphone)assert.ok(xml.includes('microfone'))
+    if(!accept)return
     const [,l,t,r,b]=target.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).map(Number)
     note()
     await androidAsync('shell','input','tap',String((l+r)>>1),String((t+b)>>1))
-    break
+    return
   }
+  if(required)throw Error('Native consent not observed')
+}
+
+async function switchLens(p,note=()=>{}){
+  const {preview,orientation}=await requestLens(p)
+  await appConsent({note})
   await p.waitForFunction(({preview,orientation})=>{
     const track=document.querySelector(preview)?.srcObject?.getVideoTracks()[0]
     if(!track||track.readyState!=='live'||!track.enabled||window.previousCamera.readyState!=='ended')return false
@@ -204,6 +219,82 @@ async function switchLens(p,note=()=>{}){
     return !!track.getSettings()[key]&&!!window.previousSettings[key]&&track.getSettings()[key]!==window.previousSettings[key]
   },{preview,orientation},{timeout:15000})
   console.log('Old Android track ended. Different camera via',orientation?'orientation':'selector')
+}
+
+// The second call uses the Android permissions granted in the first call.
+// Observe real capture promises without changing when or how they settle.
+async function backgroundCall(a,b){
+  phase('Start a second video call after normal hangup and confirm in the Android app')
+  assert.deepEqual(grants(),[true,true])
+  await a.click('[data-join=video]')
+  await mode(a,'video')
+  await b.click('[data-join=video]')
+  await appConsent({required:true,microphone:true})
+  await mode(b,'video')
+  const second=await sample(true)
+  assert.ok(second.every(r=>r.rms>0.001))
+
+  phase('Observe a pending Android camera change without pressing Allow')
+  await b.evaluate(()=>{
+    const pc=window.labPeer()
+    const tracks=pc.getSenders().map(s=>s.track)
+    const mic=tracks.find(t=>t?.kind==='audio'), camera=tracks.find(t=>t?.kind==='video')
+    if(!mic?.enabled||!camera?.enabled||tracks.some(t=>t?.readyState!=='live'))throw Error('Missing live capture')
+    const state=window.backgroundProbe={pc,mic,camera,stops:0,requests:0,granted:0,denied:0}
+    window.addEventListener('blackwire-background',()=>state.stops++,{once:true})
+    const devices=navigator.mediaDevices
+    const capture=devices.getUserMedia
+    devices.getUserMedia=function(options){
+      const result=capture.call(this,options)
+      state.requests++
+      result.then(()=>state.granted++,()=>state.denied++)
+      return result
+    }
+    state.restore=()=>{devices.getUserMedia=capture}
+  })
+  await requestLens(b)
+  await appConsent({required:true,accept:false})
+  assert.ok(await b.evaluate(()=>{
+    const s=window.backgroundProbe
+    return s.pc===window.labPeer()&&s.mic.readyState==='live'&&s.camera.readyState==='ended'&&
+      s.requests===1&&s.granted===0&&s.denied===0&&s.stops===0&&
+      !document.querySelector('[data-action=cancel-camera]').hidden
+  }))
+
+  phase('Press HOME during the native prompt and require remote disconnect before resume')
+  const start=performance.now()
+  await androidAsync('shell','input','keyevent','KEYCODE_HOME')
+  const left=await a.locator('[data-peer]').waitFor({state:'detached',timeout:18000}).then(()=>true,()=>false)
+  const elapsed=Math.round(performance.now()-start)
+  // Keep HOME in front through the activity transition even on a fast disconnect.
+  await wait(2000)
+  const remote=await snapshot(a)
+  console.log('Peer removed before Android return',left,'elapsed ms',elapsed,'remaining peers',remote.count)
+
+  phase('Return to the same WebView and verify denied request, closed peer and stopped tracks')
+  await androidAsync('shell','am','start','-W','--activity-reorder-to-front','--activity-single-top',
+    '-n',pkg+'/io.github.luckadev.blackwire.MainActivity')
+  await b.waitForFunction(()=>!document.hidden&&window.backgroundProbe?.stops===1,
+    null,{timeout:12000})
+  await mode(b,'idle')
+  await wait(2000)
+  const outcome=await b.evaluate(()=>{
+    const s=window.backgroundProbe
+    s.restore()
+    return {requests:s.requests,granted:s.granted,denied:s.denied,closed:s.pc.connectionState==='closed',
+      cameraEnded:s.camera.readyState==='ended',microphoneEnded:s.mic.readyState==='ended',
+      idle:document.querySelector('#media')?.dataset.mode==='idle',noPeer:!window.labPeer()}
+  })
+  console.log('Android HOME while camera consent pending',JSON.stringify(outcome))
+  assert.deepEqual(outcome,{requests:1,granted:0,denied:1,closed:true,cameraEnded:true,
+    microphoneEnded:true,idle:true,noPeer:true})
+  assert.ok(left&&remote.count===0&&remote.mode==='video')
+  assert.deepEqual(grants(),[true,true])
+  await a.click('[data-action=leave]')
+  await mode(a,'idle')
+  assert.ok((await readPair()).every(s=>s.count===0))
+  assert.equal(failures,0)
+  console.log('PASS: HOME cancelled a pending lens request and no capture resumed on return.')
 }
 
 async function test(){
@@ -352,6 +443,7 @@ async function test(){
   for(const pair of [speech,resumed,av,switched])assert.ok(pair.every(s=>s.rms>0.001))
   assert.ok(muted[0].rms<0.0001&&muted[1].rms>0.001)
   console.log('PASS: Android WebView and Chromium transported audio and video over WebRTC with virtual devices.')
+  await backgroundCall(a,b)
 }
 try{
   await test()

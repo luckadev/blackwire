@@ -1,12 +1,12 @@
 # Avaliação manual
 
-TAG v0.1.0-alpha.5
+TAG v0.1.0-alpha.6
 
 RESULT PENDING
 
 O fluxo evaluation.yml requer testes automatizados verdes e destina-se à avaliação. A publicação com identidade Android permanente continua separada. Não há evidência de escuta humana ou de teste nos aparelhos de referência. Ao validar outra versão, atualize a tag e registre TESTED_SHA conforme [RELEASING.md](RELEASING.md).
 
-No Android, **BLACKWIRE A5** usa o pacote com final .alpha5.test e tem sessão própria. As quatro instalações anteriores mantêm seus perfis. No Windows, feche o cliente antes de instalar na mesma pasta.
+No Android, **BLACKWIRE A6** usa o pacote com final .alpha6.test e tem sessão própria. As cinco instalações anteriores mantêm seus perfis. No Windows, feche o cliente antes de instalar na mesma pasta.
 
 Use duas contas de teste e autorização explícita dos participantes. Não grave áudio, vídeo ou tela para produzir evidência. Registre versão e modelo, rede e resultado com contadores agregados. Não anexe conversas, contas, IPs ou chaves.
 
@@ -20,12 +20,19 @@ Use duas contas de teste e autorização explícita dos participantes. Não grav
 
 Para testar o EXE de avaliação, lembre que a desinstalação pode preservar o perfil WebView2. O APK de teste não pode receber uma atualização com outra chave. Em dispositivo compartilhado, saia da conta antes de remover o cliente. Testes de live, moderação e criação de comunidade exigem conta permanente apta.
 
-### Controles da alpha.5
+### Controles de voz, vídeo e Sessions
 
 1. Ajuste o volume da outra pessoa para zero. Peça que ela saia e volte. O volume deve continuar em zero. Aumente o volume gradualmente e confirme que ouve a voz. Registre os descartes de voz se o aparelho informar a medida.
 2. Com o vídeo ligado, escolha **Economia** e depois **Ocultar prévia**. Você deve continuar vendo o aviso de câmera ligada. A outra pessoa deve ver sua imagem. Teste separadamente **Desligar câmera** e confirme que o indicador do sistema desapareceu. No Windows, pare também o compartilhamento durante um ajuste.
 3. Cada pessoa adiciona um link autorizado diferente em **Sessions**. Use **Também sugerir no chat** no link da outra pessoa. Confirme a referência publicada e o novo total nas duas contas. Não abra serviços externos durante a chamada no Android.
 4. Em uma sala de teste sem conteúdo privado, use duas contas com permissão para organizar a live e uma para assistir. Confirme que o rebaixamento do apresentador encerra a conexão quando a nova lista de membros chega. Fora do teste, sempre encerre antes de mudar o cargo.
+
+### Interrupção de captura na alpha.6
+
+1. Prepare uma janela de teste com uma forma geométrica em movimento e sem dados pessoais. Use apenas dispositivos e conteúdo autorizados. No Windows, entre numa sala privada com outra conta. Ligue a câmera. Abra o seletor de tela e cancele pelo sistema. Registre se o seletor bloqueia o acesso aos controles do aplicativo.
+2. Se os controles estiverem acessíveis, use **Cancelar pedido de tela** e confira que a câmera permaneceu ligada. Faça outro pedido e use **Desligar câmera**. Confirme que a outra pessoa perdeu a imagem e continua ouvindo sua voz. Feche o seletor se necessário. Nenhuma autorização atrasada deve compartilhar a tela.
+3. Com a câmera desligada, escolha apenas a janela preparada. Confirme no outro aparelho que a forma se move. Interrompa pelo aplicativo. Repita e interrompa pelo sistema. O indicador de transmissão e a imagem no outro aparelho devem desaparecer. Não grave nem fotografe a tela.
+4. No Android, com permissão já concedida ao aplicativo, abra outra chamada por vídeo. Ao pedir uma troca de câmera, volte à tela inicial do sistema durante a confirmação. Volte ao aplicativo. Confira no outro cliente que a conexão terminou. Confirme que o aplicativo não reabriu os sensores e anote o estado dos indicadores do sistema.
 
 ### Matriz para distribuição
 

@@ -10,7 +10,12 @@ Conversas privadas, salas por convite e chamadas WebRTC para grupos pequenos. O 
 > Use a [alpha.5](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.5) nos dois aparelhos. Se o áudio ou o vídeo pausar, retome a reprodução junto ao nome da pessoa. Veja o [diagnóstico de voz](docs/AUDIO.md).
 
 > [!WARNING]
-> **Encerre a live antes de mudar o cargo do apresentador.** Em todas as versões até a alpha.4, a conexão pode continuar ativa se a presença estiver indisponível. A correção na alpha.5 ainda depende da entrega da lista de membros. Evite transmitir conteúdo sensível. Nas avaliações alpha.1 e alpha.2, a chamada de voz também podia [conectar sem reproduzir som](research/reverse-engineering/003-voice-playback.md). [Segurança e privacidade](SECURITY.md).
+> **Encerre a live antes de mudar o cargo do apresentador.** Em todas as versões até a alpha.4, a conexão pode continuar ativa se a presença estiver indisponível. Na alpha.5, [uma falha ao consultar os membros](benchmarks/live-access.md) ainda pode deixar o espectador conectado. Evite transmitir conteúdo sensível. Nas avaliações alpha.1 e alpha.2, a chamada de voz também podia [conectar sem reproduzir som](research/reverse-engineering/003-voice-playback.md). [Segurança e privacidade](SECURITY.md).
+
+> [!CAUTION]
+> Na alpha.5, a câmera pode continuar transmitindo durante o pedido de tela. Para interromper a imagem, desligue a câmera antes de abrir o seletor. Se o seletor já estiver aberto, cancele pelo sistema e volte ao aplicativo. Consulte os [controles da alpha.6](docs/CAMERA.md).
+
+O código da alpha.6 permite cancelar o pedido de tela ou interromper a imagem durante a espera. A live para quando a consulta de acesso falha. Se a confirmação de entrada ficar pendente, o cliente desliga câmera e microfone após 15 segundos de espera pelo servidor. Consulte [o histórico](CHANGELOG.md). A versão publicada aparece na [página de downloads](https://github.com/luckadev/blackwire/releases).
 
 ## Conversar com alguém
 

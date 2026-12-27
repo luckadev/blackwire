@@ -18,7 +18,13 @@ internal static class RenderObserver
         core.IsDocumentPlayingAudioChanged += (_, _) =>
             Log(core.IsDocumentPlayingAudio && !core.IsMuted ? "playing" : "quiet");
         core.PermissionRequested += (_, _) => Log("permission");
-        core.ScreenCaptureStarting += (_, _) => Log("screen");
+        // Registered after the smoke host policy. Cancel synchronously, before
+        // observation, even if the event log cannot be written.
+        core.ScreenCaptureStarting += (_, capture) =>
+        {
+            capture.Cancel = true;
+            Log("screen-denied");
+        };
         core.NavigationCompleted += async (_, e) =>
         {
             if (!e.IsSuccess || core.Source != "https://blackwire.local/index.html")
@@ -44,7 +50,7 @@ internal static class RenderObserver
         {
             var request = JsonSerializer.Deserialize<JsonElement>(line);
             var op = request.GetProperty("op").GetString();
-            if (op is "watch" or "play" or "deafen" or "leave")
+            if (op is "watch" or "play" or "deafen" or "leave" or "voice" or "screen")
             {
                 var target = await core.ExecuteScriptAsync("window.pointFor('" + op + "')");
                 if (target != "null")

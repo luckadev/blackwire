@@ -1,5 +1,11 @@
 # Publicações do BLACKWIRE
 
+## Candidata 0.1.0-alpha.6
+
+O fluxo [evaluation.yml](../.github/workflows/evaluation.yml) aceita apenas a alpha.6. A publicação exige confirmação do proprietário e todos os testes da execução. A identidade Android termina em .alpha6.test. O teste de coexistência deve instalar as cinco avaliações anteriores com hashes verificados antes da candidata. O EXE utiliza a mesma pasta. Os testes com duas pessoas continuam pendentes. Não reutilize as chaves temporárias.
+
+Após a publicação, confira os sete arquivos do manifesto da execução, a etiqueta, os hashes e a assinatura de teste antes de atualizar os links. Enquanto a verificação da nova versão estiver em andamento, o verificador anterior permanece vinculado à alpha.5.
+
 ## Pacotes para avaliação manual
 
 A [avaliação 0.1.0-alpha.5](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.5) foi publicada com [evaluation.yml](../.github/workflows/evaluation.yml). Só o proprietário pode iniciar a publicação na ponta de main. A confirmação explícita dispara a auditoria, a inspeção REA, os testes do servidor e de comunicação entre processos, a [chamada Android e Chromium](ANDROID-CALL.md), a [reprodução no Windows](WINDOWS-AUDIO.md), a compilação e os testes nativos. O job que publica não compila código. Ele recupera os artefatos da mesma execução, compara os tamanhos e hashes com a API do GitHub e verifica a tag. Os artefatos temporários expiram em um dia. Confira a aba Releases e o log final de publicação. Se houver um rascunho ou uma tag existente, pare e confira o destino e os hashes. Não substitua binários publicados.

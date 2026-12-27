@@ -4,6 +4,21 @@ A [alpha.5](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.5) �
 
 [Resultados e downloads](../benchmarks/alpha-5.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
 
+## Candidata 0.1.0-alpha.6
+
+Os pacotes da alpha.5 não incorporam as mudanças de cliente abaixo. **Desligue a câmera antes de abrir o seletor se não quiser continuar transmitindo. Encerre a live antes de mudar cargos.**
+
+| Estado | Resultado |
+|---|---|
+| TESTED | [Interrupção de vídeo](../benchmarks/capture-stop.md) durante a autorização e durante a troca da fonte. A voz continuou e a autorização tardia foi descartada em Chromium. |
+| TESTED | [Atualização de acesso à live](../benchmarks/live-access.md) com leitura de membros indisponível e resposta pendente. Falhas em consultas agrupadas podem interromper uma transmissão legítima. |
+| TESTED | [Entrada sem confirmação](https://github.com/luckadev/blackwire/actions/runs/52156919310/job/161280632751). O cliente encerrou as duas faixas locais em cerca de 15 segundos e outro apresentador conseguiu entrar após a limpeza do registro tardio. |
+| TESTED | [Windows Server 2025](WINDOWS-AUDIO.md) com duas recusas nativas de tela e voz sintética. [Android 15 emulado](ANDROID-CALL.md) com saída pelo botão Home durante um pedido de câmera. |
+| EXPERIMENTAL | [Prévia em resolução fixa](../benchmarks/camera-timing.md). Sem inferência de bateria, qualidade de escuta ou comportamento do Galaxy S24 FE. |
+| IN DEVELOPMENT | Escuta e dispositivos físicos, retorno após troca de rede e escolha de uma janela no Windows 11. |
+
+A coordenação tratou a interrupção de captura e a confirmação de acesso. Três agentes trabalharam em paralelo na medição de áudio, no consentimento no Android e na negativa no Windows. A revisão independente também examinou a entrada na chamada. Foram usadas as orientações de retomada do projeto, TDD, CI/CD, REA e humanizer. Os ensaios ocorreram em runners públicos padrão com serviços descartáveis e sem criar convidados no piloto. Custo adicional obrigatório de R$ 0.
+
 ## Avaliação 0.1.0-alpha.5
 
 | Estado | Evidência e alcance |
@@ -101,7 +116,7 @@ Na execução 52061283067, oito envios pela interface levaram de 142 a 852 ms at
 
 ## Operação
 
-GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Em 27/12/2026 às 18h47 UTC, o piloto registrava 18 convidados novos no dia, de um limite interno de 24. Foram usados 75% do limite diário. Havia 15 antes dos testes dos pacotes públicos da alpha.5. A atualização do Windows usou uma conta de teste, e o ensaio do APK com Chromium usou duas. Os três acessos de teste foram encerrados. A saída não exclui os dados nem libera uma vaga na cota diária. O banco ocupava 13.235.891 bytes segundo pg_database_size. As dez tabelas do esquema público estavam com RLS habilitado. Esta consulta agregada não mede o consumo mensal de tráfego, armazenamento, Realtime ou minutos do Actions. Ver [custos](COSTS.md). Nenhuma contratação automática.
+GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Em 27/12/2026 às 18h47 UTC, o piloto registrava 18 convidados novos no dia, de um limite interno de 24. Foram usados 75% do limite diário. Havia 15 antes dos testes dos pacotes públicos da alpha.5. A atualização do Windows usou uma conta de teste, e o ensaio do APK com Chromium usou duas. Os três acessos de teste foram encerrados. A saída não exclui os dados nem libera uma vaga na cota diária. O banco ocupava 13.235.891 bytes segundo pg_database_size. As dez tabelas do esquema público estavam com RLS habilitado. Esta consulta agregada não mede o consumo mensal de tráfego, armazenamento, Realtime ou minutos do Actions. A verificação de 19h05 UTC trouxe as mesmas contagens. Ver [custos](COSTS.md). Nenhuma contratação automática.
 
 Após a alpha.3, três agentes trabalharam em paralelo na perda de cargo, no cancelamento da câmera e nos ensaios de continuidade. A revisão cruzada apontou a falta de identificação no botão de retomada e o caso de pausa simultânea. A coordenação implementou os diagnósticos e a retomada, integrou as correções e verificou os testes de regressão.
 

@@ -28,6 +28,13 @@ $destination = Join-Path $env:RUNNER_TEMP ("Blackwire-" + [guid]::NewGuid().ToSt
 Invoke-BlackwireProcess $Installer ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="' + $destination + '"')
 try {
     if (-not (Test-Path -LiteralPath "$destination\web\index.html")) { throw 'Packaged UI missing.' }
+    $source = Join-Path $PSScriptRoot '..\..\dist'
+    foreach ($asset in 'index.html', 'app.js', 'NOTICES.txt') {
+        $expected = (Get-FileHash -LiteralPath (Join-Path $source $asset) -Algorithm SHA256).Hash
+        $actual = (Get-FileHash -LiteralPath (Join-Path "$destination\web" $asset) -Algorithm SHA256).Hash
+        if ($actual -ne $expected) { throw "Installed asset differs from build: $asset" }
+        Write-Host "Verified installed $asset SHA256 $actual"
+    }
     Invoke-BlackwireProcess "$destination\Blackwire.exe" '--smoke-test'
     Write-Host 'Installed app rendered the sign-in page in a secure context. WebRTC and capture APIs present.'
 } finally {

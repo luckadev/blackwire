@@ -132,3 +132,25 @@ No [controle da prévia](https://github.com/luckadev/blackwire/actions/runs/5215
 Com a prévia visível, o reprodutor avançou 4.230 ms em 405,6 ms. O áudio recebido avançou 270 ms e houve 2.793 amostras substituídas nesse intervalo. O Chromium registrou dois congelamentos que somaram 785 ms. Na última janela, o relógio ainda acumulou 1.662,2 ms a mais que o tempo observado.
 
 As janelas de envio e recepção não começaram e terminaram simultaneamente. A resolução final da imagem recebida variou entre 180 × 320, 270 × 480 e 360 × 640. A mudança de carga coincidiu com a prévia ativa. Para isolar o efeito, repetir a comparação com resolução fixa, ordem inversa e equipamentos reais. A opção de ocultar a prévia permanece voluntária e vem com um aviso de câmera ligada.
+
+## Prévia com resolução fixa em duas ordens
+
+Os dois ensaios abaixo usaram o [laboratório de direções](https://github.com/luckadev/blackwire/commit/4f9c418ac00070f861cc8883eb80f423f152c53d). Os ensaios partiram de uma branch experimental anterior à alpha.5. Não executaram o APK público. Cada runner manteve uma chamada entre Android 15 emulado e Chromium, com voz nos dois sentidos. Só o Android enviou vídeo. O teste alternou a prévia local sem trocar a câmera nem a conexão.
+
+1. [Visível, oculta, visível](https://github.com/luckadev/blackwire/actions/runs/52155123726/job/161274914458) no [primeiro ensaio](https://github.com/luckadev/blackwire/commit/2b1e1ea5c304678da588b0a83d43e04d91799842).
+2. [Oculta, visível, oculta](https://github.com/luckadev/blackwire/actions/runs/52155986626/job/161277666726) em [outro runner](https://github.com/luckadev/blackwire/commit/c6415dcc085f5849523eb358d24f04a83f27bc5b).
+
+O pedido de 480 × 270 a 12 fps foi aceito com prioridade para manter a resolução. As medições no emissor e no receptor indicaram 270 × 480 na orientação do aparelho. A cadência de captura observada variou de 9,04 a 11,31 fps. O tempo de CPU soma todas as threads do emulador e pode ultrapassar o tempo decorrido. A coluna de saída compara a duração indicada pelas estatísticas de reprodução do Android com o tempo observado no mesmo aparelho virtual.
+
+| Ensaio | Prévia | Saída / tempo em ms | Proporção | Pacotes descartados | Atraso médio do buffer em ms | CPU em s | Quadros capturados / codificados | Codificação em ms |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | Visível | 7.730 / 12.493,2 | 61,9% | 200 | 1.128,389 | 41 | 113 / 103 | 4.681 |
+| 1 | Oculta | 11.720 / 12.208,1 | 96% | 0 | 903,175 | 27,01 | 137 / 137 | 653 |
+| 1 | Visível | 8.090 / 12.528,8 | 64,6% | 200 | 1.127,56 | 41,65 | 118 / 113 | 3.853 |
+| 2 | Oculta | 11.540 / 12.154,6 | 94,9% | 0 | 1.566,977 | 28,29 | 135 / 135 | 360 |
+| 2 | Visível | 10.630 / 12.112,8 | 87,8% | 0 | 1.878,427 | 40,64 | 129 / 128 | 1.318 |
+| 2 | Oculta | 11.800 / 12.199 | 96,7% | 0 | 1.225,062 | 28,1 | 138 / 138 | 350 |
+
+Quando a prévia ficou visível, o emulador usou mais CPU e a saída de áudio acompanhou uma parcela menor do tempo observado. A perda líquida de pacotes de voz foi zero em todas as janelas. Houve descartes em dois lotes de 200 no primeiro ensaio. O momento dos descartes nem sempre coincidiu com os saltos do relógio. No segundo ensaio, não houve descartes nem saltos de um segundo ou mais.
+
+Esses resultados não medem a proporção de palavras inteligíveis, o consumo de bateria nem o comportamento de um aparelho físico. As janelas da mesma ligação compartilham histórico e filas de áudio. Uma chamada por ordem não isola o efeito da prévia. O padrão de captura permanece o mesmo. Quem desejar pode ocultar a própria imagem com a câmera ligada.

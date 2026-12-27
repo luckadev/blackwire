@@ -30,9 +30,9 @@ manifest="$dir/AndroidManifest.xml"
 package=io.github.luckadev.blackwire
 name=Blackwire-Android-universal
 if [[ $mode = test ]]; then
-  package+=.alpha5.test
+  package+=.alpha6.test
   manifest="$work/AndroidManifest.xml"
-  sed 's/android:label="BLACKWIRE Rooms"/android:label="BLACKWIRE A5"/' "$dir/AndroidManifest.xml" > "$manifest"
+  sed 's/android:label="BLACKWIRE Rooms"/android:label="BLACKWIRE A6"/' "$dir/AndroidManifest.xml" > "$manifest"
   name+=-test
 fi
 out="$root/artifacts/$name.apk"
@@ -82,7 +82,8 @@ fi
 "$sdk/aapt" dump badging "$work/signed.apk" > "$work/badging"
 grep -Fq "package: name='$package' versionCode='$code' versionName='$version'" "$work/badging"
 if [[ $mode = test ]]; then
-  grep -Fq "application-label:'BLACKWIRE A5'" "$work/badging"
+  grep -Fq "application-label:'BLACKWIRE A6'" "$work/badging"
+  printf 'Verified Android test certificate SHA256 %s versionCode %s\n' "$cert" "$code"
 fi
 grep -Fq "launchable-activity: name='io.github.luckadev.blackwire.MainActivity'" "$work/badging"
 unzip -tq "$work/signed.apk"
