@@ -5,13 +5,21 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { connect, createServer as tcp } from 'node:net'
 import { createServer as tls } from 'node:tls'
-import { execFileSync } from 'node:child_process'
+import {switchTiming} from './markers.mjs'
+import {promisify} from 'node:util'
+import { execFile, execFileSync } from 'node:child_process'
 import { setTimeout as wait } from 'node:timers/promises'
 import { chromium, _android as android } from 'playwright'
 
 const lab=process.env.BW_LAB
 const pkg='io.github.luckadev.blackwire.medialab.test'
 const adb=(...args)=>execFileSync('adb',['-e',...args],{encoding:'utf8',timeout:16000,stdio:['ignore','pipe','pipe']})
+const runAsync=promisify(execFile)
+async function androidAsync(...args){
+  try {
+    return (await runAsync('adb',['-e',...args],{encoding:'utf8',timeout:16000})).stdout
+  } catch {throw Error('Android automation failed')}
+}
 const shell=(...args)=>adb('shell',...args)
 const button=(page,name)=>page.getByRole('button',{name,exact:true})
 const mode=(page,kind)=>page.locator('#media[data-mode='+kind+']').waitFor({state:'attached'})
@@ -81,6 +89,7 @@ function instrument(){
     constructor(...args){super(...args);peers.add(this)}
     close(){peers.delete(this);super.close()}
   }
+  window.labPeer=()=>[...peers][0]
   window.readLab=async()=>{
     const pc=[...peers][0]
     const state={count:peers.size,ice:pc?.iceConnectionState,mode:document.querySelector('#media')?.dataset.mode,
@@ -152,7 +161,7 @@ async function deliver(from,to) {
   await button(from,'Enviar').click()
   await to.getByText(message,{exact:true}).waitFor()
 }
-async function switchLens(p){
+async function switchLens(p,note){
   const preview='video[aria-label="Prévia local"]'
   const count=await p.evaluate(async selector=>{
     window.previousCamera=document.querySelector(selector).srcObject.getVideoTracks()[0]
@@ -175,15 +184,16 @@ async function switchLens(p){
     await wait(500)
     let xml
     try{
-      shell('uiautomator','dump','/sdcard/consent.xml')
-      xml=adb('exec-out','cat','/sdcard/consent.xml')
-      shell('rm','-f','/sdcard/consent.xml')
+      await androidAsync('shell','uiautomator','dump','/sdcard/consent.xml')
+      xml=await androidAsync('exec-out','cat','/sdcard/consent.xml')
+      await androidAsync('shell','rm','-f','/sdcard/consent.xml')
     }catch{continue}
     const target=(xml.match(/<node [^>]*>/g)||[]).find(node=>node.includes('package="'+pkg+'"')&&node.includes('resource-id="android:id/button1"'))
     if(!target)break
     assert.ok(xml.includes('Permitir acesso nesta chamada?')&&xml.includes('câmera'))
     const [,l,t,r,b]=target.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).map(Number)
-    shell('input','tap',String((l+r)>>1),String((t+b)>>1))
+    note()
+    await androidAsync('shell','input','tap',String((l+r)>>1),String((t+b)>>1))
     break
   }
   await p.waitForFunction(({preview,orientation})=>{
@@ -285,7 +295,7 @@ async function test(){
   phase('Require increasing frame and audio counts at both receivers')
   const av=await sample(true)
   phase('Switch the Android camera during video and check both playback clocks')
-  await switchLens(b)
+  await switchTiming([a,b],switchLens)
   const switched=await sample(true)
   phase('Leave from Android and verify the two real peers close')
   await b.click('[data-action=leave]')

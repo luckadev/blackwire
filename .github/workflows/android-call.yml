@@ -1,8 +1,8 @@
-name: Android and Chromium WebRTC
+name: Android camera transition measurement
 on:
   workflow_call:
   push:
-    branches: [qa/android-call]
+    branches: [qa/camera-timing]
   workflow_dispatch:
 permissions:
   contents: read
