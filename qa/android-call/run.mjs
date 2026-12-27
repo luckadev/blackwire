@@ -409,6 +409,27 @@ async function denyProjection(a,b){
     })
     window.shareObserver.observe(notice,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']})
   })
+  const videoStats=async stage=>{
+    const rows=await Promise.all([a,b].map(p=>p.evaluate(async()=>{
+      const pc=window.labPeer()
+      const rows=[]
+      if(!pc)return rows
+      for(const r of (await pc.getStats()).values()){
+        if(r.kind!=='video'||!['outbound-rtp','inbound-rtp'].includes(r.type))continue
+        const outbound=r.type==='outbound-rtp'
+        rows.push({outbound,bytes:outbound?r.bytesSent:r.bytesReceived,headers:outbound?r.headerBytesSent:r.headerBytesReceived,
+          packets:outbound?r.packetsSent:r.packetsReceived,encoded:r.framesEncoded,decoded:r.framesDecoded,
+          frames:outbound?r.framesSent:r.framesReceived,keyframes:outbound?r.keyFramesEncoded:r.keyFramesDecoded,
+          retransmitted:outbound?r.retransmittedBytesSent:r.retransmittedBytesReceived})
+      }
+      return rows
+    })))
+    console.log('Aggregate video counters',stage,JSON.stringify(rows))
+  }
+  phase('Observe voice-only counters before requesting projection')
+  await videoStats('before')
+  await wait(5200)
+  await videoStats('before-late')
   for(const openPicker of [false,true]){
     phase(openPicker?'Open Android projection selector and use BACK only':'Cancel projection at the native app explanation')
     await projectionIdle()
@@ -431,6 +452,10 @@ async function denyProjection(a,b){
     phase('Require ongoing bidirectional speech on the same peers without video or projection')
     const voice=await sample()
     assert.ok(voice.every(s=>s.rms>0.001))
+    await videoStats('after')
+    await projectionIdle()
+    await wait(4700)
+    await videoStats('after-late')
     const checks=await Promise.all([a,b].map(p=>p.evaluate(async()=>{
       const pc=window.labPeer()
       if(!pc)return {exists:false}
