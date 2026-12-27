@@ -12,6 +12,57 @@ async function selectOther(page) {
   await page.locator(button('switch-camera')).click()
 }
 
+// Pause only the first sender detachment. The browser still performs the real
+// replacement, and the existing audio path must survive the cancellation.
+async function cancelDuringRelease(a,b,{progress,level}) {
+  await a.locator(button('camera')).click()
+  await progress(b,'camera')
+  await a.evaluate(css => {
+    const track=document.querySelector(css).srcObject.getVideoTracks()[0]
+    const devices=navigator.mediaDevices
+    const capture=devices.getUserMedia
+    const replace=RTCRtpSender.prototype.replaceTrack
+    const pending=window.detachProbe={track,requests:0}
+    devices.getUserMedia=async () => {
+      pending.requests++
+      throw new DOMException('Unexpected capture after cancel','NotAllowedError')
+    }
+    RTCRtpSender.prototype.replaceTrack=async function(next) {
+      if (this.track===track && next===null) {
+        await new Promise(resolve => { pending.resume=resolve })
+      }
+      return replace.call(this,next)
+    }
+    pending.restore=() => {
+      pending.resume?.()
+      devices.getUserMedia=capture
+      RTCRtpSender.prototype.replaceTrack=replace
+      delete window.detachProbe
+    }
+  },preview)
+  try {
+    await selectOther(a)
+    await a.waitForFunction(() => !!window.detachProbe.resume)
+    assert.ok(await a.evaluate(() => window.detachProbe.track.readyState==='ended'))
+    const cancel=a.locator(button('cancel-camera'))
+    assert.ok(await cancel.isVisible(), 'Camera switch must be cancellable while replaceTrack(null) is pending')
+    assert.ok(await a.locator(preview).isHidden())
+    await cancel.click()
+    assert.ok(await cancel.isHidden())
+    assert.ok(await a.locator(button('camera')).isDisabled())
+    await a.evaluate(() => window.detachProbe.resume())
+    await a.waitForFunction(css => !document.querySelector(css).disabled,button('camera'))
+    await progress(b,'none')
+    assert.ok((await level(b,1.2))>0.0001)
+    assert.ok(await a.evaluate(css => !document.querySelector(css).srcObject &&
+      !window.sendsCamera(window.detachProbe.track),preview))
+    assert.equal(await a.evaluate(() => window.detachProbe.requests),0)
+    console.log('Cancelled pending camera release, sender detached, zero capture requests, voice continued')
+  } finally {
+    await a.evaluate(() => window.detachProbe.restore())
+  }
+}
+
 // All capture inputs are synthetic. Keep IDs and track references inside the
 // disposable browser, return only lifecycle facts and aggregate RTP counters.
 export async function checkCameras(a,b,{ progress, level, press }) {
@@ -92,6 +143,7 @@ export async function checkCameras(a,b,{ progress, level, press }) {
   await progress(b,'none')
   assert.ok((await level(b,1.2)) > 0.0001)
   console.log('Camera refusal and cancellation: no fallback capture, late track ended, voice active')
+  await cancelDuringRelease(a,b,{progress,level})
 }
 
 // An unexpected viewer capture attempt must fail the test even with fake devices.

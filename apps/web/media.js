@@ -151,7 +151,7 @@ async function sample(p) {
   }
 }
 
-export function createMedia({ root, userId, send, notify, label, canLive = false }) {
+export function createMedia({ root, userId, send, notify, label, canLive = false, canPresent = () => false }) {
   const audioState = { input:'', output:'' }
   let panel
   let current = null
@@ -312,19 +312,27 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       volume.oninput = () => { p.audio.volume = Number(volume.value) }
       const blocked = new Set()
       const play = button(controls, 'Ativar reprodução', 'play', () => {
+        if (!isCurrent(c,p)) return
         for (const player of blocked) startPlayer(player,true)
       })
       play.hidden = true
+      function syncPlayer(player) {
+        if (!isCurrent(c,p)) return
+        if (player.paused && player.srcObject?.active) blocked.add(player)
+        else blocked.delete(player)
+        play.hidden = !blocked.size
+        play.textContent = blocked.size === 1 && blocked.has(p.audio) ? 'Retomar áudio' : 'Ativar reprodução'
+      }
+      // A system interruption can pause a previously playing stream without
+      // rejecting play(). Offer a user gesture. Never unmute or change sinks.
+      p.audio.onpause = p.audio.onplaying = () => syncPlayer(p.audio)
       function startPlayer(player, manual = false) {
         const stream = player.srcObject
         player.play().then(() => {
-          if (!isCurrent(c,p) || player.srcObject !== stream) return
-          blocked.delete(player)
-          play.hidden = !blocked.size
+          if (player.srcObject === stream) syncPlayer(player)
         }).catch(() => {
           if (!isCurrent(c,p) || player.srcObject !== stream || !player.paused) return
-          blocked.add(player)
-          play.hidden = false
+          syncPlayer(player)
           if (manual) notify('O dispositivo não autorizou a reprodução.')
         })
       }
@@ -448,6 +456,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
 
   async function handle(c, id, msg) {
     if (!active(c) || id === userId || !id || !msg || !msg.session || c.blocked.has(id)) return
+    // A queued offer can outlive a roster update, including while joining.
+    if (c.mode === 'watch' && msg.type !== 'bye' && !canPresent(id)) return
     let p = c.peers.get(id)
     if (msg.type === 'bye') {
       if (p?.session === msg.session) drop(c, p)
@@ -631,20 +641,25 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     }
     const request = {}
     c.capturing = request
-    updateControls(c)
     try {
       if (choice) {
-        // Release first. A denied or cancelled switch must never reopen a device.
-        if (!await changeVideo(c,null,'none') || !active(c)) return
+        // The old track stops synchronously. Allow cancellation while senders
+        // detach, but wait for every sender before requesting another camera.
+        const released = changeVideo(c,null,'none')
         c.cancelCamera = () => {
           if (current !== c || request !== c.capturing) return
           c.capturing = c.cancelCamera = null
           updateControls(c)
-          c.camera.focus()
+          if (!c.camera.disabled) c.camera.focus()
           notify('Troca cancelada. O vídeo continua desligado.')
         }
         updateControls(c)
-      }
+        if (!await released || !active(c)) return
+        if (request !== c.capturing) {
+          if (document.activeElement === document.body) c.camera.focus()
+          return
+        }
+      } else updateControls(c)
       // Start display capture inside the click gesture. Never request system audio.
       const stream = source === 'screen'
         ? await navigator.mediaDevices.getDisplayMedia({ video: DISPLAY, audio: false })
@@ -829,6 +844,13 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     }
   }
 
+  function revalidatePresenters() {
+    const c = current
+    if (c?.mode !== 'watch') return
+    // A future promotion may authorize a new live in the same watch session.
+    for (const p of c.peers.values()) if (!canPresent(p.id)) drop(c, p)
+  }
+
   function disconnect(id) {
     current?.blocked.add(id)
     const p = current?.peers.get(id)
@@ -844,5 +866,5 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
   }
 
   idle()
-  return { join, leave, receive, resume, disconnect, destroy }
+  return { join, leave, receive, resume, disconnect, revalidatePresenters, destroy }
 }

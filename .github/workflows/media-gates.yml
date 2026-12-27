@@ -1,0 +1,19 @@
+name: Media regression suite
+on:
+  push:
+    branches: [qa/real-time-gates]
+permissions:
+  contents: read
+jobs:
+  communication:
+    uses: ./.github/workflows/verify.yml
+  renderer:
+    uses: ./.github/workflows/windows-voice-render.yml
+  inspection:
+    uses: ./.github/workflows/inspection.yml
+  android:
+    uses: ./.github/workflows/android-call.yml
+  switch:
+    uses: ./.github/workflows/android-call.yml
+    with:
+      markers: true
