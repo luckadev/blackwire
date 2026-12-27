@@ -74,6 +74,18 @@ async function pageFor(width) {
         local: pc.currentLocalDescription?.type, remote: pc.currentRemoteDescription?.type
       }))
     })
+    window.videoOutput = async () => {
+      const live = [...peers].filter(pc => pc.connectionState === 'connected')
+      if (live.length !== 1) return null
+      const sender = live[0].getSenders().find(s => s.track?.kind === 'video')
+      if (!sender || !sender.track.enabled || sender.track.readyState !== 'live') return null
+      const layers = sender.getParameters().encodings
+      if (!layers.length || !layers.every(e=>e.active===false)) return null
+      const video = [...(await sender.getStats()).values()]
+        .filter(r=>r.type==='outbound-rtp' && r.kind==='video')
+      const total = key => video.reduce((count,r)=>count+(r[key]??0),0)
+      return {bytes:total('bytesSent'),frames:total('framesEncoded'),reports:video.length}
+    }
     window.videoCounters = async () => {
       const live = [...peers].filter(pc => pc.connectionState === 'connected')
       if (live.length !== 1) return null
