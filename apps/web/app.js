@@ -1,3 +1,6 @@
+import { icon, installIcons } from './icons.js'
+import { createCues } from './cues.js'
+import { workspace } from './layout.js'
 import { createClient } from '@supabase/supabase-js'
 import { createMedia } from './media.js'
 import { mergeHistory, reference, sessionQueue } from './core.js'
@@ -26,6 +29,27 @@ function node(parent, tag, text, cls) {
   if (cls) el.className = cls
   parent.append(el)
   return el
+}
+
+installIcons()
+$('search').parentNode.append(icon('search',17))
+const cues=createCues()
+const layout=workspace(()=>{show(contextTitle());renderContext(details)})
+const historyFilter=$('historySearch').querySelector('input')
+const unread=new Map(), heard=new Set()
+let roomFilter='home', category='all'
+const filters=[...document.querySelectorAll('[data-filter]')]
+const categories=[...document.querySelectorAll('[data-category]')]
+const badge=(parent,name,size=20)=>parent.appendChild(icon(name,size))
+
+function monogram(parent,name) {
+  const letters=String(name).trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('')
+  const avatar=node(parent,'span',letters.toUpperCase(),'avatar')
+  avatar.setAttribute('aria-hidden','true')
+  let code=0
+  for (const char of name) code=(code*31+char.codePointAt(0))>>>0
+  avatar.dataset.pattern=String(code%4)
+  return avatar
 }
 
 function notify(message) {
@@ -121,6 +145,8 @@ for (let i=0;i<53;i++) {
 async function start(account) {
   if (user?.id !== account.id) voicePrefs = {}
   user=account
+  cues.account(user.id)
+  layout.account(user.id)
   $('auth').hidden=true
   let existing
   try { existing=await result(api.from('profiles').select('*').eq('id',account.id).maybeSingle()) }
@@ -207,7 +233,139 @@ on('cancelProfile',()=>{
   $('entry').hidden=true
   $('home').hidden=false
 })
-on('me',()=>{directory();editProfile()})
+on('reveal',()=>{
+  const reveal=$('password').type==='password'
+  $('password').type=reveal?'text':'password'
+  $('reveal').setAttribute('aria-pressed',String(reveal))
+  $('reveal').title=reveal?'Ocultar senha':'Mostrar senha'
+})
+function profileView() {
+  if (!data) return
+  show('Meu perfil')
+  profileCard(details,user.id)
+  button(details,'Editar perfil',()=>{panel.close();directory();editProfile()}).dataset.icon='edit'
+  button(details,'Personalizar',personalize).dataset.icon='sliders'
+  cues.settings(details)
+}
+on('me',profileView)
+on('settings',personalize)
+on('soundPrefs',()=>{show('Sons e notificações');cues.settings(details)})
+function personalize() {
+  if (!data) return
+  show('Personalizar')
+  profileCard(details,user.id)
+  node(details,'small','Suas escolhas de capa, espaçamento e painéis ficam nesta conta, neste aparelho.')
+  const choices=node(details,'div',null,'row covers')
+  for (const [id,title] of [['pulse','Onda'],['grid','Grade'],['orbit','Órbita']]) {
+    const b=button(choices,title,()=>{
+      layout.set('banner',id)
+      details.querySelector('.banner').dataset.art=id
+      drawContext()
+      for (const el of choices.children) el.setAttribute('aria-pressed',String(el===b))
+    })
+    b.setAttribute('aria-pressed',String(layout.get('banner')===id))
+  }
+  const compact=node(node(details,'label',null,'row'),'input')
+  compact.type='checkbox'
+  compact.checked=layout.get('compact')
+  node(compact.parentNode,'span','Mensagens compactas')
+  compact.onchange=()=>layout.set('compact',compact.checked)
+  node(details,'small','Em telas largas, arraste as divisórias ou use as setas para ajustar a largura. Dois cliques restauram a medida de um painel.')
+  button(details,'Restaurar layout e capa',()=>{layout.reset();personalize();drawContext()}).dataset.icon='reset'
+  cues.settings(details)
+}
+function statusOf(id) {
+  const seen=data.presence[id]?.last_seen
+  return !seen?'Status desconhecido':Date.now()-Date.parse(seen)<130000?'Online':'Ausente'
+}
+function profileCard(parent,id) {
+  const p=person(id)
+  if (!p) return
+  const frame=node(parent,'div',null,'profileCard')
+  const cover=node(frame,'div',null,'banner')
+  cover.dataset.art=id===user.id?layout.get('banner'):'pulse'
+  const face=monogram(frame,p.display_name)
+  face.dataset.online=String(statusOf(id)==='Online')
+  node(frame,'h2',p.display_name)
+  const row=node(frame,'div',null,'row')
+  node(row,'small','@'+p.handle,'grow')
+  const copy=button(row,null,async()=>{
+    try {await navigator.clipboard.writeText('@'+p.handle);notify('Identificador copiado.')}
+    catch {notify('Selecione o identificador e copie manualmente.')}
+  },'glyph quiet')
+  copy.dataset.icon='copy'
+  copy.title='Copiar identificador'
+  copy.setAttribute('aria-label',copy.title)
+  node(frame,'small',id===user.id?(guest()?'Convidado · acesso neste aparelho':'Minha conta'):statusOf(id))
+}
+function contextTitle() {
+  return !scope?'Meu perfil':scope.room.kind==='dm'?'Perfil':'Na sala'
+}
+function renderContext(parent) {
+  if (!data) return
+  if (!scope) {
+    profileCard(parent,user.id)
+    button(parent,'Meu perfil e sons',profileView).dataset.icon='settings'
+    node(parent,'h3','Minha rede')
+    for (const [key,label,count] of [['users','Amigos',data.friends.filter(f=>f.accepted).length],
+      ['grid','Salas',data.rooms.filter(r=>mine(r.id)?.joined&&r.kind!=='dm').length]]) {
+      const summary=node(parent,'div',null,'row metric')
+      badge(summary,key,18)
+      node(summary,'span',label,'grow')
+      node(summary,'b',String(count))
+    }
+    button(parent,'Criar uma sala',()=>$('newRoom').click(),'quiet').dataset.icon='plus'
+    return
+  }
+  const joined=members(scope.id).filter(m=>m.joined&&person(m.user_id))
+  if (scope.room.kind==='dm') {
+    const id=joined.find(m=>m.user_id!==user.id)?.user_id
+    if (!person(id)) { node(parent,'p','Perfil indisponível.');return }
+    profileCard(parent,id)
+    node(parent,'h3','Em comum')
+    const shared=data.rooms.filter(r=>r.kind!=='dm'&&mine(r.id)?.joined&&members(r.id).some(m=>m.user_id===id&&m.joined))
+    if (!shared.length) node(parent,'small','Vocês ainda não compartilham salas.')
+    for (const r of shared) button(parent,roomName(r),()=>{panel.close();openRoom(r.id)},'shared quiet').dataset.icon=r.kind
+    return
+  }
+  for (const [role,title] of [['owner','Responsável'],['mod','Moderação'],['member','Membros']]) {
+    const list=joined.filter(m=>m.role===role)
+    if (!list.length) continue
+    node(parent,'h3',title+' · '+list.length)
+    for (const {user_id:id} of list) {
+      const row=node(parent,'div',null,'row roster')
+      monogram(row,label(id)).dataset.online=String(statusOf(id)==='Online')
+      const info=node(row,'div',null,'grow')
+      node(info,'b',label(id))
+      node(info,'small',id===user.id?'Você':statusOf(id))
+    }
+  }
+}
+function drawContext() {
+  $('contextTitle').textContent=contextTitle()
+  const host=$('contextBody')
+  const y=host.scrollTop
+  host.replaceChildren()
+  renderContext(host)
+  host.scrollTop=y
+}
+const activeModes=['voice','video','live','watch']
+function fold(collapse) {
+  $('media').hidden=collapse
+  $('fold').textContent=collapse?'Voz, vídeo e live':'Recolher chamada'
+  $('fold').setAttribute('aria-expanded',String(!collapse))
+}
+on('fold',()=>fold(!$('media').hidden))
+new MutationObserver(()=>{
+  fold(false)
+  $('fold').hidden=$('media').dataset.mode!=='idle'
+  $('callDock').hidden=!activeModes.includes($('media').dataset.mode)
+}).observe($('media'),{attributes:true,attributeFilter:['data-mode']})
+on('callDock',()=>{
+  const target=$('media').querySelector('[data-action="mic"],[data-action="deafen"],[data-action="leave"]')
+  target?.scrollIntoView({block:'nearest'})
+  target?.focus()
+})
 
 function connection() {
   const ok=navigator.onLine && peopleReady && (!scope||scope.ready)
@@ -236,8 +394,25 @@ async function refreshPresence(snapshot) {
   for (const row of rows) if (recordPresence(snapshot,row)) changed=true
   if (changed) drawPeople()
 }
+// Only fresh, authorized INSERT events can ring. REST catch-up and own sends are silent.
+function incomingMessage(row) {
+  if (!data||!user||!row||row.author===user.id||!person(row.author)||!mine(row.room_id)?.joined||heard.has(row.id)) return
+  heard.add(row.id)
+  if (heard.size>512) heard.delete(heard.values().next().value)
+  if (scope?.id!==row.room_id||$('home').dataset.view==='nav'||document.hidden) {
+    unread.set(row.room_id,(unread.get(row.room_id)||0)+1)
+    drawRooms()
+  }
+  cues.play('message')
+}
+function newInvitation(previous) {
+  if (!previous) return false
+  return data.friends.some(f=>!f.accepted&&f.recipient===user.id&&!previous.friends.some(old=>old.sender===f.sender&&old.recipient===f.recipient))||
+    data.members.some(m=>m.user_id===user.id&&!m.joined&&!previous.members.some(old=>old.id===m.id))
+}
 function connect() {
   api.channel('people:'+user.id)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},e=>incomingMessage(e.new))
     .on('postgres_changes',{event:'*',schema:'public',table:'changes',filter:'user_id=eq.'+user.id},schedule)
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'presence'},e=>{
       if (data&&recordPresence(data,e.new)) drawPeople()
@@ -278,6 +453,8 @@ async function refresh() {
       accessUncertain=false
       const previous=data
       data={profiles:index(profiles),friends,rooms,members:memberRows,blocks,presence:Object.create(null)}
+      if (newInvitation(previous)) cues.play('invite')
+      for (const id of unread.keys()) if (!mine(id)?.joined) unread.delete(id)
       if (scope) {
         const s=scope
         const role=mine(s.id)
@@ -332,7 +509,8 @@ function directory() {
   $('directory').hidden=false
   $('thread').hidden=true
   $('members').hidden=true
-  if (data) drawRooms()
+  category='all'
+  if (data) {drawRooms();drawPeople()}
 }
 on('people',directory)
 function navigation() {
@@ -341,21 +519,60 @@ function navigation() {
 }
 on('back',navigation)
 $('search').oninput=()=>drawRooms()
-function drawRooms() {
-  const root=$('rooms')
-  root.replaceChildren()
-  const term=$('search').value.trim().toLowerCase()
-  const rooms=data.rooms.filter(r=>mine(r.id)?.joined&&roomName(r).toLowerCase().includes(term))
-  rooms.sort((a,b)=>b.created_at.localeCompare(a.created_at))
-  if (!rooms.length) node(root,'small',term?'Nenhuma sala encontrada.':'Crie uma sala ou convide um amigo.')
-  for (const r of rooms) {
-    const b=button(root,null,()=>openRoom(r.id))
-    b.dataset.room=r.id
-    b.setAttribute('aria-current',String(scope?.id===r.id))
-    node(b,'small',kinds[r.kind])
-    node(b,'span',roomName(r))
-  }
+for (const b of filters) b.onclick=()=>{
+  roomFilter=b.dataset.filter
+  $('search').value=''
+  drawRooms()
 }
+for (const b of categories) b.onclick=()=>{category=b.dataset.category;drawPeople()}
+function drawRooms() {
+  if (!data) return
+  const root=$('rooms')
+  const y=root.scrollTop
+  root.replaceChildren()
+  $('roomGlyph').replaceChildren(icon(scope?.room.kind||'users',23))
+  $('findMessages').hidden=!scope
+  $('people').setAttribute('aria-current',String(!scope))
+  for (const b of filters) {
+    const key=b.dataset.filter
+    b.setAttribute('aria-pressed',String(roomFilter===key))
+    const count=data.rooms.filter(r=>unread.has(r.id)&&(key==='home'||r.kind===key||(key==='group'&&r.kind==='private'))).length
+    if (count) b.dataset.unread=String(count)
+    else delete b.dataset.unread
+  }
+  const term=$('search').value.trim().toLocaleLowerCase()
+  const rooms=data.rooms.filter(r=>mine(r.id)?.joined&&roomName(r).toLocaleLowerCase().includes(term)&&
+    (roomFilter==='home'||r.kind===roomFilter||(roomFilter==='group'&&r.kind==='private')))
+  rooms.sort((a,b)=>b.created_at.localeCompare(a.created_at))
+  if (!rooms.length) {
+    const empty=node(root,'div',null,'blank')
+    badge(empty,term?'search':'dm',25)
+    node(empty,'small',term?'Nenhuma sala encontrada.':roomFilter==='home'?'Convide um amigo ou crie sua primeira sala.':'Nenhuma conversa nesta categoria.')
+  }
+  for (const [kind,title] of [['dm','Diretas'],['group','Grupos'],['private','Privadas'],['community','Comunidades'],['music','Música']]) {
+    const rows=rooms.filter(r=>r.kind===kind)
+    if (!rows.length) continue
+    node(root,'h3',title+' · '+rows.length)
+    for (const r of rows) {
+      const b=button(root,null,()=>openRoom(r.id))
+      b.dataset.room=r.id
+      b.dataset.icon='none'
+      b.title=roomName(r)
+      b.setAttribute('aria-current',String(scope?.id===r.id))
+      if (kind==='dm') {
+        const other=members(r.id).find(m=>m.user_id!==user.id)?.user_id
+        monogram(b,roomName(r)).dataset.online=String(statusOf(other)==='Online')
+      } else badge(node(b,'span',null,'roomBadge'),kind,18)
+      node(b,'span',roomName(r),'grow')
+      if (unread.has(r.id)) {
+        const count=unread.get(r.id)
+        node(b,'span',count>99?'99+':String(count),'bubble').setAttribute('aria-label',count+' novas mensagens')
+      }
+    }
+  }
+  root.scrollTop=y
+}
+
 function line(parent,title,sub) {
   const item=node(parent,'div',null,'person')
   const left=node(item,'div',null,'grow')
@@ -365,14 +582,23 @@ function line(parent,title,sub) {
 }
 function drawPeople() {
   if (!data) return
-  $('me').textContent='@'+person(user.id).handle
+  const me=$('me')
+  me.replaceChildren()
+  monogram(me,label(user.id))
+  const idBox=node(me,'span',null,'grow')
+  node(idBox,'b',label(user.id))
+  node(idBox,'small','@'+person(user.id).handle)
+  badge(me,'settings',17)
+  for (const b of categories) b.setAttribute('aria-pressed',String(b.dataset.category===category))
+  drawContext()
   const root=$('inbox')
   root.replaceChildren()
   const invites=data.rooms.filter(r=>mine(r.id)&&!mine(r.id).joined)
   const incoming=data.friends.filter(f=>!f.accepted&&f.recipient===user.id)
   $('people').textContent='Pessoas'+(invites.length+incoming.length?' ('+(invites.length+incoming.length)+')':'')
-  if (invites.length) node(root,'h3','Convites para salas')
-  for (const r of invites) {
+  const include=type=>category==='all'||category===type
+  if (include('invites')&&invites.length) node(root,'h3','Convites para salas')
+  for (const r of include('invites')?invites:[]) {
     const item=line(root,r.name,kinds[r.kind])
     const reply=async accept=>{
       await change('answer_invite',{p_room:r.id,p_accept:accept})
@@ -382,6 +608,7 @@ function drawPeople() {
     button(item,'Recusar',()=>reply(false),'quiet')
   }
   for (const [accepted,title] of [[false,'Pedidos de amizade'],[true,'Amigos']]) {
+    if (!include(accepted?'friends':'invites')) continue
     const list=data.friends.filter(f=>f.accepted===accepted)
     if (!list.length) continue
     node(root,'h3',title+' / '+list.length)
@@ -391,6 +618,7 @@ function drawPeople() {
       const seen=data.presence[id]?.last_seen
       const status=!seen?'Status desconhecido':Date.now()-Date.parse(seen)<130000?'Online':'Ausente'
       const item=line(root,label(id),'@'+(person(id)?.handle||'…')+' · '+(accepted?status:(outgoing?'Enviado':'Recebido')))
+      item.prepend(monogram(item,label(id)))
       if (accepted) button(item,'Conversar',async()=>openRoom(await change('open_dm',{p_user:id})))
       if (!accepted&&!outgoing) {
         const reply=ok=>change('answer_friend',{p_sender:id,p_accept:ok})
@@ -400,10 +628,22 @@ function drawPeople() {
       button(item,'Bloquear',()=>block(id),'quiet')
     }
   }
-  if (data.blocks.length) node(root,'h3','Bloqueados')
-  for (const {target} of data.blocks) {
+  if (include('blocked')&&data.blocks.length) node(root,'h3','Bloqueados')
+  for (const {target} of include('blocked')?data.blocks:[]) {
     const item=line(root,'Contato bloqueado','ID '+target.slice(0,8))
     button(item,'Desbloquear',()=>change('unblock_user',{p_user:target}))
+  }
+  if (!root.childElementCount) {
+    const empty=node(root,'div',null,'welcome')
+    badge(empty,category==='blocked'?'lock':category==='invites'?'bell':'users',34)
+    const hint={all:'Sua primeira conversa',invites:'Nenhum convite pendente',friends:'Nenhum amigo adicionado',blocked:'Nenhum contato bloqueado'}
+    node(empty,'h2',hint[category])
+    if (category==='all'||category==='friends') {
+      node(empty,'p','Compartilhe seu identificador ou crie uma sala para reunir a turma.')
+      const actions=node(empty,'div',null,'row')
+      button(actions,'Meu perfil',profileView).dataset.icon='user'
+      button(actions,'Nova sala',()=>$('newRoom').click()).dataset.icon='plus'
+    }
   }
 }
 function block(id) {
@@ -492,7 +732,13 @@ function closeRoom() {
     old.media?.destroy()
     if (old.channel) api.removeChannel(old.channel)
   }
+  fold(false)
+  $('fold').hidden=true
   $('media').replaceChildren()
+  $('callDock').hidden=true
+  $('historySearch').hidden=true
+  $('findMessages').setAttribute('aria-expanded','false')
+  historyFilter.value=''
   $('messages').replaceChildren()
   $('write').reset()
   $('delivery').textContent=''
@@ -502,10 +748,14 @@ function openRoom(id) {
   const room=data.rooms.find(r=>r.id===id)
   if (!room||!mine(id)?.joined) return
   $('home').dataset.view='desk'
-  if (scope?.id===id) return
+  unread.delete(id)
+  if (scope?.id===id) {drawRooms();return}
+  roomFilter='home'
+  $('search').value=''
   closeRoom()
   const s={id,room,role:mine(id).role,rows:[],more:false,ready:false,unread:0}
   scope=s
+  drawContext()
   connection()
   drawRooms()
   $('title').textContent=roomName(room)
@@ -518,6 +768,7 @@ function openRoom(id) {
   s.channel=api.channel('room:'+id+':'+crypto.randomUUID())
     .on('postgres_changes',{...subscription,table:'messages'},({new:row})=>{
       if (scope!==s||row.room_id!==id) return
+      if (!s.rows.some(m=>m.id===row.id)) incomingMessage(row)
       s.rows=mergeHistory(s.rows,[row])
       drawMessages(s)
     })
@@ -533,7 +784,7 @@ function openRoom(id) {
       if (!s.ready) return
       if (s.media) refresh().then(()=>{if (scope===s&&s.ready&&navigator.onLine) return s.media.resume()}).catch(handleError)
       if (!s.media) s.media=createMedia({
-        root:$('media'),userId:user.id,notify,label,voicePrefs,
+        root:$('media'),userId:user.id,notify,label,voicePrefs,onCue:cues.play,
         canLive:!guest()&&mayPresent(room,mine(id)),
         checkLive:()=>accessUncertain ? refresh() : null,
         canPresent:sender=>person(sender)&&mayPresent(room,members(id).find(m=>m.user_id===sender)),
@@ -576,6 +827,19 @@ function link(parent,row) {
   a.target='_blank'
   node(parent,'small',' · '+safe.body.split(/[=/]/).at(-1))
 }
+function searchHistory(open) {
+  if (!scope) return
+  $('historySearch').hidden=!open
+  $('findMessages').setAttribute('aria-expanded',String(open))
+  historyFilter.value=''
+  drawMessages(scope,!open)
+  if (open) historyFilter.focus()
+  else $('findMessages').focus()
+}
+on('findMessages',()=>searchHistory($('historySearch').hidden))
+on('endSearch',()=>searchHistory(false))
+historyFilter.oninput=()=>{if (scope) drawMessages(scope,true)}
+historyFilter.onkeydown=e=>{if (e.key==='Escape') {e.preventDefault();searchHistory(false)}}
 function drawMessages(s,end=false) {
   if (s!==scope) return
   const root=$('messages')
@@ -583,15 +847,29 @@ function drawMessages(s,end=false) {
   const y=root.scrollTop
   root.replaceChildren()
   if (s.more) button(root,'Mensagens anteriores',()=>historyPage(s,true),'quiet')
-  if (!s.rows.length&&s.ready) node(root,'p','Ainda não há mensagens. Escreva a primeira.')
-  for (const row of s.rows) {
-    const item=node(root,'article')
-    item.dataset.id=row.id
-    node(item,'span',label(row.author).slice(0,1).toUpperCase(),'avatar')
-    const body=node(item,'div',null,'grow')
-    node(body,'b',label(row.author))
+  const term=historyFilter.value.trim().toLocaleLowerCase()
+  const rows=term?s.rows.filter(r=>(label(r.author)+' '+r.body).toLocaleLowerCase().includes(term)):s.rows
+  $('historySearch').querySelector('output').textContent=String(rows.length)
+  if (!rows.length&&s.ready) {
+    const empty=node(root,'div',null,'blank')
+    badge(empty,term?'search':s.room.kind,30)
+    node(empty,'p',term?'Nenhum resultado no histórico carregado.':'Ainda não há mensagens. Escreva a primeira.')
+  }
+  let prev, day
+  for (const row of rows) {
     const stamp=new Date(row.created_at)
-    node(body,'time',stamp.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})).dateTime=stamp.toISOString()
+    const next=stamp.toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'})
+    const compact=!term&&day===next&&prev?.author===row.author&&stamp-Date.parse(prev.created_at)<180000
+    if (day!==next) node(root,'div',next,'dateLine')
+    day=next
+    prev=row
+    const item=node(root,'article',null,compact?'continuation':'')
+    item.dataset.id=row.id
+    if (!compact) monogram(item,label(row.author))
+    const body=node(item,'div',null,'grow')
+    const author=node(body,'b',label(row.author),compact?'sr':'')
+    if (row.author===user.id&&!compact) node(author,'small','você','self')
+    node(body,'time',stamp.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),compact?'sr':'').dateTime=stamp.toISOString()
     if (row.kind==='text') node(body,'p',row.body)
     else link(body,row)
   }
@@ -732,6 +1010,7 @@ on('sessions',()=>{
 function resume() {
   if (!user||!data||document.hidden) return
   schedule()
+  if (scope&&$('home').dataset.view==='desk'&&unread.delete(scope.id)) drawRooms()
   if (scope) historyPage(scope).catch(handleError)
 }
 window.addEventListener('blackwire-background',()=>scope?.media?.leave())
@@ -750,6 +1029,7 @@ window.addEventListener('keydown',e=>{
 })
 api.auth.onAuthStateChange(event=>{
   if (event==='SIGNED_OUT'&&user) {
+    cues.reset()
     user=null
     closeRoom()
     location.reload()

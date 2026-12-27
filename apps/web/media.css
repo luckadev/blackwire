@@ -192,3 +192,30 @@
 @media (pointer: coarse), (max-width: 600px) {
   .bw-entry select { min-height: 44px; font-size: 1rem; }
 }
+
+/* Keep the chat visible below the call, including on phones with a keyboard open. */
+#stage .bw-media { max-height:none;overflow:visible;padding:10px 16px;background:#0f0f10 }
+.bw-media .bw-controls button { gap:6px;min-height:40px }
+.bw-media [data-action=leave] { margin-inline-start:auto }
+.bw-media[data-mode=idle] { display:flex;flex-wrap:wrap;gap:7px 12px;align-items:center }
+.bw-media[data-mode=idle] > * { min-width:0 }
+.bw-media[data-mode=idle] .bw-entry { margin:0;gap:5px }
+.bw-media[data-mode=idle] .bw-controls { flex:auto;gap:6px }
+.bw-media[data-mode=idle] .bw-controls button { flex:auto;padding:7px 9px }
+.bw-media[data-mode=idle] > p { flex-basis:100%;margin:0;font-size:.75rem }
+.bw-media[data-mode=idle] > details { flex:1 1 150px; margin:0; background:transparent; border:0 }
+.bw-media[data-mode=idle] > details[open] { flex-basis:100%;background:#141415 }
+.bw-media[data-mode=idle] summary { font-size:.79rem;color:#d5d5d9;padding:7px 4px }
+.bw-media summary:hover { color:white }
+.bw-media .bw-controls [aria-pressed=true] { background:#f5f5f5;color:#090909 }
+.bw-media .bw-controls [data-action=leave] { background:#3a1b1b;border-color:#693a3a;color:#ffcccb }
+@media(max-width:600px),(pointer:coarse) {
+  #stage .bw-media { padding:10px }
+  .bw-media .bw-controls button { min-height:44px;padding:7px }
+  .bw-media[data-mode=idle] > details { flex-basis:125px }
+  .bw-media[data-mode=idle] .bw-controls button { flex:1 1 43% }
+  .bw-media[data-mode=idle] .bw-entry { width:100% }
+  .bw-media[data-mode=idle] .bw-entry label { width:100%;justify-content:space-between }
+  .bw-media[data-mode=idle] .bw-entry select { font-size:.85rem }
+  .bw-media[data-mode=idle] summary { min-height:44px }
+}

@@ -208,7 +208,7 @@ async function sample(p) {
   }
 }
 
-export function createMedia({ root, userId, send, notify, label, voicePrefs = {}, canLive = false, checkLive, canPresent = () => false }) {
+export function createMedia({ root, userId, send, notify, label, onCue = () => {}, voicePrefs = {}, canLive = false, checkLive, canPresent = () => false }) {
   const audioState = { input:'', output:'' }
   const quality = { camera:'balanced', screen:'balanced' }
   let panel, picture
@@ -239,7 +239,11 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     for (const [mode, text] of Object.entries(MODES)) {
       if (mode === 'live' && !canLive) continue
       if (mode !== 'watch' && !navigator.mediaDevices?.getUserMedia) continue
-      button(actions, text, 'join', () => join(mode)).dataset.join = mode
+      const short = {voice:'Voz',video:'Vídeo',live:'Iniciar live',watch:'Assistir'}
+      const enter = button(actions, short[mode], 'join', () => join(mode))
+      enter.dataset.join = mode
+      enter.title = text
+      enter.setAttribute('aria-label', text)
     }
     node('p', root, 'Vídeo e live usam câmera e microfone. Assistir não abre seus dispositivos. Seu IP pode ficar visível aos participantes. Usamos STUN da Cloudflare, sem relay.')
     configure(null)
@@ -637,6 +641,10 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
       p.state.textContent = STATE[state] || state
       p.rate?.sync()
       if (state === 'connected') {
+        if (!p.announced && isCurrent(c,p)) {
+          p.announced = true
+          onCue('connected')
+        }
         p.view?.connected()
         p.rate?.connected()
         p.down = 0
@@ -919,6 +927,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
       return false
     }
     c.source = source
+    if (track && source === 'camera') onCue('video')
     if (track) track.onended = () => {
       if (current === c && c.video === track) changeVideo(c, null, 'none')
     }
@@ -1180,6 +1189,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     root.dataset.mode = mode
     root.replaceChildren()
     actions(c)
+    onCue(mode)
     for (const [id, msg] of c.early) receive(id, msg)
     c.early.length = 0
     c.heartbeat = setInterval(() => announce(c), HEARTBEAT)
@@ -1205,6 +1215,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     if (c.preview) c.preview.srcObject = null
     for (const p of c.peers.values()) drop(c, p)
     idle()
+    if (c.registered) onCue('leave')
     if (!c.starting) {
       try {
         await signal(c, null, 'bye')
