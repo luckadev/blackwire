@@ -1,0 +1,11 @@
+name: Rooms device checks
+on:
+  push:
+    branches: [qa/ink-devices]
+permissions:
+  contents: read
+jobs:
+  lab:
+    uses: ./.github/workflows/android-call.yml
+  renderer:
+    uses: ./.github/workflows/windows-voice-render.yml
