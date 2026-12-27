@@ -1,7 +1,7 @@
-name: Android fixed camera with local preview visible, hidden and visible
+name: Android fixed camera with local preview hidden, visible and hidden
 on:
   push:
-    branches: [qa/fixed-preview]
+    branches: [qa/fixed-preview-reverse]
 permissions:
   contents: read
 concurrency:

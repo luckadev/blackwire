@@ -225,7 +225,7 @@ async function setPhonePreview(page,attached){
     if(stream?.getVideoTracks()[0]!==track||preview.srcObject!==(!initial&&attached?null:stream)){
       throw Error('Unexpected preview stream')
     }
-    if(!initial)preview.srcObject=attached?stream:null
+    preview.srcObject=attached?stream:null
     if(attached)await preview.play()
   },attached)
   await page.waitForFunction(attached=>{
@@ -327,7 +327,7 @@ async function test(){
   await Promise.all([expectDirection(a,'receive'),expectDirection(b,'send')])
   phase('Fix the Android camera settings once for all three windows')
   await fixPhoneCamera(b)
-  for(const attached of [true,false,true]){
+  for(const attached of [false,true,false]){
     phase(attached?'Measure the visible Android preview on the original track':'Disconnect only the Android local preview')
     await setPhonePreview(b,attached)
     await expectDirection(a,'receive')
@@ -352,7 +352,7 @@ async function test(){
   phase('Require nonzero audio energy before and after mute and silence only in the muted direction')
   for(const pair of [speech,resumed])assert.ok(pair.every(s=>s.rms>0.001))
   assert.ok(muted[0].rms<0.0001&&muted[1].rms>0.001)
-  console.log('PASS: Android WebView and Chromium carried bidirectional audio during continuous Android camera send with local preview visible, hidden and visible. The original camera track ended.')
+  console.log('PASS: Android WebView and Chromium carried bidirectional audio during continuous Android camera send with local preview hidden, visible and hidden. The original camera track ended.')
 }
 try{
   await test()
