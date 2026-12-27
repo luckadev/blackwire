@@ -1,13 +1,23 @@
 name: Android and Chromium WebRTC
 on:
   workflow_call:
+    inputs:
+      markers:
+        description: 'Measure camera change with red and blue test inputs'
+        type: boolean
+        default: false
   push:
     branches: [qa/android-call]
   workflow_dispatch:
+    inputs:
+      markers:
+        description: 'Measure camera change with red and blue test inputs'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: 'android-call-${{ github.ref }}'
+  group: 'android-call-${{ github.ref }}-${{ inputs.markers || false }}'
   cancel-in-progress: false
 jobs:
   media:
@@ -58,6 +68,8 @@ jobs:
           export ANON_KEY API_URL
           bash qa/android-call/stage.sh
       - name: Exercise the application on an Android emulator and Chromium
+        env:
+          BW_MARKERS: ${{ inputs.markers && '1' || '0' }}
         run: bash qa/android-call/emulator.sh
       - name: Dispose of the test relay
         if: always()

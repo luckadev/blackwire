@@ -16,6 +16,8 @@ WebRTC negocia chaves de transporte entre pares. Use apenas salas confiáveis. U
 
 Nas avaliações até a alpha.3, um espectador que já recebeu a mudança de cargo pode continuar conectado enquanto o aplicativo do apresentador ainda não recebeu a atualização. O teste reproduziu o caso em uma sala isolada. Encerre a transmissão e confirme a saída dos espectadores antes de retirar o cargo de moderação. Uma atualização de código no repositório não altera os instaladores publicados.
 
+A alpha.4 verifica o cargo no cliente espectador ao receber a lista de participantes e ao processar sinais pendentes. Em uma conversa direta, os dois contatos ativos continuam elegíveis conforme as regras do servidor. Em salas coletivas, apenas o proprietário e a moderação podem apresentar. Até que um cliente receba a atualização, a conexão direta pode continuar.
+
 ## Armazenamento
 
 A sinalização deixa de ser legível após 90 segundos. Uma tarefa por minuto remove registros vencidos. Contas, mensagens, vínculos e histórico administrativo persistem no serviço. Ainda faltam política definitiva de retenção, portabilidade, transferência de salas e exclusão de conta pelo titular. Sair da conta não apaga dados. O piloto não aceita uploads.

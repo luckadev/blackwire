@@ -16,6 +16,7 @@ const members = id => data.members.filter(m=>m.room_id===id)
 const mine = id => members(id).find(m=>m.user_id===user.id)
 const roomName = room => room.kind==='dm' ? label(members(room.id).find(m=>m.user_id!==user.id)?.user_id) : room.name
 const guest = () => Boolean(user?.is_anonymous)
+const mayPresent = (room,m) => m?.joined && (room.kind==='dm'||m.role==='owner'||m.role==='mod')
 
 function node(parent, tag, text, cls) {
   const el = document.createElement(tag)
@@ -251,6 +252,8 @@ async function refresh() {
             if (!old.joined&&pending.has(old.id)) continue
             if (!visible.has(old.user_id)) s.media?.disconnect(old.user_id)
           }
+          // A demoted presenter remains in the room but cannot send a live bye.
+          s.media?.revalidatePresenters()
           s.rows=s.rows.filter(r=>visible.has(r.author)||!previous.profiles[r.author])
           if (role.role!==s.role) {
             panel.close()
@@ -487,7 +490,8 @@ function openRoom(id) {
       if (s.media) refresh().then(()=>{if (scope===s&&s.ready&&navigator.onLine) return s.media.resume()}).catch(handleError)
       if (!s.media) s.media=createMedia({
         root:$('media'),userId:user.id,notify,label,
-        canLive:!guest()&&(room.kind==='dm'||s.role!=='member'),
+        canLive:!guest()&&mayPresent(room,mine(id)),
+        canPresent:sender=>person(sender)&&mayPresent(room,members(id).find(m=>m.user_id===sender)),
         send:(to,payload)=>rpc('signal',{p_room:id,p_to:to,p_kind:payload.type,p_payload:payload})
       })
       historyPage(s).catch(handleError)

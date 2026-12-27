@@ -26,3 +26,15 @@ A suíte contém [testes de ciclo de vida](../tests/audio.test.js), [controles d
 Nas avaliações alpha.1 e alpha.2, a reprodução podia ficar parada à espera da câmera. Para testar a correção, use a alpha.3 nos dois dispositivos. Mantenha as câmeras desligadas no início e confirme que cada pessoa ouve a outra. Verifique também se o volume individual está aberto e se a saída escolhida está disponível. Ao perder uma saída configurada, o cliente silencia o áudio afetado. Em **Dispositivos de áudio**, escolha a saída correta antes de continuar.
 
 A partir da alpha.3, o cliente usa um elemento de áudio por participante. A [troca de câmera](CAMERA.md) não muda a saída de som. O [teste de regressão](../research/reverse-engineering/003-voice-playback.md) acompanha a reprodução antes, durante e depois do vídeo.
+
+
+## Retomada e diagnóstico na alpha.4
+
+Se a reprodução pausar durante a chamada, use **Retomar áudio** ou **Retomar vídeo** junto ao nome da pessoa. Para retomar áudio e vídeo juntos, use **Ativar reprodução**. Ao usar o teclado, o foco volta ao volume daquela pessoa. O botão mantém o volume, a saída e o estado de silêncio. O [nome acessível](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html) começa pelo texto do botão e inclui o nome da pessoa. A detecção usa os [eventos do reprodutor HTML](https://html.spec.whatwg.org/multipage/media.html#event-media-pause). Uma falha de rede que deixa o elemento em reprodução pode não emitir uma pausa. Com a escuta desativada, o relógio pode voltar a andar sem que você ouça som.
+
+Abaixo de cada participante, o cliente usa os [contadores WebRTC](https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-concealedsamples) disponíveis no receptor. Os valores usam a diferença entre duas leituras, em geral com dois segundos de intervalo.
+
+* **Amostras de voz substituídas** mostra a porcentagem do áudio recebido que o navegador precisou gerar localmente para preencher lacunas. Pode incluir silêncio. O cálculo divide a variação de `concealedSamples` pela de `totalSamplesReceived`, que já inclui as amostras substituídas.
+* **Buffer de voz** mostra quantos milissegundos, em média, as amostras aguardaram na fila que compensa a variação da chegada dos pacotes. O cálculo divide a variação de [jitterBufferDelay](https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-jitterbufferdelay) pela de `jitterBufferEmittedCount` e converte segundos em milissegundos. O tempo total de uma fala até o outro aparelho inclui outras etapas.
+
+O painel omite a medida se faltar um contador necessário ou se o denominador for zero. Uma nova origem, mais de um fluxo de áudio recebido no mesmo par ou um intervalo superior a oito segundos exigem outra leitura. Identificadores ficam na memória do cliente. Os números ajudam a investigar falhas. A confirmação da qualidade exige escuta.

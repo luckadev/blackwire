@@ -1,12 +1,12 @@
 # Avaliação manual
 
-TAG v0.1.0-alpha.3
+TAG v0.1.0-alpha.4
 
 RESULT PENDING
 
 O fluxo evaluation.yml requer testes automatizados verdes e destina-se à avaliação. A publicação com identidade Android permanente continua separada. Não há evidência de escuta humana ou de teste nos aparelhos de referência. Ao validar outra versão, atualize a tag e registre TESTED_SHA conforme [RELEASING.md](RELEASING.md).
 
-No Android, **BLACKWIRE A3** usa o pacote com final .alpha3.test e tem sessão própria. As duas instalações anteriores mantêm seus perfis. No Windows, feche o cliente antes de instalar na mesma pasta.
+No Android, **BLACKWIRE A4** usa o pacote com final .alpha4.test e tem sessão própria. As três instalações anteriores mantêm seus perfis. No Windows, feche o cliente antes de instalar na mesma pasta.
 
 Use duas contas de teste e autorização explícita dos participantes. Não grave áudio, vídeo ou tela para produzir evidência. Registre versão e modelo, rede e resultado com contadores agregados. Não anexe conversas, contas, IPs ou chaves.
 
@@ -25,10 +25,10 @@ Para testar o EXE de avaliação, lembre que a desinstalação pode preservar o 
 - [ ] WINDOWS Instalar no Windows 11, iniciar, conferir escala e teclado, negar permissões e remover.
 - [ ] ANDROID Instalar em ARM64, testar câmera e microfone sob aceite e recusa. Conferir interrupção em segundo plano. Não houve validação no Galaxy S24 FE.
 - [ ] MESSAGES Fazer amizade, criar sala privada, aceitar convite e verificar entrega, ordem e ausência de duplicatas em dois dispositivos.
-- [ ] VOICE Testar o microfone antes de entrar e conferir que fechar o painel interrompe a medição. Ouvir cada pessoa separadamente. Trocar o microfone no mudo e desconectar a saída selecionada. Testar mudo, push-to-talk, som desligado, encerramento e indicação do sistema.
-- [ ] VIDEO Ver a imagem de cada participante. Trocar de câmera e verificar se a voz continua. Recusar uma troca, verificar o fim da captura e conferir que o microfone preservou o estado anterior. Verificar reação à desconexão de câmera.
+- [ ] VOICE Testar o microfone antes de entrar e conferir que fechar o painel interrompe a medição. Ouvir cada pessoa separadamente. Trocar o microfone no mudo e desconectar a saída selecionada. Interromper e retomar a reprodução mantendo a escuta desativada, conferir o buffer e as amostras substituídas quando disponíveis. Testar mudo, push-to-talk, som desligado, encerramento e indicação do sistema.
+- [ ] VIDEO Ver a imagem de cada participante. Trocar de câmera e verificar se a voz continua. Cancelar uma troca assim que o vídeo desligar e conferir se outra câmera permanece fechada. Recusar uma troca, verificar o fim da captura e conferir que o microfone preservou o estado anterior. Verificar reação à desconexão de câmera.
 - [ ] SCREEN Selecionar uma janela no Windows, cancelar primeiro, depois transmitir e parar. Respeitar áreas protegidas. Nenhum áudio de sistema é enviado.
 - [ ] RECONNECT Alternar Wi-Fi e rede móvel, conferir retorno das mensagens, mídia e indicação de falha quando a rede exigir relay.
-- [ ] ACCESS Tentar abrir conversa antes do aceite e após o bloqueio. Retirar permissão de live durante transmissão e verificar que a captura cessa.
+- [ ] ACCESS Tentar abrir conversa antes do aceite e após o bloqueio. Em ambiente de teste sem conteúdo privado, retirar a permissão do apresentador e confirmar o encerramento da recepção e da captura após a atualização em cada ponta.
 - [ ] LIVE Com conta apta a apresentar e um espectador, confirmar que assistir não exige microfone ou câmera. Registrar limite efetivamente testado.
 - [ ] SESSIONS Enviar referências autorizadas, abrir o provedor separadamente e confirmar que o aplicativo não toca nenhuma faixa sozinho.

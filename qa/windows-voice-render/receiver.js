@@ -16,6 +16,8 @@ root.addEventListener('playing', e => {
 }, true)
 const room = createMedia({
   root, userId:'receiver', label:() => 'Teste',
+  // This isolated room has exactly one authorized sender.
+  canPresent:id => id === 'publisher',
   notify:() => { errors++ },
   send:async (_,message) => { queue.push(message) }
 })

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: Publish only alpha.3 after media, client and coexistence tests
+        description: Publish only alpha.4 after media, client and coexistence tests
         required: true
         type: boolean
         default: false
@@ -35,10 +35,10 @@ jobs:
           set -eu
           test "$GITHUB_ACTOR" = "luckadev"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          test "$(node -p "require('./package.json').version")" = "0.1.0-alpha.3"
+          test "$(node -p "require('./package.json').version")" = "0.1.0-alpha.4"
           test -s LICENSE
-          grep -Fq '0.1.0-alpha.3' CHANGELOG.md
-          echo 'version=0.1.0-alpha.3' >> "$GITHUB_OUTPUT"
+          grep -Fq '0.1.0-alpha.4' CHANGELOG.md
+          echo 'version=0.1.0-alpha.4' >> "$GITHUB_OUTPUT"
       - name: Collect the dependency manifest and notices
         run: |
           set -eu
@@ -176,19 +176,19 @@ jobs:
               require(len(assets)==len(expected) and actual==expected, "Asset or SHA-256 mismatch")
           notes = (
               "Versão de avaliação para testes manuais. Não use para conversas confidenciais.\n\n"
-              "Esta prévia corrige a reprodução de voz que podia ficar parada à espera da câmera. "
-              "Agora você pode trocar a câmera durante a chamada quando o sistema oferece mais de uma.\n\n"
+              "O cliente de quem assiste encerra a conexão quando recebe o aviso de que o apresentador perdeu a permissão. Encerre a live antes de mudar o cargo. "
+              "Também é possível retomar o áudio pausado sem reativar a escuta, acompanhar o buffer de voz e cancelar a troca de câmera mais cedo.\n\n"
               "Windows x64 requer WebView2. O EXE não tem assinatura Authenticode. O Windows pode mostrar um aviso. "
               "Feche o cliente antes de instalar. O instalador usa o mesmo diretório das versões anteriores.\n\n"
               f"Android 11 ou posterior. APK de teste universal para ARM64 e x86_64, versionCode {code}. "
-              "O ícone BLACKWIRE A3 identifica a nova instalação (io.github.luckadev.blackwire.alpha3.test). "
-              "Pode coexistir com a alpha.1 e a alpha.2. As sessões são independentes. Mantenha as instalações anteriores para "
+              "O ícone BLACKWIRE A4 identifica a nova instalação (io.github.luckadev.blackwire.alpha4.test). "
+              "Pode coexistir com as três avaliações anteriores. As sessões são independentes. Mantenha as instalações anteriores para "
               "preservar seus acessos de convidado. A chave de avaliação é efêmera.\n\n"
               "Escolha Entrar como convidado. Há 24 novas contas por dia UTC. Contas por email são restritas. "
               "WebRTC direto sem TURN pode falhar em redes restritivas. A tela no Android não está disponível. "
               "Sessions compartilha referências. Cada pessoa abre o conteúdo no provedor.\n\n"
               "Testes automatizados usam captura sintética e transporte WebRTC real. Falta validar escuta humana "
-              "e hardware físico. O laboratório confirmou a chamada no Android 15. No emulador Android 16, um sinal de teste chegou muito baixo ao outro cliente. Confira o SHA-256 antes de instalar.\n\n"
+              "e hardware físico. O teste do Android 15 usa câmeras virtuais e um relay temporário. Houve travamentos em testes de vídeo no emulador. Confira o SHA-256 antes de instalar.\n\n"
               f"[Testes e builds]({base}/actions/runs/{env['GITHUB_RUN_ID']}) · [Código]({base}/tree/{commit}) · "
               f"[Roteiro de avaliação]({base}/blob/{commit}/docs/QA.md)"
           )

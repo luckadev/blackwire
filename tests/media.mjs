@@ -93,6 +93,50 @@ async function playback(pages, sources) {
   assert.fail('Inbound RTP did not result in active remote playback on both clients')
 }
 
+// An OS or browser can pause a previously playing stream without a rejected
+// play() promise. Use the native player, never simulate its counters or events.
+async function pauseAndResume(page,source) {
+  const player=page.locator(peer+' audio')
+  const resume=control(page,'play')
+  assert.equal(await resume.isVisible(),false)
+  const name=await page.locator(peer+' strong').first().textContent()
+  const video=page.locator(peer+' video')
+  if(source==='camera')await video.evaluate(v=>v.pause())
+  const before=await player.evaluate(audio=>{
+    window.pausedRemoteStream=audio.srcObject
+    audio.pause()
+    return window.remotePlayer().samples
+  })
+  await page.waitForFunction(samples=>window.remotePlayer()?.samples>samples,before,{timeout:8000})
+  assert.ok(await player.evaluate(v=>v.paused))
+  assert.ok(await resume.isVisible(),'Received RTP with a paused player, but the participant has no control to resume')
+  await press(page,'deafen',true)
+  const action=source==='camera'?'Ativar reprodução':'Retomar áudio'
+  assert.equal(await resume.getAttribute('aria-label'),action+' de '+name)
+  await resume.focus()
+  await resume.press('Enter')
+  await page.waitForFunction(()=>!window.remotePlayer()?.paused,null,{timeout:5000})
+  assert.ok(await player.evaluate(v=>v.muted&&v.srcObject===window.pausedRemoteStream))
+  await resume.waitFor({state:'hidden',timeout:5000})
+  const volume=page.locator(peer+' input[type=range]')
+  assert.ok(await volume.evaluate(el=>el===document.activeElement))
+  if(source==='camera'){
+    assert.ok(await video.evaluate(v=>!v.paused&&v.muted))
+    await video.evaluate(v=>v.pause())
+    await resume.waitFor({state:'visible',timeout:4000})
+    assert.equal(await resume.getAttribute('aria-label'),'Retomar vídeo de '+name)
+    await resume.click()
+    await resume.waitFor({state:'hidden',timeout:5000})
+    assert.ok(await video.evaluate(v=>!v.paused&&v.muted))
+    assert.ok(await player.evaluate(v=>!v.paused&&v.muted))
+    console.log('Keyboard recovery, focus, paused video and independent audio verified')
+  }
+  await press(page,'deafen',false)
+  await playback([page],[source])
+  assert.ok(await player.evaluate(v=>v.srcObject===window.pausedRemoteStream))
+  console.log('Manual playback recovery kept the active stream and honored deafen for',source)
+}
+
 async function press(page, action, expected) {
   const button = control(page, action)
   await button.click()
@@ -262,6 +306,15 @@ export async function verifyMedia({ a, b }) {
       'elapsed ms including startup and stats interval', Math.round(performance.now() - started))
 
     await playback([a,b],['none','none'])
+    // Chromium exposes both optional measures. Wait for two observations from
+    // the same inbound audio stream, without requesting any extra media.
+    for (const page of [a,b]) {
+      await page.locator(peer+' output').filter({
+        hasText:/Amostras de voz substituídas [<0-9,]+% · Buffer de voz [0-9]+ ms/
+      }).waitFor({timeout:12000})
+    }
+    console.log('Both peers displayed interval voice metrics during audio-only playback')
+    await pauseAndResume(b,'none')
     const baseline = await Promise.all([level(a), level(b)])
     assert.ok(baseline.every(n => n > 0.0001), 'Synthetic input must have measurable remote energy on both sides')
     await interrupt()
@@ -352,6 +405,7 @@ export async function verifyMedia({ a, b }) {
     }, peer, { timeout, polling: 250 })
     console.log('Presenter to viewer, one-way RTP', live)
     await playback([b],['camera'])
+    await pauseAndResume(b,'camera')
     await failCamera(a,b)
     await b.locator(peer).waitFor({ state: 'detached', timeout: 12000 })
   } finally {

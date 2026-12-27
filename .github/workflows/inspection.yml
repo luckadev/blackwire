@@ -8,6 +8,9 @@ on:
     paths:
       - '.github/workflows/inspection.yml'
       - '.github/inspection/verify.mjs'
+      - 'apps/web/**'
+      - 'scripts/build.mjs'
+      - 'package-lock.json'
 
 permissions:
   contents: read

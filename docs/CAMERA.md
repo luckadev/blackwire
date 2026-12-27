@@ -6,6 +6,8 @@ A câmera atual desliga antes da próxima solicitação. A outra pessoa pode per
 
 Quem assiste a uma live não precisa liberar câmera ou microfone. Se você estiver compartilhando a tela, encerre a apresentação antes de trocar de câmera. Ao verificar a imagem, evite apontar a lente para informações privadas. Confira também se o outro participante continua ouvindo sua voz quando desliga o vídeo.
 
+A alpha.4 permite cancelar também enquanto os transmissores ainda estão soltando a câmera anterior. O botão para ligar a câmera volta a ficar disponível ao fim dessa operação. Se você cancelar antes do novo pedido, não deve aparecer outra solicitação de acesso. Se já houver uma caixa de permissão do sistema, o aplicativo descarta qualquer autorização tardia.
+
 ## Como o cliente escolhe a câmera
 
 O [controle](../apps/web/camera.js) usa [restrições exatas de captura](https://www.w3.org/TR/mediacapture-streams/#dom-constraindomstringparameters-exact) e confere a fonte entregue antes de habilitá-la. Identificadores de dispositivos e nomes das fontes não fazem parte da sinalização. A faixa fica desativada até que todos os transmissores ativos concluam a [substituição](https://www.w3.org/TR/webrtc/#dom-rtcrtpsender-replacetrack). O cliente descarta permissões concedidas após o cancelamento.

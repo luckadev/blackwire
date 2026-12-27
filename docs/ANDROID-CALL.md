@@ -41,3 +41,10 @@ O teste de publicação usa essa configuração. A fonte é virtual. A medição
 Com o WebView 133, a [tentativa com fala sintetizada e placa padrão](https://github.com/luckadev/blackwire/actions/runs/52142191690/job/161233502370) apresentou sinal muito baixo. A [repetição com a placa virtual alternativa](https://github.com/luckadev/blackwire/actions/runs/52143304809/job/161237055582) passou. A única alteração entre as execuções foi a [opção de inicialização do emulador](https://github.com/luckadev/blackwire/commit/a6d6cdf31cce7be8b68593abe25fa29937dd8ab3). O Chromium mediu RMS de 0,24287 antes do vídeo, 0,000031 no mudo e 0,23399 na retomada. Depois da troca de câmera, os receptores decodificaram seis e doze quadros novos. O nível medido no receptor não revela qual forma de onda a placa de som virtual entregou. Não houve transcrição nem escuta humana.
 
 Esses resultados indicam que o ensaio é sensível ao dispositivo virtual. Não permitem concluir que um telefone Android 16 apresenta o mesmo problema. Os testes de mídia usam um pacote temporário com identidade própria. O APK público não contém o relay, a autoridade de certificação de teste nem a configuração de depuração do laboratório.
+
+
+## Continuidade após a troca
+
+O modo padrão mantém as câmeras virtuais em movimento, troca de lente, mede pelo menos 12 segundos e repete na volta. O [coletor](../qa/android-call/continuity.mjs) acompanha os dois reprodutores e os contadores de cada conexão. Exige áudio com energia, quando mensurável, recepção de pacotes e progresso de reprodução e vídeo. O teste pode passar com travamentos. Consulte as [medições](../benchmarks/camera-timing.md) antes de interpretar uma execução verde.
+
+Para medir a mudança visual de origem, execute manualmente **Android and Chromium WebRTC** em main com **markers** ativado. Essa opção troca as câmeras móveis por campos de cor diferentes gerados no runner. O [observador](../qa/android-call/markers.mjs) confere a cor inicial nos dois lados e espera a mudança na prévia e na recepção. Não grava imagens ou áudio. Nenhum desses arquivos é incorporado ao APK de avaliação.

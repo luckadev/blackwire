@@ -4,6 +4,15 @@ A [alpha.3](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.3) e
 
 [Resultados e downloads](../benchmarks/alpha-3.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
 
+## Desenvolvimento após a alpha.3
+
+| Estado | Evidência e alcance |
+|---|---|
+| TESTED | [Permissões de live](https://github.com/luckadev/blackwire/actions/runs/52147119459/job/161249265167) durante a entrada, reprodução e nova promoção. O encerramento depende da atualização de membros. Ao usar versões até a alpha.3, encerre a transmissão antes de alterar o cargo. |
+| TESTED | [Métricas de voz, retomada e cancelamento de câmera](https://github.com/luckadev/blackwire/actions/runs/52147420259) em clientes separados, dispositivos virtuais e transporte real. [WebView2](https://github.com/luckadev/blackwire/actions/runs/52147720178/job/161251190421) sinalizou reprodução sem pedir acesso aos sensores. |
+| EXPERIMENTAL | [Medições Android 15](../benchmarks/camera-timing.md). A imagem da nova fonte apareceu no Chromium 3.302 e 2.956 ms depois do comando de confirmação. A variante com menos pixels e 12 fps não resolveu a divergência nos relógios. |
+| TESTED | [Instalação no Windows](https://github.com/luckadev/blackwire/actions/runs/52147765054/job/161251334089) e [coexistência de quatro APKs](https://github.com/luckadev/blackwire/actions/runs/52147765054/job/161251333850) na branch de avaliação. A quarta avaliação usa identidade Android separada. O ensaio não publica. |
+
 ## Avaliação 0.1.0-alpha.3
 
 | Estado | Evidência e alcance |
@@ -73,7 +82,9 @@ Na execução 52061283067, oito envios pela interface levaram de 142 a 852 ms at
 
 ## Operação
 
-GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Em 27/12/2026 às 17h27 UTC, o banco ocupava 13.219.507 bytes segundo pg_database_size. Havia 12 novos convidados de 24 permitidos no dia. Antes de validar os clientes publicados eram nove. Sair de uma sessão não libera uma vaga na cota diária. As dez tabelas do esquema público tinham RLS habilitado. A maior parte dos testes usa infraestrutura descartável dentro do Actions. Sem Codespace ativo criado pelo projeto. Consumo mensal de tráfego, minutos e armazenamento não aferido neste relatório. Conferir os painéis e [limites](COSTS.md) antes de ampliar o uso. Nenhuma contratação automática.
+GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Em 27/12/2026 às 17h53 UTC, o banco ocupava 13.227.699 bytes segundo pg_database_size. Havia 12 novos convidados de 24 permitidos no dia. Antes de validar os clientes publicados eram nove. Sair de uma sessão não libera uma vaga na cota diária. As dez tabelas do esquema público tinham RLS habilitado. A maior parte dos testes usa infraestrutura descartável dentro do Actions. Sem Codespace ativo criado pelo projeto. Consumo mensal de tráfego, minutos e armazenamento não aferido neste relatório. Conferir os painéis e [limites](COSTS.md) antes de ampliar o uso. Nenhuma contratação automática.
+
+Após a alpha.3, três agentes trabalharam em paralelo na perda de cargo, no cancelamento da câmera e nos ensaios de continuidade. A revisão cruzada apontou a falta de identificação no botão de retomada e o caso de pausa simultânea. A coordenação implementou os diagnósticos e a retomada, integrou as correções e verificou os testes de regressão.
 
 A coordenação integrou frentes paralelas de testes nativos, pesquisa de mídia, revisão de privacidade e inspeção REA. No ciclo da alpha.3, agentes de revisão e engenharia de mídia reproduziram o travamento, testaram o WebView2 e compararam as configurações do microfone virtual. A coordenação integrou a correção, o laboratório Android e os testes de publicação. As revisões foram feitas por agentes de software. Recursos usados incluem REA, Supabase, TDD, CI/CD, diagnóstico, revisão de código, design de interfaces, humanizer e a [skill de retomada](../.agents/skills/blackwire/SKILL.md). Consulte a [comparação técnica](../research/alternatives.md), [análise inicial](../research/reverse-engineering/001-rea.md) e [inspeção estática do pacote próprio](../research/reverse-engineering/002-bundle.md). Nenhuma inspeção de serviço privado de terceiros.
 

@@ -41,8 +41,13 @@ PY
 adb start-server
 # The Linux headless binary may stub audio input. Use a private X display.
 export QT_QPA_PLATFORM=xcb
+camera=(-camera-front emulated -camera-back emulated)
+if [[ "${BW_MARKERS:-0}" = 1 ]]; then
+  python3 -I qa/android-call/targets.py
+  camera=(-camera-front "imagefile:$BW_LAB/a.png" -camera-back "imagefile:$BW_LAB/b.png")
+fi
 xvfb-run -a -s '-screen 0 1600x1200x24' emulator -avd bwr -no-snapshot -no-boot-anim -allow-host-audio -feature -VirtioSndCard \
-  -camera-front emulated -camera-back emulated -gpu swiftshader -accel on \
+  "${camera[@]}" -gpu swiftshader -accel on \
   > "$BW_LAB/emulator.log" 2>&1 &
 emulator_pid=$!
 cleanup() {

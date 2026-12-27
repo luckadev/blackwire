@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.1.0-alpha.4
+
+* Quem assiste a uma live encerra a conexão com o apresentador quando o aplicativo recebe a perda de permissão. Encerre a transmissão antes de mudar cargos. A entrega da atualização depende da rede.
+* Retome o áudio ou o vídeo pausado junto ao nome da pessoa. O botão também funciona com o teclado. A escuta desativada continua em silêncio. Nas plataformas compatíveis, o participante vê quanto áudio precisou ser substituído e o tempo médio no buffer de voz.
+* Agora é possível cancelar a troca de câmera assim que a lente anterior desliga. A voz continua ativa e o aplicativo não abre a próxima câmera depois do cancelamento.
+* **BLACKWIRE A4** tem instalação e sessão próprias no Android. A chave de teste é descartável. Preserve as instalações anteriores para manter os convidados. No Windows, feche o cliente antes de instalar. A pasta é a mesma e o EXE não tem assinatura Authenticode.
+
 ## 0.1.0-alpha.3
 
 * O áudio remoto agora tem reprodutor próprio. Nas duas avaliações anteriores, a imagem ainda ausente podia impedir o início da reprodução em chamadas de voz. Recomendamos que os dois participantes usem esta versão para os testes.
