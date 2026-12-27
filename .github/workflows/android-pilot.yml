@@ -1,0 +1,77 @@
+name: Public alpha.3 APK and Chromium with two test guests
+on:
+  push:
+    branches: [qa/android-public-a3]
+permissions:
+  contents: read
+jobs:
+  guest:
+    if: github.repository == 'luckadev/blackwire' && github.actor == 'luckadev' && github.event.before == 'e11cc0ecee3344f5bf5340904da1344755837daf' && github.run_attempt == 1
+    name: Android WebView and Chromium · hosted guest check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build the web client
+        run: npm ci --ignore-scripts && npm run build && ./node_modules/.bin/playwright install chromium --only-shell
+      - name: Verify public APK and compare its code to this checkout
+        run: |
+          set -euo pipefail
+          mkdir artifacts
+          apk=artifacts/Blackwire-Android-universal-test.apk
+          curl --proto '=https' --proto-redir '=https' -fsSL --max-filesize 500000 --retry 2 --max-time 45 \
+            'https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.3/Blackwire-Android-universal-test.apk' -o "$apk"
+          printf '%s  %s\n' '61a2639121143ae23a083996924911f9f3c13a02f47126d735684a240f09600f' "$apk" | sha256sum --check --strict
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$apk"
+          unzip -p "$apk" assets/app.js | cmp - dist/app.js
+          unzip -p "$apk" assets/index.html | cmp - dist/index.html
+      - name: Start Android 15 and verify the installed WebView client
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          image='system-images;android-35;google_apis;x86_64'
+          sdkmanager --install 'emulator' "$image"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd -n blackwire -k "$image" -d pixel_6 -p "$ANDROID_AVD_HOME/blackwire.avd" --force
+          avdmanager list avd
+          emulator -list-avds | grep -Fx blackwire
+          adb start-server
+          emulator -avd blackwire -no-window -no-snapshot -no-boot-anim -no-audio \
+            -camera-front none -camera-back none -gpu swiftshader -accel on \
+            > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          cleanup() {
+            status=$?
+            timeout 10s adb -e emu kill >/dev/null 2>&1 || true
+            exit "$status"
+          }
+          trap cleanup EXIT
+          timeout 120s adb -e wait-for-device
+          for attempt in {1..90}; do
+            kill -0 "$emulator_pid"
+            boot="$(adb -e shell getprop sys.boot_completed | tr -d '\r')"
+            if [[ "$boot" == 1 ]]; then break; fi
+            sleep 2
+          done
+          [[ "$boot" == 1 ]] || { echo 'Android boot timeout.' >&2; exit 1; }
+          adb -e shell input keyevent KEYCODE_WAKEUP
+          adb -e shell wm dismiss-keyguard
+          apk=artifacts/Blackwire-Android-universal-test.apk
+          adb -e shell settings put secure show_ime_with_hard_keyboard 0
+          adb -e install "$apk"
+          adb -e shell am start -W -n io.github.luckadev.blackwire.alpha3.test/io.github.luckadev.blackwire.MainActivity
+          node qa/android.mjs
+
