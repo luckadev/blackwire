@@ -1,3 +1,5 @@
+import {observeCues,assertCue} from './cues.mjs'
+import {checkWorkspace,checkThread} from './workspace.mjs'
 import {checkSuggestions} from './sessions.mjs'
 import { strict as assert } from 'node:assert'
 import { randomUUID } from 'node:crypto'
@@ -107,6 +109,7 @@ async function pageFor(width) {
       return null
     }
   })
+  await observeCues(page)
   await page.goto(host)
   return page
 }
@@ -146,8 +149,11 @@ async function test() {
   const seed=randomUUID().slice(0,8), pa='a_'+seed,pb='b_'+seed
   await Promise.all([user(a,pa),user(b,pb)])
   console.log('Two independent Auth signups, profiles, logout and password login')
+  await checkWorkspace(a)
+  await b.click('#friendHandle')
   await a.fill('#friendHandle',pb)
   await button(a,'Adicionar').click()
+  await assertCue(b,'invite')
   await button(b,'Aceitar').click()
   await button(a,'Conversar').click()
   await b.locator('#rooms button').filter({hasText:pa}).click()
@@ -163,6 +169,8 @@ async function test() {
   }
   samples.sort((a,b)=>a-b)
   console.log('End-to-end UI send and observe in CI, milliseconds, 8 samples',samples)
+  await assertCue(b,'message')
+  await checkThread(a)
   await message(b,'Resposta do segundo cliente')
   await visible(a.getByText('Resposta do segundo cliente',{exact:true}))
   await b.context().setOffline(true)
@@ -176,6 +184,7 @@ async function test() {
   console.log('Realtime reconnect and catch-up')
   await create(a,'group','Estudo')
   await verifyInviteCall({ a, b, pb })
+  for (const name of ['voice','connected','leave']) await assertCue(a,name)
   await create(a,'community','Oficina')
   await create(a,'private','Ensaio')
   await a.click('#members')
@@ -189,6 +198,7 @@ async function test() {
   await visible(b.locator('[data-join=live]'))
   await b.click('[data-join=live]')
   await visible(b.locator('[data-mode=live]'))
+  await assertCue(b,'live')
   await a.click('#members')
   await button(a,'Tornar membro').click()
   await visible(b.locator('[data-mode=idle]'))
@@ -213,9 +223,15 @@ async function test() {
   }
   await b.setViewportSize({width:1024,height:860})
   await verifyMedia({a,b})
+  await assertCue(a,'video')
+  await assertCue(b,'watch')
   await b.setViewportSize({width:390,height:844})
   await b.click('[data-join=voice]')
   await visible(b.locator('[data-mode=voice]'))
+  await b.setViewportSize({width:1024,height:760})
+  await b.keyboard.press('Control+k')
+  await b.setViewportSize({width:390,height:844})
+  await visible(b.locator('#media[data-mode=voice] [data-action=leave]'))
   await b.click('#back')
   await b.locator('[data-mode=idle]').waitFor({state:'attached'})
   await b.setViewportSize({width:1024,height:860})

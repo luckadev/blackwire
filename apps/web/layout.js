@@ -20,7 +20,16 @@ export function workspace(showDetails) {
     home.dataset.details=String(open)
     home.dataset.compact=String(prefs.compact)
     home.dataset.banner=prefs.banner
-    $('togglePanel').setAttribute('aria-expanded',String(open))
+    if (!matchMedia('(max-width:780px)').matches) home.dataset.view='desk'
+    const toggle=$('togglePanel')
+    toggle.setAttribute('aria-controls',wide.matches?'context':'panel')
+    if (wide.matches) {
+      toggle.setAttribute('aria-expanded',String(open))
+      toggle.removeAttribute('aria-haspopup')
+    } else {
+      toggle.removeAttribute('aria-expanded')
+      toggle.setAttribute('aria-haspopup','dialog')
+    }
     $('togglePanel').title=wide.matches?(open?'Ocultar detalhes':'Mostrar detalhes'):'Ver detalhes'
     // Keep the transcript usable at high zoom and when both panes are enlarged.
     let available=Math.max(220,window.innerWidth-68-430)

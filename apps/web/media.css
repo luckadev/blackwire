@@ -219,3 +219,9 @@
   .bw-media[data-mode=idle] .bw-entry select { font-size:.85rem }
   .bw-media[data-mode=idle] summary { min-height:44px }
 }
+
+@media(max-width:520px) {
+ .bw-media[data-mode=idle] .bw-entry label{font-size:.77rem}
+ .bw-media[data-mode=idle] > details {flex-basis:105px}
+ .bw-media[data-mode=idle] summary {font-size:.77rem;line-height:1.3}
+}

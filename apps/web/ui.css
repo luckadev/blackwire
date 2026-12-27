@@ -274,3 +274,21 @@ header h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.
 #queue[aria-busy] button { cursor:progress }
 #details:has(#queue) { grid-template-columns:minmax(0,1fr) }
 #details:has(#queue) form { grid-template-columns:minmax(0,1fr) }
+
+@media(max-width:510px) {
+ #desk>header:has(#network[data-ok=false]){flex-wrap:wrap}
+ #network[data-ok=false]{order:1;flex:1 0 100%;color:#ddd;text-align:center}
+}
+
+#gate #signup:has(+[hidden]){flex:1}
+#soundPrefs[data-icon=bellOff]{background:#242426;color:#fff}
+#stage #fold[aria-expanded=true]{color:#bdbdc4;font-weight:500;font-size:.76rem}
+#stage #fold:hover{color:white}
+#stage #media:focus-visible{outline-offset:-3px}
+#rooms button:focus-visible{outline-offset:-2px}
+#composer:focus-within #write{border-color:#949499}
+@media(max-width:360px) {
+ #categories button{font-size:.76rem;padding-inline:2px}
+ #sidebar nav button{font-size:.78rem;padding-inline:2px}
+ #sidebar .brand{font-size:.79rem}
+}

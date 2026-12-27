@@ -159,6 +159,7 @@ try {
  await create(a,'group','Design de som')
  await create(a,'community','Estúdio Norte')
  await create(a,'music','Clube do disco')
+ await shoot(a,'music')
  await a.click('#people')
  await button(a,'Conversar').click()
  await b.locator('#rooms button').filter({hasText:'orion'}).click()
@@ -169,6 +170,8 @@ try {
  await shoot(a,'desk')
  await a.setViewportSize({width:375,height:812})
  await shoot(a,'phone')
+ await a.click('#fold')
+ await shoot(a,'chat')
  await a.click('#back')
  await shoot(a,'nav')
  if(await a.locator('#settings').count()){

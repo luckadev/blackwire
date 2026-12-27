@@ -146,6 +146,7 @@ async function start(account) {
   if (user?.id !== account.id) voicePrefs = {}
   user=account
   cues.account(user.id)
+  soundIndicator()
   layout.account(user.id)
   $('auth').hidden=true
   let existing
@@ -165,7 +166,7 @@ async function start(account) {
   clearInterval(pollId)
   pollId=setInterval(()=>{
     if (!document.hidden && navigator.onLine) rpc('touch').catch(handleError)
-    if (data) drawPeople()
+    if (data) {drawPeople();drawRooms()}
   },60000)
   rpc('touch').catch(handleError)
 }
@@ -247,6 +248,15 @@ function profileView() {
   button(details,'Personalizar',personalize).dataset.icon='sliders'
   cues.settings(details)
 }
+function soundIndicator() {
+  const quiet=cues.silent()
+  const button=$('soundPrefs')
+  button.dataset.icon=quiet?'bellOff':'bell'
+  button.title=quiet?'Avisos silenciados':'Sons e notificações'
+  button.setAttribute('aria-label',button.title)
+}
+details.addEventListener('input',soundIndicator)
+details.addEventListener('change',soundIndicator)
 on('me',profileView)
 on('settings',personalize)
 on('soundPrefs',()=>{show('Sons e notificações');cues.settings(details)})
@@ -314,7 +324,7 @@ function renderContext(parent) {
       node(summary,'span',label,'grow')
       node(summary,'b',String(count))
     }
-    button(parent,'Criar uma sala',()=>$('newRoom').click(),'quiet').dataset.icon='plus'
+    button(parent,'Personalizar',personalize,'quiet').dataset.icon='sliders'
     return
   }
   const joined=members(scope.id).filter(m=>m.joined&&person(m.user_id))
@@ -364,13 +374,17 @@ new MutationObserver(()=>{
 on('callDock',()=>{
   const target=$('media').querySelector('[data-action="mic"],[data-action="deafen"],[data-action="leave"]')
   target?.scrollIntoView({block:'nearest'})
-  target?.focus()
+  if (target) {
+    $('media').tabIndex=-1
+    $('media').focus({preventScroll:true})
+  }
 })
 
 function connection() {
   const ok=navigator.onLine && peopleReady && (!scope||scope.ready)
   $('network').dataset.ok=String(ok)
   $('network').textContent=ok?'Online':'Reconectando'
+  $('network').title=$('network').textContent
 }
 function schedule() {
   clearTimeout(refreshJob)
@@ -392,7 +406,7 @@ async function refreshPresence(snapshot) {
   if (data!==snapshot) return
   let changed=false
   for (const row of rows) if (recordPresence(snapshot,row)) changed=true
-  if (changed) drawPeople()
+  if (changed) {drawPeople();drawRooms()}
 }
 // Only fresh, authorized INSERT events can ring. REST catch-up and own sends are silent.
 function incomingMessage(row) {
@@ -415,7 +429,7 @@ function connect() {
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},e=>incomingMessage(e.new))
     .on('postgres_changes',{event:'*',schema:'public',table:'changes',filter:'user_id=eq.'+user.id},schedule)
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'presence'},e=>{
-      if (data&&recordPresence(data,e.new)) drawPeople()
+      if (data&&recordPresence(data,e.new)) {drawPeople();drawRooms()}
     })
     .subscribe(status=>{
       peopleReady=status==='SUBSCRIBED'
@@ -514,7 +528,8 @@ function directory() {
 }
 on('people',directory)
 function navigation() {
-  if (matchMedia('(max-width:780px)').matches) scope?.media?.leave()
+  if (!matchMedia('(max-width:780px)').matches) return
+  scope?.media?.leave()
   $('home').dataset.view='nav'
 }
 on('back',navigation)
@@ -537,6 +552,7 @@ function drawRooms() {
     const key=b.dataset.filter
     b.setAttribute('aria-pressed',String(roomFilter===key))
     const count=data.rooms.filter(r=>unread.has(r.id)&&(key==='home'||r.kind===key||(key==='group'&&r.kind==='private'))).length
+    b.setAttribute('aria-label',count?b.title+' · '+count+' com mensagens novas':b.title)
     if (count) b.dataset.unread=String(count)
     else delete b.dataset.unread
   }

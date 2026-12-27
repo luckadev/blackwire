@@ -67,3 +67,4 @@ jobs:
           BW_FIXTURES=1 npm run build
           ./node_modules/.bin/playwright install chromium --only-shell
           node tests/studio-preview.mjs
+          npm run e2e

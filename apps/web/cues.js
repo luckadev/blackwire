@@ -174,5 +174,5 @@ export function createCues(host = globalThis) {
     refresh()
   }
 
-  return { play, settings, reset, account }
+  return { play, settings, reset, account, silent:()=>Boolean(prefs&&(prefs.quiet||!prefs.volume||(!prefs.messages&&!prefs.calls))) }
 }
