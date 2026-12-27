@@ -84,12 +84,15 @@ function instrument(){
   window.readLab=async()=>{
     const pc=[...peers][0]
     const state={count:peers.size,ice:pc?.iceConnectionState,mode:document.querySelector('#media')?.dataset.mode,
-      playing:[...document.querySelectorAll('[data-peer] video')].some(v=>!v.paused&&!v.muted&&v.readyState>=2)}
+      clock:document.querySelector('[data-peer] audio')?.currentTime,
+      visual:[...document.querySelectorAll('[data-peer] video')].some(v=>!v.paused&&v.muted&&v.videoWidth>0&&v.readyState>=2),
+      playing:[...document.querySelectorAll('[data-peer] audio')].some(v=>!v.paused&&!v.muted&&v.readyState>=2)}
     if(!pc) return state
     Object.assign(state,{gathering:pc.iceGatheringState,signal:pc.signalingState,
       local:pc.localDescription?.type,remote:pc.remoteDescription?.type,candidates:0,remoteCandidates:0})
     const stats=await pc.getStats()
     for(const r of stats.values()){
+      if(r.type==='media-source'&&r.kind==='audio')state.sourceEnergy=r.totalAudioEnergy
       if(r.type==='local-candidate')state.candidates++
       if(r.type==='remote-candidate')state.remoteCandidates++
       if(r.type==='inbound-rtp'&&r.kind==='audio')Object.assign(state,{
@@ -115,16 +118,16 @@ async function sample(video=false){
   let start
   while(performance.now()<deadline){
     const data=await readPair()
-    if(data.every(s=>s.count===1&&s.playing&&s.bytes>0&&s.packets>0&&Number.isFinite(s.energy)&&(!video||s.frames>0))){
+    if(data.every(s=>s.count===1&&s.playing&&s.bytes>0&&s.packets>0&&Number.isFinite(s.energy)&&(!video||(s.visual&&s.frames>0)))){
       if(!start)start=data
       const diff=data.map((s,i)=>{
         const duration=s.duration-start[i].duration
-        return {ms:Math.round(duration*1000),rms:Math.sqrt((s.energy-start[i].energy)/duration),
+        return {playerMs:Math.round(1000*(s.clock-start[i].clock)),sourceEnergy:s.sourceEnergy-start[i].sourceEnergy,ms:Math.round(duration*1000),rms:Math.sqrt((s.energy-start[i].energy)/duration),
           packets:s.packets-start[i].packets,bytes:s.bytes-start[i].bytes,samples:s.samples-start[i].samples,
           frames:video?s.frames-start[i].frames:0,videoBytes:video?s.videoBytes-start[i].videoBytes:0,
           route:s.route,rtt:s.rtt,jitter:s.jitter}
       })
-      if(diff.every(s=>s.ms>=2200&&s.packets>0&&s.samples>0&&s.bytes>0&&(!video||s.frames>0&&s.videoBytes>0))){
+      if(diff.every(s=>s.playerMs>350&&s.ms>=2200&&s.packets>0&&s.samples>0&&s.bytes>0&&(!video||s.frames>0&&s.videoBytes>0))){
         console.log('Received in Chromium and Android',JSON.stringify(diff))
         assert.ok(diff.every(s=>s.route==='relay'))
         return diff
@@ -149,6 +152,49 @@ async function deliver(from,to) {
   await button(from,'Enviar').click()
   await to.getByText(message,{exact:true}).waitFor()
 }
+async function switchLens(p){
+  const preview='video[aria-label="Prévia local"]'
+  const count=await p.evaluate(async selector=>{
+    window.previousCamera=document.querySelector(selector).srcObject.getVideoTracks()[0]
+    window.previousSettings=window.previousCamera.getSettings()
+    return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput').length
+  },preview)
+  console.log('Number of Android camera inputs',count)
+  assert.ok(count>=2)
+  const flip=p.locator('[data-action=flip-camera]')
+  const select=p.locator('select[data-device=videoinput]')
+  const orientation=await flip.isVisible()
+  if(orientation)await flip.click()
+  else{
+    await select.waitFor()
+    const index=await select.evaluate(el=>el.selectedIndex===0?1:0)
+    await select.selectOption({index})
+    await p.click('[data-action=switch-camera]')
+  }
+  for(let i=0;i<4;i++){
+    await wait(500)
+    let xml
+    try{
+      shell('uiautomator','dump','/sdcard/consent.xml')
+      xml=adb('exec-out','cat','/sdcard/consent.xml')
+      shell('rm','-f','/sdcard/consent.xml')
+    }catch{continue}
+    const target=(xml.match(/<node [^>]*>/g)||[]).find(node=>node.includes('package="'+pkg+'"')&&node.includes('resource-id="android:id/button1"'))
+    if(!target)break
+    assert.ok(xml.includes('Permitir acesso nesta chamada?')&&xml.includes('câmera'))
+    const [,l,t,r,b]=target.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).map(Number)
+    shell('input','tap',String((l+r)>>1),String((t+b)>>1))
+    break
+  }
+  await p.waitForFunction(({preview,orientation})=>{
+    const track=document.querySelector(preview)?.srcObject?.getVideoTracks()[0]
+    if(!track||track.readyState!=='live'||!track.enabled||window.previousCamera.readyState!=='ended')return false
+    const key=orientation?'facingMode':'deviceId'
+    return !!track.getSettings()[key]&&!!window.previousSettings[key]&&track.getSettings()[key]!==window.previousSettings[key]
+  },{preview,orientation},{timeout:15000})
+  console.log('Old Android track ended. Different camera via',orientation?'orientation':'selector')
+}
+
 async function test(){
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted')
   assert.equal(shell('getprop','ro.kernel.qemu').trim(),'1')
@@ -220,9 +266,10 @@ async function test(){
   await mode(b,'voice')
   assert.deepEqual(grants(),[true,false])
   phase('Measure real WebRTC audio at both peers')
-  const speech=await sample()
   const streams=execFileSync('pactl',['list','short','source-outputs'],{encoding:'utf8'}).trim()
   console.log('Active virtual input streams',streams?streams.split('\n').length:0)
+  console.log('Virtual microphone in use',execFileSync('pactl',['list','short','sources'],{encoding:'utf8'}).split('\n').some(line=>line.includes('bw_in.monitor')&&line.includes('RUNNING')))
+  const speech=await sample()
   phase('Check Android mute and recovery')
   await b.click('[data-action=mic]')
   await wait(1450)
@@ -237,6 +284,9 @@ async function test(){
   assert.deepEqual(grants(),[true,true])
   phase('Require increasing frame and audio counts at both receivers')
   const av=await sample(true)
+  phase('Switch the Android camera during video and check both playback clocks')
+  await switchLens(b)
+  const switched=await sample(true)
   phase('Leave from Android and verify the two real peers close')
   await b.click('[data-action=leave]')
   await mode(b,'idle')
@@ -246,8 +296,8 @@ async function test(){
   assert.ok((await readPair()).every(s=>s.count===0))
   assert.equal(failures,0)
   phase('Require nonzero audio energy before and after mute and silence only in the muted direction')
-  for(const pair of [speech,resumed,av])assert.ok(pair.every(s=>s.rms>0.0001))
-  assert.ok(muted[0].rms<0.0001&&muted[1].rms>0.0001)
+  for(const pair of [speech,resumed,av,switched])assert.ok(pair.every(s=>s.rms>0.001))
+  assert.ok(muted[0].rms<0.0001&&muted[1].rms>0.001)
   console.log('PASS: Android WebView and Chromium transported audio and video over WebRTC with virtual devices.')
 }
 try{

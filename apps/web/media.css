@@ -128,3 +128,28 @@
 @media (pointer:coarse) {
   .bw-sound summary { min-height: 44px; }
 }
+
+.bw-camera-picker {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block-start: .65rem;
+  padding: .7rem .8rem;
+  border: 1px solid #383838;
+  border-radius: 10px;
+  background: #0e0e0e;
+}
+.bw-camera-picker label { flex: 1 1 13rem; min-width: 0; }
+.bw-camera-picker select {
+  font-size: .9rem;
+  background: #070707;
+  padding: .55rem;
+  text-overflow: ellipsis;
+}
+.bw-camera-picker select:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.bw-camera-picker p { flex-basis: 100%; margin: 0; }
+@media (max-width: 38rem) {
+  .bw-camera-picker :is(button,label) { flex-basis: 100%; }
+  .bw-camera-picker select { min-height: 44px; font-size: 1rem; }
+}

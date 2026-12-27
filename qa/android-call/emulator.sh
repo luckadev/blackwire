@@ -22,19 +22,26 @@ export PULSE_SINK=bw_out PULSE_SOURCE=bw_in.monitor
 python3 qa/android-call/signal.py | pacat --playback --raw --format=s16le --channels=1 --rate=48000 --device=bw_in &
 signal_pid=$!
 adb start-server
-emulator -avd bwr -no-window -no-snapshot -no-boot-anim -allow-host-audio \
+# The Linux headless binary may stub audio input. Use a private X display.
+export QT_QPA_PLATFORM=xcb
+xvfb-run -a -s '-screen 0 1600x1200x24' emulator -avd bwr -no-snapshot -no-boot-anim -allow-host-audio \
   -camera-front emulated -camera-back emulated -gpu swiftshader -accel on \
   > "$BW_LAB/emulator.log" 2>&1 &
 emulator_pid=$!
 cleanup() {
   status=$?
   trap - EXIT
+  if [[ "$status" != 0 ]]; then
+    grep -E 'qt.qpa|cannot open shared object|error while loading|Could not load the Qt|Unknown option|PANIC:' "$BW_LAB/emulator.log" | head -8 || true
+  fi
   timeout 10s adb -e emu avd hostmicoff >/dev/null 2>&1 || true
   timeout 10s adb -e emu kill >/dev/null 2>&1 || true
   kill "$signal_pid" 2>/dev/null || true
   exit "$status"
 }
 trap cleanup EXIT
+sleep 4
+kill -0 "$emulator_pid"
 timeout 120s adb -e wait-for-device
 for attempt in {1..90}; do
   kill -0 "$emulator_pid" "$signal_pid"

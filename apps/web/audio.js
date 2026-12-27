@@ -53,24 +53,24 @@ export async function swapInput(c, next) {
 
 // Never play a newly connected peer on the wrong output while routing is pending.
 export function lockOutput(p) {
-  p.video.muted = true
+  p.audio.muted = true
   p.routed = false
   p.routeVersion = (p.routeVersion || 0) + 1
 }
 
 export function route(c, p, id) {
   lockOutput(p)
-  const video = p.video, version = p.routeVersion
+  const player = p.audio, version = p.routeVersion
   const stale = () => c.abort.signal.aborted || version !== p.routeVersion
   // setSinkId cannot be cancelled. Serialize platform requests too, not just UI updates.
   async function apply() {
     if (stale()) return null
     try {
-      if ((video.sinkId || '') !== id) await video.setSinkId(id)
+      if ((player.sinkId || '') !== id) await player.setSinkId(id)
       if (stale()) return null
-      if ((video.sinkId || '') !== id) return false
+      if ((player.sinkId || '') !== id) return false
       p.routed = true
-      video.muted = !!c.deaf
+      player.muted = !!c.deaf
       return true
     } catch { return stale() ? null : false }
   }
@@ -236,7 +236,7 @@ export function audioPanel({root, call, state, changeInput, notify, explain}) {
     state.output=id
     checkRoute=false
     failure=false
-    const peers=call ? [...call.peers.values()].filter(p => p.video) : []
+    const peers=call ? [...call.peers.values()].filter(p => p.audio) : []
     await Promise.all(peers.map(async p => {
       if (await route(call,p,id) === false && call.peers.get(p.id) === p) outputError()
     }))
@@ -267,11 +267,11 @@ export function audioPanel({root, call, state, changeInput, notify, explain}) {
     if (call && output && state.output) {
       const available = list.some(d => d.kind === 'audiooutput' && d.deviceId === state.output)
       if (!available) {
-        for (const peer of call.peers.values()) if (peer.video) lockOutput(peer)
+        for (const peer of call.peers.values()) if (peer.audio) lockOutput(peer)
         if (!failure) outputError()
       } else if (checkRoute && !failure) {
         for (const peer of call.peers.values()) {
-          if (!peer.video) continue
+          if (!peer.audio) continue
           route(call,peer,state.output).then(ok=>{
             if (ok === false && call.peers.get(peer.id) === peer) outputError()
           })
@@ -297,7 +297,7 @@ export function audioPanel({root, call, state, changeInput, notify, explain}) {
   devices?.addEventListener?.('devicechange',() => {
     if (call && output && state.output) {
       checkRoute=true
-      for (const peer of call.peers.values()) if (peer.video) lockOutput(peer)
+      for (const peer of call.peers.values()) if (peer.audio) lockOutput(peer)
     }
     refresh()
   },options)
