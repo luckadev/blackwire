@@ -11,6 +11,7 @@ import { chromium } from 'playwright'
 let phase = 'fixture preflight'
 const clients = []
 const browsers = []
+const liveOffers = new WeakMap()
 const labels = Array.from({length: 3}, () => 'p_' + randomUUID().slice(0, 12).replaceAll('-', ''))
 const files = new Map([
   ['/', 'text/html'], ['/app.js', 'text/javascript'], ['/mark.svg', 'image/svg+xml'],
@@ -44,6 +45,7 @@ function observe() {
       all.add(this)
     }
   }
+  window.peerCount = () => all.size
   window.pinLive = () => {
     const card = document.querySelector('#media [data-peer][data-state=connected]')
     const audio = card?.querySelector('audio'), video = card?.querySelector('video')
@@ -103,6 +105,22 @@ async function openClient(origin) {
   ] })
   browsers.push(browser)
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  // Count only incoming live offers in this disposable lab. Keep no frames.
+  liveOffers.set(page, 0)
+  page.on('websocket', socket => socket.on('framereceived', ({ payload }) => {
+    try {
+      const frame = JSON.parse(payload.toString())
+      const event = Array.isArray(frame) ? frame[4] : frame.payload
+      const data = event?.data ?? event
+      if (data?.table !== 'signals' || data.record?.kind !== 'description') return
+      const body = data.record.payload
+      const msg = typeof body === 'string' ? JSON.parse(body) : body
+      if (msg?.mode === 'live' && msg.description?.type === 'offer')
+        liveOffers.set(page, liveOffers.get(page) + 1)
+    } catch {
+      // Other Realtime frames may be binary.
+    }
+  }))
   page.setDefaultTimeout(18000)
   page.on('pageerror', () => { browserErrors++ })
   page.on('response', res => {
@@ -144,6 +162,43 @@ async function signup(page, i) {
   await page.locator('#me').filter({ hasText: labels[i] }).waitFor()
 }
 
+// The server sees the viewer's request normally, but its HTTP confirmation
+// is held while a real offer arrives over Realtime and the presenter is demoted.
+async function revokeDuringJoin(viewer, demote) {
+  phase = 'hold the viewer registration until a live offer arrives'
+  const created = await viewer.evaluate(() => window.peerCount())
+  const offers = liveOffers.get(viewer)
+  const path = '**/rest/v1/rpc/signal'
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  const hold = async route => {
+    const request = route.request()
+    if (request.method() !== 'POST' || request.postDataJSON()?.p_kind !== 'hello')
+      return route.continue()
+    const response = await route.fetch()
+    await gate
+    await route.fulfill({ response })
+  }
+  await viewer.route(path, hold)
+  try {
+    await viewer.click('#media [data-join=watch]')
+    const deadline = performance.now() + 12000
+    while (liveOffers.get(viewer) === offers && performance.now() < deadline) await delay(50)
+    check(liveOffers.get(viewer) > offers)
+    phase = 'demote the presenter while the viewer still awaits registration'
+    await demote()
+    check(await viewer.locator('#media[data-mode=joining]').count() === 1)
+  } finally {
+    release()
+    await viewer.unroute(path, hold)
+  }
+  phase = 'the queued live offer must not create even a transient peer'
+  await viewer.locator('#media[data-mode=watch]').waitFor()
+  await delay(500)
+  check(await viewer.evaluate(() => window.peerCount()) === created)
+  console.log('Revoked live offer received during registration created zero new peers')
+}
+
 // Delay only the presenter's roster response. Its live connection cannot rely
 // on a successful bye after a demotion, so the viewer must enforce the change.
 async function revokeLive() {
@@ -154,20 +209,36 @@ async function revokeLive() {
     await button(row(owner),value).click()
     await owner.locator('#panel').waitFor({state:'hidden'})
   }
+  const startLive = async () => {
+    await role('Promover')
+    await presenter.locator('#media [data-join=live]').waitFor()
+    await viewer.click('#members')
+    await row(viewer).locator('small').filter({hasText:'Moderação'}).waitFor()
+    await viewer.click('#close')
+    await presenter.click('#media [data-join=live]')
+    await presenter.locator('#media[data-mode=live]').waitFor()
+  }
+  const demote = async () => {
+    // Keep the roster open to observe the viewer's own Realtime refresh.
+    await viewer.click('#members')
+    await row(viewer).locator('small').filter({hasText:'Moderação'}).waitFor()
+    await role('Tornar membro')
+    await row(viewer).locator('small').filter({hasText:'Membro'}).waitFor()
+    await viewer.click('#close')
+  }
+  const lostAccess = async () => {
+    await presenter.locator('#media[data-mode=idle]').waitFor()
+    check(await presenter.locator('#media [data-join=live]').count() === 0)
+  }
+  const stopWatching = async () => {
+    await viewer.click('#media [data-action=leave]')
+    await viewer.locator('#media[data-mode=idle]').waitFor()
+  }
   phase = 'promote a member for a live broadcast'
-  await role('Promover')
-  await presenter.locator('#media [data-join=live]').waitFor()
-  await viewer.click('#members')
-  await row(viewer).locator('small').filter({hasText:'Moderação'}).waitFor()
-  await viewer.click('#close')
+  await startLive()
   phase = 'receive live audio and video before revocation'
-  await presenter.click('#media [data-join=live]')
-  await presenter.locator('#media[data-mode=live]').waitFor()
   await viewer.click('#media [data-join=watch]')
   await viewer.waitForFunction(() => window.pinLive())
-  // Keep the roster open to observe the viewer's own Realtime refresh.
-  await viewer.click('#members')
-  await row(viewer).locator('small').filter({hasText:'Moderação'}).waitFor()
   const path = '**/rest/v1/members*'
   let release, delayed = false
   const gate = new Promise(resolve => { release = resolve })
@@ -179,8 +250,7 @@ async function revokeLive() {
   await presenter.route(path, hold)
   try {
     phase = 'viewer observes demotion before the presenter'
-    await role('Tornar membro')
-    await row(viewer).locator('small').filter({hasText:'Membro'}).waitFor()
+    await demote()
     phase = 'viewer must detach both players and close the revoked live peer'
     await viewer.waitForFunction(() => window.liveClosed(),null,{timeout:6000})
     await delay(500)
@@ -192,12 +262,19 @@ async function revokeLive() {
     release()
     await presenter.unroute(path,hold)
   }
+  phase = 'presenter loses live access and is subsequently promoted again'
+  await lostAccess()
+  await startLive()
+  phase = 'the same viewer session receives the newly authorized broadcast'
+  await viewer.waitForFunction(() => window.pinLive())
+  console.log('New promotion restored live audio and video without rejoining watch')
+  await stopWatching()
+  await presenter.locator('#media [data-peer]').waitFor({state:'detached'})
+
+  await revokeDuringJoin(viewer, demote)
   phase = 'presenter explicitly loses live access and all users return to voice'
-  await presenter.locator('#media[data-mode=idle]').waitFor()
-  check(await presenter.locator('#media [data-join=live]').count() === 0)
-  await viewer.click('#close')
-  await viewer.click('#media [data-action=leave]')
-  await viewer.locator('#media[data-mode=idle]').waitFor()
+  await lostAccess()
+  await stopWatching()
 }
 
 async function setup() {
