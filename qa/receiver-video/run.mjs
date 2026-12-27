@@ -141,6 +141,23 @@ try{
   assert.equal(switched.ab[1],0)
   assert.equal(switched.ba[3],0)
   assert.ok(switched.ac[1]>0)
+  // Include the transition itself. A post-switch drain could hide a burst.
+  const pausedOutput=()=>page.evaluate(async()=>{
+    const stats=await window.paths.ba.getStats()
+    const video=[...stats.values()].find(r=>r.type==='outbound-rtp'&&r.kind==='video')
+    return [video.ssrc,video.bytesSent,video.framesEncoded]
+  })
+  const atSwitch=await pausedOutput()
+  assert.ok(atSwitch.every(n=>n>0))
+  await page.locator('#a [data-action=screen]').click()
+  await page.waitForFunction(()=>{
+    const video=window.card('ac').querySelector('video')
+    return video.dataset.source==='screen' && video.readyState>=2 && !video.paused
+  })
+  const shared=await measure('Paused across camera to display')
+  assert.ok(shared.ac[0]>0&&shared.ac[1]>0)
+  assert.deepEqual(await pausedOutput(),atSwitch)
+  assert.ok(await peer('b','a').locator('video').evaluate(v=>v.paused&&!v.srcObject&&v.hidden))
   await page.evaluate(()=>{
     const now=Date.now()
     Date.now=()=>now+91000

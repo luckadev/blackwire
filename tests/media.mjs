@@ -54,6 +54,31 @@ async function progress(page, source, previous = 0) {
   }
 }
 
+// The preference and its receipt cross the authenticated signaling service.
+// Check actual counters independently of the label and the detached player.
+async function checkReceivePause(page, mode) {
+  const toggle = control(page,'receive-video')
+  const pane = page.locator(peer)
+  const counters = () => page.evaluate(() => window.videoCounters())
+  await toggle.click()
+  await pane.locator('[data-receive=paused]').waitFor({timeout:12000})
+  assert.ok(await pane.locator('video').evaluate(v => v.hidden && v.paused && !v.srcObject))
+  await level(page,1.4)
+  const before = await counters()
+  assert.ok(before?.bytes > 0 && before.frames > 0)
+  const voice = await level(page,2)
+  assert.ok(voice > 0.001)
+  const after = await counters()
+  assert.deepEqual(after,before)
+  await toggle.click()
+  await pane.locator('[data-receive=active]').waitFor({timeout:12000})
+  const resumed = await progress(page,'camera',before.frames)
+  assert.ok(resumed.videoBytes > before.bytes)
+  if (mode === 'watch') assert.equal(resumed.sent,0)
+  await playback([page],['camera'])
+  console.log('Authenticated receive pause',JSON.stringify({mode,before,after,voice,resumed}))
+}
+
 // RTP can arrive while the media element never reaches playing. Observe the
 // actual remote player, not the local preview or only the WebRTC receiver.
 async function observePlayer(page) {
@@ -430,6 +455,7 @@ export async function verifyMedia({ a, b }) {
     assert.ok(await level(b)<baseline[1]*0.05)
     await press(a,'ptt',false)
     console.log('Video joined with PTT. Remote energy rose on F9 and fell after keyup')
+    await checkReceivePause(b,'video')
     await interruptVideo(true)
     await a.bringToFront()
     const resumedVideo = await pendingShare(a,b,{progress,level})
@@ -465,6 +491,7 @@ export async function verifyMedia({ a, b }) {
     console.log('Presenter to viewer, one-way RTP', live)
     await playback([b],['camera'])
     await pauseAndResume(b,'camera')
+    await checkReceivePause(b,'watch')
     await failCamera(a,b)
     await b.locator(peer).waitFor({ state: 'detached', timeout: 12000 })
   } finally {
