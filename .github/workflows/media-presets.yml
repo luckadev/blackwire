@@ -7,3 +7,7 @@ permissions:
 jobs:
   communication:
     uses: ./.github/workflows/verify.yml
+  renderer:
+    uses: ./.github/workflows/windows-voice-render.yml
+  lab:
+    uses: ./.github/workflows/android-call.yml

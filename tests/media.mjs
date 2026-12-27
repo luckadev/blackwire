@@ -1,3 +1,4 @@
+import {beforeCapture,cameraQuality,displayQuality} from './quality.mjs'
 import { strict as assert } from 'node:assert'
 import {checkMeter, checkSwitch} from './devices.mjs'
 import { checkCameras, guardViewer, failCamera } from './cameras.mjs'
@@ -297,6 +298,7 @@ export async function verifyMedia({ a, b }) {
     await checkMeter(a)
     assert.equal(await a.locator('#media [data-quality=camera]').count(),1,
       'Missing pre-call quality choice before opening the camera')
+    await beforeCapture(a)
     await Promise.all([a,b].map(observePlayer))
     const interrupt = await networkLab([a,b])
     const started = performance.now()
@@ -363,6 +365,7 @@ export async function verifyMedia({ a, b }) {
     const upgraded = await progress(b, 'camera')
     console.log('Voice upgraded to camera, remote decode', upgraded)
     await playback([a,b],['none','camera'])
+    await cameraQuality(a,b,{progress,level,press})
     await checkCameras(a,b,{progress,level,press})
     await progress(b, 'none')
     await playback([a,b],['none','none'])
@@ -385,13 +388,14 @@ export async function verifyMedia({ a, b }) {
     const next = await progress(b, 'screen', first.frames)
     assert.ok(next.videoBytes > first.videoBytes)
     console.log('Display capture fixture, decoded frames after source change', next.frames - first.frames)
-    await control(a, 'screen').click()
-    await progress(b, 'none')
+    await displayQuality(a,b,next,{progress,level})
     assert.equal(await a.locator(root + ' .bw-peer:not([data-peer]) video').evaluate(el => el.srcObject === null), true)
     await Promise.all([leave(a), leave(b)])
 
     await guardViewer(b)
     await enter(b, 'watch')
+    assert.equal(await b.locator('[data-quality]').count(),0)
+    assert.equal(await control(b,'preview').count(),0)
     assert.equal(await control(b, 'mic').count(), 0)
     assert.equal(await control(b, 'test-mic').count(), 0)
     assert.equal(await b.locator('#media select[data-device=audioinput]').count(),0)
