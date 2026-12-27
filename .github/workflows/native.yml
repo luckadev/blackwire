@@ -86,7 +86,8 @@ jobs:
           version="$(node -p "require('./package.json').version")"
           bash apps/android/build.sh test "$version" "$GITHUB_RUN_NUMBER"
           if [[ "$TEST_SCREEN" = 1 ]]; then
-            bash apps/android/build.sh test "$version" "$GITHUB_RUN_NUMBER" projection
+            screen_version="${version%%-*}-screen.1.$GITHUB_RUN_NUMBER"
+            bash apps/android/build.sh test "$screen_version" "$GITHUB_RUN_NUMBER" projection
             (cd artifacts && sha256sum Blackwire-Android-screen1-test.apk > SHA256SUMS-screen1)
           fi
       - name: Start Android 15 and verify the installed WebView client

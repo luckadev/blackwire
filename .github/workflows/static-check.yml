@@ -1,4 +1,4 @@
-name: Standalone screen APK and remote video cleanup
+name: Idle Android display, delayed signaling and test packages
 on:
   push:
     branches: [qa/remote-video-stop]
@@ -9,3 +9,7 @@ jobs:
     uses: ./.github/workflows/verify.yml
   clients:
     uses: ./.github/workflows/native.yml
+  android:
+    uses: ./.github/workflows/android-call.yml
+    with:
+      patterns: true

@@ -89,7 +89,14 @@ try {
       document.body.append(root)
       const other=id==='a'?'b':'a'
       calls[id]=createMedia({root,userId:id,notify:()=>{},label:()=>other,
-        send:async(to,message)=>{setTimeout(()=>calls[other].receive(id,message),0)}})
+        send:async(to,message)=>{
+          if(id==='a'&&window.skipStop&&message.type==='hello'&&message.source==='none'){
+            window.skipStop=false
+            window.stopLost=true
+            return
+          }
+          setTimeout(()=>calls[other].receive(id,message),0)
+        }})
     }
     await calls.a.join('voice')
     await calls.b.join('voice')
@@ -112,7 +119,11 @@ try {
   await page.waitForFunction(sel=>document.fullscreenElement===document.querySelector(sel),remote)
   await page.evaluate(()=>{clearInterval(window.framesTimer);window.stopAndroid()})
   await page.waitForFunction(sel=>document.querySelector(sel)?.dataset.source==='none',remote)
-  await page.waitForTimeout(500)
+  // Give the browser time to complete asynchronous fullscreen exit and load reset.
+  await page.waitForFunction(sel=>{
+    const v=document.querySelector(sel)
+    return v.hidden&&!v.srcObject&&v.paused&&v.readyState===0&&document.fullscreenElement!==v
+  },remote,{polling:80,timeout:4000})
   const detached=await page.evaluate(sel=>{
     const v=document.querySelector(sel)
     return {hidden:v.hidden,visible:v.getClientRects().length>0,linked:!!v.srcObject,
@@ -128,6 +139,52 @@ try {
     return video.dataset.source==='camera'&&!video.paused&&video.readyState>=2&&video.videoWidth>0&&
       video.srcObject?.getVideoTracks()[0]===window.remoteTrack&&audio.srcObject===window.audioMix&&!audio.paused
   },remote)
+  await page.evaluate(sel=>{
+    const pip=document.createElement('button')
+    pip.id='pip-test'
+    pip.textContent='PiP'
+    pip.onclick=async()=>{
+      const v=document.querySelector(sel)
+      if(!document.pictureInPictureEnabled||!v.requestPictureInPicture){
+        window.pipStatus='unsupported'
+        return
+      }
+      try {
+        await v.requestPictureInPicture()
+        window.pipStatus=document.pictureInPictureElement===v?'active':'unavailable'
+      }catch(e){window.pipStatus=e.name}
+    }
+    document.body.prepend(pip)
+    window.skipStop=true
+    window.trackMuted=false
+    window.remoteTrack.addEventListener('mute',()=>{window.trackMuted=true},{once:true})
+  },remote)
+  await page.locator('#pip-test').click()
+  await page.waitForFunction(()=>window.pipStatus)
+  console.log('PiP capability',await page.evaluate(()=>window.pipStatus))
+  await page.locator('#a [data-action=camera]').click()
+  await page.waitForFunction(()=>window.stopLost)
+  const elapsed=Date.now()
+  let observation
+  do{
+    observation=await page.evaluate(sel=>{
+      const v=document.querySelector(sel)
+      return {muted:window.trackMuted,cleared:v.hidden&&v.paused&&!v.srcObject&&v.readyState===0,
+        pip:document.pictureInPictureElement===v,voice:!document.querySelector('#b [data-peer] audio').paused}
+    },remote)
+    if(observation.cleared&&!observation.pip)break
+    await page.waitForTimeout(150)
+  }while(Date.now()-elapsed<11000)
+  console.log('Lost source stop signal, state and ms',observation,Date.now()-elapsed)
+  assert.ok(observation.cleared&&!observation.pip&&observation.voice)
+  await page.locator('#a [data-action=camera]').click()
+  await page.waitForFunction(sel=>{
+    const v=document.querySelector(sel)
+    const audio=document.querySelector('#b [data-peer] audio')
+    return v.dataset.source==='camera'&&!v.hidden&&!v.paused&&v.readyState>=2&&
+      v.srcObject?.getVideoTracks()[0]===window.remoteTrack&&!audio.paused&&audio.srcObject===window.audioMix
+  },remote,{timeout:12000,polling:200})
+  console.log('Camera resumed on the same receiver after a missing stop message')
   await page.locator('#a [data-action=leave]').click()
   await page.locator('#b [data-action=leave]').click()
   assert.deepEqual(errors,[])
