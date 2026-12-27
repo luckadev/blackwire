@@ -1,5 +1,6 @@
 // Isolated routing and synthetic sources. Production clients use native WebRTC.
 // Never export SDP, media, device labels or network addresses.
+import { verifyRate } from './rate.mjs'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {setTimeout as delay} from 'node:timers/promises'
@@ -14,7 +15,7 @@ page.setDefaultTimeout(12000)
 page.on('pageerror',error=>errors.push(error.name))
 const peer=(to,from)=>page.locator('#'+to+' [data-peer="'+from+'"]')
 const control=(to,from)=>peer(to,from).locator('[data-action=receive-video]')
-async function measure(label){
+async function measure(label,timing=false){
   const read=()=>page.evaluate(async()=>{
     const rows=[]
     for(const [pair,pc] of Object.entries(window.paths)){
@@ -25,6 +26,7 @@ async function measure(label){
       const audio=window.card(pair).querySelector('audio')
       if(pc.connectionState!=='connected'||audio.paused||audio.muted)throw Error('Disconnected or silent '+pair)
       rows.push([pair,{
+        inTime:camera?.timestamp,outTime:out?.timestamp,
         frames:camera?.framesDecoded??0,bytes:camera?.bytesReceived??0,
         sent:out?.bytesSent??0,encoded:out?.framesEncoded??0,
         samples:voice.totalSamplesReceived,energy:voice.totalAudioEnergy,
@@ -35,13 +37,21 @@ async function measure(label){
   })
   await delay(1700)
   const start=await read()
-  await delay(2100)
+  await delay(timing?4400:2100)
   const end=await read(),result={}
   for(const [path,row] of Object.entries(end)){
     const d=k=>row[k]-start[path][k]
     result[path]=[d('frames'),d('bytes'),d('encoded'),d('sent')]
     assert.ok(d('samples')>0&&d('duration')>0.5&&d('time')>0.5&&
       Math.sqrt(d('energy')/d('duration'))>0.001,'Audio stalled '+path)
+  }
+  if(timing){
+    const cadence=(key,index,field)=>Number((1000*result[key][index]/(end[key][field]-start[key][field])).toFixed(2))
+    const rates=Object.fromEntries(['ab','ac','ba','bc','ca','cb'].map(key=>[
+      key,[cadence(key,0,'inTime'),cadence(key,2,'outTime')]
+    ]))
+    console.log('Quality test',label,'[decoded fps, encoded fps]',JSON.stringify(rates))
+    return rates
   }
   console.log(label,'[decoded,received,encoded,sent]',JSON.stringify(result))
   return result
@@ -69,8 +79,13 @@ try{
       calls[id]=createMedia({
         userId:id,root:document.getElementById(id),label:other=>other.toUpperCase(),notify:()=>{},
         send:async(to,msg)=>{
-          // C simulates a peer that predates the video preference extension.
-          if(msg.type==='description' && (id==='c'||to==='c'))delete msg.videoControl
+          // A↔C supports pause only. B↔C predates both preference controls.
+          if(msg.type==='description' && (id==='c'||to==='c')){
+            delete msg.videoRate
+            if(id==='b'||to==='b')delete msg.videoControl
+          }
+          if(msg.videoRateRequest)window.lastRate={id,to,msg:structuredClone(msg)}
+          if(msg.videoRateReceipt && window.dropRateReceipt)return
           if(msg.videoReceipt && window.loseResume && !msg.videoReceipt.pause)return
           if(msg.videoView)window.requests.push({from:id,to,msg:structuredClone(msg)})
           if(window.delayAnswer && id==='b' && to==='a' && msg.description?.type==='answer'){
@@ -103,6 +118,7 @@ try{
   await page.evaluate(()=>window.record())
   const baseline=await measure('All enabled')
   assert.ok(Object.values(baseline).every(r=>r.every(n=>n>0)))
+  await verifyRate({page,peer,control,measure})
   // A returning sender gets a new transport. Hold back the follow-up
   // preference by 1.5 s to detect video sent before it arrives.
   const bursts=[]
