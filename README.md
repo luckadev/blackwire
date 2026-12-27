@@ -32,7 +32,7 @@ Baixe o [instalador Windows x64](https://github.com/luckadev/blackwire/releases/
 
 Antes de testar a chamada, consulte o [roteiro para duas pessoas](docs/QA.md).
 
-Não use o piloto para dados confidenciais. O servidor consegue acessar o histórico. O [envio de tela pelo Android](benchmarks/android-projection.md) está em teste no laboratório. A alpha.6 também não oferece áudio do sistema, serviço TURN nem notificações em segundo plano. Não há atualização silenciosa.
+Não use o piloto para dados confidenciais. O servidor consegue acessar o histórico. O [envio de tela pelo Android](benchmarks/android-projection.md) funcionou no emulador e continua restrito ao laboratório. A alpha.6 também não oferece áudio do sistema, serviço TURN nem notificações em segundo plano. Não há atualização silenciosa.
 
 ## Engenharia
 

@@ -1,5 +1,9 @@
 # Histórico de engenharia
 
+## Captura real em Android 15 emulado
+
+O [ensaio autorizado](https://github.com/luckadev/blackwire/actions/runs/52164561582/job/161305078655) confirmou a tela inteira do emulador no seletor oficial. O Chromium recebeu a mudança de cor via WebRTC. A parada pelo controle nativo encerrou a projeção sem interromper a voz. Nenhum quadro foi gravado. O [acionamento automático foi retirado](https://github.com/luckadev/blackwire/commit/cb53a462914035bd3b13799d9c257bc38e013e43). O resultado é exclusivo do laboratório.
+
 ## Testes de tela no Android
 
 A [integração de laboratório](../benchmarks/android-projection.md) acrescenta o seletor oficial, um serviço em primeiro plano e um controle nativo de parada. A revisão corrigiu o descarte da última imagem de uma tela estática e separou os prazos de comunicação da chegada de novos quadros. O Chromium decodificou as duas cores enviadas pelo Android. Em uma chamada separada, a recusa no aviso do aplicativo e no seletor do sistema preservou a voz e manteve o vídeo desligado. A distribuição comum permanece sem o recurso.

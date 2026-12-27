@@ -4,6 +4,18 @@
 
 **EXPERIMENTAL** · A [alpha.6](alpha-6.md) recebe vídeo e pode enviar a câmera. Ela não envia a tela do Android. O controle novo só aparece no laboratório. O [manifesto adicional](../apps/android/projection.xml) declara um serviço e uma ação de parada privados. O APK comum omite essas declarações. O [teste do pacote](../apps/android/smoke.sh) rejeita permissões de serviço em primeiro plano e o botão de cores usado no laboratório.
 
+## Captura real da tela no emulador
+
+**TESTED** · A [execução autorizada](https://github.com/luckadev/blackwire/actions/runs/52164561582/job/161305078655) usou o seletor de projeção do Android 15, em um emulador x86_64 descartável no GitHub Actions. O Chromium recebeu a imagem por WebRTC no mesmo runner. O ensaio não usou um aparelho físico, a conta pessoal do proprietário ou o banco do piloto.
+
+O [controlador](https://github.com/luckadev/blackwire/blob/d93f6c7b4be7469b8a84d67983a441e9ed68320a/qa/android-call/real-display.mjs) exigiu o repositório e o executor esperados, emulador com API 35, ausência de contas de sistema, o pacote de laboratório, a página interna do BLACKWIRE e o segundo cliente em loopback. As duas contas da aplicação eram temporárias. O teste de imagem usou uma área de cor no BLACKWIRE. A projeção da tela inteira também podia mostrar a interface do emulador.
+
+1. O sistema identificou o BLACKWIRE e ofereceu a escolha entre um aplicativo e a tela inteira. O teste confirmou a opção **Entire screen** no seletor oficial. O Android registrou uma projeção do pacote de teste e o serviço ativo, só com permissão de microfone entre os dois sensores.
+2. O receptor verificou em memória um pixel central do vídeo decodificado. Depois de observar vermelho, o emissor mudou a área para azul. O receptor confirmou a nova cor. Entre as duas leituras, os contadores avançaram **3 quadros e 5.250 bytes de vídeo**. O teste não salva quadros nem publica imagens.
+3. Com a projeção ativa, os dois clientes receberam 124 pacotes de áudio cada. O botão **Compartilhando a tela · Parar**, da atividade Android, encerrou a faixa e retirou o vídeo do receptor. O Android voltou ao estado sem projeção nem serviço ativo. Os mesmos pares receberam mais 126 pacotes de áudio cada, com RMS de 0,222 e 0,491 no Chromium e no Android, respectivamente.
+
+O [acionamento específico foi retirado](https://github.com/luckadev/blackwire/commit/cb53a462914035bd3b13799d9c257bc38e013e43) depois do teste. O fluxo comum recusa a projeção. O ensaio usou o APK de laboratório e um relay isolado. Não mediu qualidade visual de conteúdo detalhado, uso de bateria nem funcionamento na internet aberta. A parada pela barra do aplicativo foi verificada. A revogação pelo controle do próprio Android continua pendente.
+
 ## O que a equipe testou
 
 * O [controle inicial](https://github.com/luckadev/blackwire/actions/runs/52160833238/job/161293120312) chegou à voz nos dois sentidos entre o Android 15 emulado e o Chromium. O teste falhou quando procurou o botão de tela, antes de abrir um seletor.

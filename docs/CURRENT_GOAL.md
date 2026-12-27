@@ -8,7 +8,7 @@ Na avaliação anterior, os [EXEs públicos](https://github.com/luckadev/blackwi
 
 ## Laboratório de tela no Android
 
-O [controle de tela no Android](../benchmarks/android-projection.md) está em desenvolvimento e não faz parte da alpha.6. A autorização para o ensaio de captura cobre apenas o emulador descartável de laboratório, com um receptor no mesmo runner e sem armazenamento de imagens. Confirmar o indicador do sistema, verificar as cores no segundo cliente, parar pela barra nativa e repetir com revogação pelo sistema. Preservar o isolamento do APK de laboratório e a verificação dos dois clientes de voz.
+O [controle de tela no Android](../benchmarks/android-projection.md) está em desenvolvimento e não faz parte da alpha.6. O [teste autorizado](https://github.com/luckadev/blackwire/actions/runs/52164561582/job/161305078655) confirmou o recebimento da tela no Chromium e a parada pelo botão nativo. A automação de confirmação foi desativada depois da execução. Verificar, sob consentimento, a revogação pelo próprio Android, a interrupção durante o bloqueio e a visibilidade em tela dividida. Medir o impacto em ARM64. Preservar o isolamento do APK de laboratório e o teste de voz nos dois sentidos.
 
 ## Prioridade da fase 02
 

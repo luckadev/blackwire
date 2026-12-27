@@ -6,7 +6,9 @@ A [alpha.6](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.6) �
 
 ## Tela no Android após a alpha.6
 
-**EXPERIMENTAL** · O [relatório do laboratório](../benchmarks/android-projection.md) separa a entrega de vídeo, a recusa da permissão e a captura de uma superfície autorizada. A implementação usa uma porta restrita à página interna e um serviço nativo com ação de parada. O manifesto do instalador comum não habilita o serviço. Falta comprovar o envio de uma tela escolhida e a revogação pelo sistema. A avaliação publicada continua sem envio de tela no Android.
+**EXPERIMENTAL** · O [relatório do laboratório](../benchmarks/android-projection.md) separa a entrega de vídeo, a recusa da permissão e a captura de uma superfície autorizada. A implementação usa uma porta restrita à página interna e um serviço nativo com ação de parada. O manifesto do instalador comum não habilita o serviço. Falta verificar a revogação pelo próprio sistema e o desempenho no aparelho. A avaliação publicada continua sem envio de tela no Android.
+
+**TESTED** · No [ensaio com o seletor oficial](https://github.com/luckadev/blackwire/actions/runs/52164561582/job/161305078655), o Chromium recebeu a mudança de cor projetada pela tela inteira do Android 15 emulado. O botão nativo encerrou a projeção. A mesma chamada continuou com voz nos dois sentidos. O [acionamento do teste foi retirado](https://github.com/luckadev/blackwire/commit/cb53a462914035bd3b13799d9c257bc38e013e43). O serviço público e os instaladores da alpha.6 não foram alterados.
 
 **TESTED** · O Android 15 emulado e o Chromium [mantiveram a voz após as duas recusas](https://github.com/luckadev/blackwire/actions/runs/52162666001/job/161298999430). Em [ensaio separado](https://github.com/luckadev/blackwire/actions/runs/52162744295/job/161299253141), o Chromium decodificou vermelho e azul enviados pela superfície de teste Android. A imagem permaneceu ativa por 11 segundos sem novo desenho e a voz continuou após a parada do vídeo. As fontes e o receptor estavam no mesmo runner. O teste não autorizou nem capturou a tela do sistema.
 
