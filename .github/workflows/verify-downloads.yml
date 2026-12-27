@@ -2,41 +2,43 @@ name: Verify public alpha downloads
 on:
   workflow_dispatch:
   push:
-    branches: [qa/downloads-a3]
+    branches: [qa/downloads-a5]
     paths:
       - .github/workflows/verify-downloads.yml
 permissions: {}
 jobs:
   verify:
-    if: github.repository == 'luckadev/blackwire' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/qa/downloads-a3')
+    if: github.repository == 'luckadev/blackwire' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/qa/downloads-a5')
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
       - name: Fetch the seven published files without GitHub credentials
         run: |
           set -euo pipefail
-          url='https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.3'
+          url='https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.5'
           for file in SHA256SUMS Blackwire-Windows-x64.exe Blackwire-Android-universal-test.apk SBOM.cdx.json LICENSE.txt NOTICES.txt CHANGELOG.md; do
             curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --max-filesize 180000000 --retry 2 --max-time 90 "$url/$file" -o "$file"
           done
-          echo '2562a614772ddb43649c0e3903f756d51dd8a6371a02fc4f4af9f452f7bd39fa  SHA256SUMS' | sha256sum --check --strict
+          echo '3fc8652ac09ad445dc47827606ebc4a27897166cca7f5d52def48670f3074f90  SHA256SUMS' | sha256sum --check --strict
           sha256sum --check --strict SHA256SUMS
       - name: Check the APK, embedded bundle, notices and SBOM without executing downloads
         run: |
           set -euo pipefail
           apk=Blackwire-Android-universal-test.apk
           sdk="$ANDROID_HOME/build-tools/36.0.0"
-          "$sdk/apksigner" verify --verbose --print-certs "$apk" | grep -E 'Verified using|certificate SHA-256 digest'
+          "$sdk/apksigner" verify --verbose --print-certs "$apk" > signature
+          grep -Fx 'Verified using v3 scheme (APK Signature Scheme v3): true' signature
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 4d780c22282e5b05c374f5e318d96c5476fe1cf45a9331d7a0b942db47fbfb02' signature
           "$sdk/zipalign" -c 4 "$apk"
           "$sdk/aapt" dump badging "$apk" > badging
-          grep -F "package: name='io.github.luckadev.blackwire.alpha3.test' versionCode='3' versionName='0.1.0-alpha.3'" badging
+          grep -F "package: name='io.github.luckadev.blackwire.alpha5.test' versionCode='5' versionName='0.1.0-alpha.5'" badging
           unzip -p "$apk" assets/NOTICES.txt | cmp - NOTICES.txt
-          unzip -p "$apk" assets/app.js | sha256sum | grep -F '131634861d9e5159dccaa93dff84862f184ce464c3aedcfdd9c759b8c443f40e'
+          unzip -p "$apk" assets/app.js | sha256sum | grep -F '7becccc4382e140a5a32353414a131c99c6fd797007705af671c5261d553217a'
           python3 - <<'PY'
           from pathlib import Path
           import json, hashlib
           report=json.loads(Path('SBOM.cdx.json').read_text())
-          if report.get('bomFormat')!='CycloneDX' or report['metadata']['component']['version']!='0.1.0-alpha.3':
+          if report.get('bomFormat')!='CycloneDX' or report['metadata']['component']['version']!='0.1.0-alpha.5':
               raise SystemExit('Unexpected SBOM identity')
           components={c['name']:c for c in report['components']}
           if 'Microsoft.Web.WebView2' not in components:

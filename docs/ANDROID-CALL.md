@@ -51,3 +51,9 @@ Para medir a mudança visual de origem, execute manualmente **Android and Chromi
 
 
 No [controle de voz](https://github.com/luckadev/blackwire/actions/runs/52148167458/job/161252626776) a WebView não pediu acesso à câmera. No [ensaio em direções alternadas](https://github.com/luckadev/blackwire/actions/runs/52148968994/job/161255185520) cada participante ligou a câmera separadamente na mesma chamada. Consulte os resultados e os limites em [medições por direção](../benchmarks/camera-timing.md). Os dois ensaios adicionais estão em branches de laboratório e não mudam os pacotes.
+
+## Perfil de câmera e prévia
+
+A rotina de [teste](../qa/android-call/run.mjs) preserva as duas janelas de comparação após a troca de câmera. No modo padrão, depois das duas janelas pede o perfil **Economia**. Confere largura, altura, taxa de captura e continuidade da faixa. Oculta a prévia local, exige a mesma conexão e o mesmo transmissor com a faixa ativa, verifica quadros e áudio recebidos nos dois sentidos e restaura a imagem local antes de sair. O modo com marcadores de cor continua dedicado à latência da troca.
+
+Os [resultados com as três configurações da prévia](../benchmarks/camera-timing.md) sugerem repetir o ensaio com a resolução fixa. A ausência de prévia não desliga a câmera. A afirmação sobre consumo de CPU vale somente para o processo do emulador. O teste não mediu consumo de bateria no celular.

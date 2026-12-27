@@ -1,5 +1,15 @@
 # Histórico de engenharia
 
+## Avaliação 0.1.0-alpha.5
+
+* [Falha de presença](https://github.com/luckadev/blackwire/actions/runs/52152097551/job/161265168111) e [correção no espectador](https://github.com/luckadev/blackwire/actions/runs/52152381042/job/161266065386). O teste entrega os membros, recusa a consulta opcional e atrasa a atualização do apresentador.
+* [Volume por ouvinte e substituição da conexão](../benchmarks/media-controls.md), diagnóstico de descartes de voz, cinco perfis de câmera e tela e opção para ocultar apenas a imagem local.
+* [Ensaios com ordem inversa, descartes e prévia](../benchmarks/camera-timing.md). Emulador Android 15 com câmeras virtuais. A escuta e o comportamento em hardware permanecem pendentes.
+* [Sugestões compartilhadas](https://github.com/luckadev/blackwire/actions/runs/52152611689/job/161266824830) ordenadas por número de autores distintos nas mensagens carregadas. Cada apoio publica uma referência no chat.
+* [Pacotes de avaliação](../benchmarks/alpha-5.md), [inspeção do JavaScript](https://github.com/luckadev/blackwire/actions/runs/52153289938/job/161269088986) e [código](https://github.com/luckadev/blackwire/tree/d018804076d66c223086baf833d34c11ccf32c80). Veja as [mudanças para quem usa o aplicativo](../CHANGELOG.md).
+
+O [primeiro ensaio de atualização do Windows](https://github.com/luckadev/blackwire/actions/runs/52154273520/job/161272192931) ainda esperava que a versão anterior não incluísse os indicadores de áudio. A alpha.4 já tinha esses recursos. A [repetição com verificações específicas da alpha.5](https://github.com/luckadev/blackwire/actions/runs/52154410083/job/161272631075) usou os mesmos EXEs e passou. O primeiro ensaio parou antes do cadastro.
+
 ## Avaliação 0.1.0-alpha.4
 
 * [Execução de publicação](https://github.com/luckadev/blackwire/actions/runs/52148416721) e [registro de testes e hashes](../benchmarks/alpha-4.md). Os instaladores disponíveis em [Releases](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.4) são para avaliação. O aplicativo Android aparece como **BLACKWIRE A4** e usa outro perfil. O EXE do Windows mantém o diretório anterior.

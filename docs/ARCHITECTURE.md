@@ -17,11 +17,15 @@ Em cada abertura o cliente assina os eventos da sala e lê as 50 mensagens mais 
 
 Na entrada da chamada, o navegador pede a mídia selecionada. Uma sessão por pessoa e sala troca eventos hello, welcome, description, candidate e bye. O servidor verifica membro, cargo, modo, bloqueios e destino. Ofertas, respostas e candidatos usam a sinalização efêmera. A mídia segue diretamente por WebRTC. As estatísticas vêm de [getStats](https://www.w3.org/TR/webrtc-stats/). O limite de quatro presenças de mídia é um teto preventivo, não uma medição de capacidade. Uma live admite um apresentador. Sem TURN, pares em redes incompatíveis podem não se conectar.
 
-Sessions registra links canônicos como mensagens com tipo próprio. A fila acompanha o histórico carregado. Não há extração, busca automática de metadados, mistura de áudio ou bot de retransmissão. O player oficial, a votação e a reprodução sincronizada de arquivos autorizados são trabalhos futuros.
+Sessions registra links canônicos como mensagens com tipo próprio. A [fila](../apps/web/core.js) agrupa links iguais das mensagens carregadas, conta autores distintos e desempata pela mensagem mais antiga. Apoiar uma sugestão publica o mesmo link no chat. Alterações de acesso, paginação e reconexão podem mudar a contagem. Não há extração, busca automática de metadados, mistura de áudio ou bot de retransmissão. O player oficial, os votos reversíveis e a reprodução sincronizada de arquivos autorizados são trabalhos futuros.
 
 ## Licenças
 
 O código próprio usa MIT. As dependências JS de produção travadas na versão inicial declaram MIT ou 0BSD. WebView2 e o instalador têm termos próprios. O Android depende da WebView do sistema. Confira os avisos dos pacotes, os termos de redistribuição e o inventário do release antes de distribuir. Nenhuma licença sobre música é conferida pela licença do código.
+
+## Atualização dos participantes
+
+O cliente busca perfis, contatos, salas, membros e bloqueios em conjunto. Aplica a lista de membros à conexão antes de consultar o estado online dos contatos. Uma falha de presença não impede a aplicação dos cargos. O cliente descarta respostas de presença referentes a listas antigas e evita substituir uma atualização mais recente. Uma falha das leituras essenciais ainda pode atrasar o encerramento de uma live. Consulte [segurança e privacidade](../SECURITY.md).
 
 ## Reprodução e captura
 

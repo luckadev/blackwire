@@ -40,3 +40,9 @@ O [EXE e o APK da alpha.1](../benchmarks/alpha-1.md) ocupam 37.722.767 bytes som
 ## Após a avaliação alpha.2
 
 Na consulta agregada de 27/12/2026 às 06h09 UTC, o piloto tinha nove novos convidados de 24 permitidos no dia, ou 37,5% da cota interna. O banco ocupava 13.104.819 bytes segundo pg_database_size. As dez tabelas do esquema público tinham RLS habilitado. Os [testes dos instaladores](../benchmarks/alpha-2.md) usaram duas contas sintéticas nos APKs e uma no Windows. As três sessões foram encerradas. As contas e mensagens de teste ainda ocupam espaço. Os dois arquivos de instalação desta versão ocupam 37.733.080 bytes no total. Nenhuma mudança de plano ou contratação. Tráfego, armazenamento e consumo mensal da organização não foram medidos por essa consulta.
+
+## Após a avaliação alpha.5
+
+Em 27/12/2026 às 18h47 UTC, o piloto registrava 18 convidados novos no dia, de um limite interno de 24. Foram usados 75% do limite diário. Havia 15 antes dos testes dos pacotes públicos da alpha.5. A atualização do Windows usou uma conta de teste, e o ensaio do APK com Chromium usou duas. Os três acessos de teste foram encerrados. A saída não exclui os dados nem libera uma vaga na cota diária. O banco ocupava 13.235.891 bytes segundo pg_database_size. As dez tabelas do esquema público estavam com RLS habilitado. Esta consulta agregada não mede o consumo mensal de tráfego, armazenamento, Realtime ou minutos do Actions.
+
+Os [instaladores da alpha.5](../benchmarks/alpha-5.md) somam 37.699.345 bytes. O projeto usou runners padrão em repositório público e o serviço Supabase Free dedicado. A validação de voz e câmera usa um relay e uma instância de teste descartáveis no runner. O piloto publicado não depende de uma instância sempre ligada no Actions. Custo adicional obrigatório de R$ 0, sem contratação, compra ou troca de plano neste ciclo.

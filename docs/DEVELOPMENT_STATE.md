@@ -1,8 +1,24 @@
 # Estado de BLACKWIRE Rooms
 
-A [alpha.4](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.4) está disponível para avaliação. Código [4ad49e7](https://github.com/luckadev/blackwire/tree/4ad49e7285a813799fd076d2ca596d9433203059). A fase 02 continua aberta. A próxima validação depende de duas pessoas com aparelhos físicos. As fases 01, 03, 04, 05, 06 e 08 têm cobertura parcial.
+A [alpha.5](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.5) é a avaliação atual. O [código publicado](https://github.com/luckadev/blackwire/tree/d018804076d66c223086baf833d34c11ccf32c80) tem tag própria. O desenvolvimento continua na fase 02. Falta confirmar a comunicação entre duas pessoas em Windows 11 e Android ARM64. As fases de comunicação social, vídeo, live, Sessions, aplicativos nativos e distribuição ainda têm cobertura parcial.
 
-[Resultados e downloads](../benchmarks/alpha-4.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
+[Resultados e downloads](../benchmarks/alpha-5.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
+
+## Avaliação 0.1.0-alpha.5
+
+| Estado | Evidência e alcance |
+|---|---|
+| VALIDATED | [Nove etapas de publicação](https://github.com/luckadev/blackwire/actions/runs/52153289938) e [verificação dos sete downloads](https://github.com/luckadev/blackwire/actions/runs/52154172897). O [verificador com hashes fixos](https://github.com/luckadev/blackwire/actions/runs/52154355789/job/161272457853) confere também o certificado de teste. Distribuição para avaliação. |
+| TESTED | [Comunicação e permissões](https://github.com/luckadev/blackwire/actions/runs/52153289938/job/161269089500) com Auth, banco e Realtime no runner. Três navegadores, seis direções de voz, restauração de volume e remoção de participante. Na live, o espectador aplicou a nova lista de membros mesmo com falha de presença. A entrega da lista ainda é necessária. |
+| TESTED | [Qualidade e prévia](../benchmarks/media-controls.md) em Chromium e emulador Android 15. [Reprodução de voz no Windows](WINDOWS-AUDIO.md). Tela virtual no Chromium. Os ensaios não comprovam escuta em dispositivos físicos nem a seleção de uma janela no Windows 11. |
+| TESTED | [Sessions](../benchmarks/media-controls.md) com duas contas, apoio explícito em mensagens, remoção de duplicatas na fila, foco, recuperação do histórico e reconexão. Não houve reprodução musical. |
+| EXPERIMENTAL | [Temporização no Android](../benchmarks/camera-timing.md). A prévia visível coincidiu com um pico de carga e um salto no relógio. A resolução também mudou. A opção de ocultar a prévia não interrompe o envio e não garante a qualidade da chamada. |
+| IN DEVELOPMENT | Ensaios físicos, confiabilidade de mídia e recuperação de rede, revisão do acesso e da retenção. O [roteiro manual](QA.md) segue pendente. |
+| BLOCKED | Identidade Android permanente, assinatura reconhecida do Windows, recuperação pública por email, relay de produção e reprodução integrada sem permissões e ambiente compatíveis. |
+
+O [teste dos EXEs publicados](https://github.com/luckadev/blackwire/actions/runs/52154410083/job/161272631075) confirmou a atualização da alpha.4 com a mesma sessão. O [teste do APK publicado](https://github.com/luckadev/blackwire/actions/runs/52154271309/job/161272185281) confirmou amizade, mensagens com Chromium e restauração de histórico no Android emulado. Nenhum desses dois testes abriu os sensores.
+
+No ciclo da alpha.5, agentes de software investigaram a continuidade e o custo da prévia, a diferença entre perda e descarte, a reentrada com volume individual, a atualização das permissões, a ordenação das sugestões e a identidade dos pacotes. A coordenação integrou as mudanças, repetiu os ensaios e verificou os arquivos públicos. A [inspeção com REA](https://github.com/luckadev/blackwire/actions/runs/52153289938/job/161269088986) ficou restrita ao JavaScript empacotado do próprio projeto. A equipe usou os procedimentos de retomada, TDD, CI/CD e humanizer. O piloto continua no plano gratuito. Nenhum serviço adicional foi contratado.
 
 ## Avaliação 0.1.0-alpha.4
 
@@ -85,7 +101,7 @@ Na execução 52061283067, oito envios pela interface levaram de 142 a 852 ms at
 
 ## Operação
 
-GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Em 27/12/2026 às 18h11 UTC, o banco ocupava 13.227.699 bytes segundo pg_database_size. Havia 15 novos convidados de 24 permitidos no dia. Eram 12 antes de testar os pacotes públicos da alpha.4. Sair de uma sessão não libera uma vaga na cota diária. As dez tabelas do esquema público tinham RLS habilitado. A maior parte dos testes usa infraestrutura descartável dentro do Actions. Sem Codespace ativo criado pelo projeto. Consumo mensal de tráfego, minutos e armazenamento não aferido neste relatório. Conferir os painéis e [limites](COSTS.md) antes de ampliar o uso. Nenhuma contratação automática.
+GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Em 27/12/2026 às 18h47 UTC, o piloto registrava 18 convidados novos no dia, de um limite interno de 24. Foram usados 75% do limite diário. Havia 15 antes dos testes dos pacotes públicos da alpha.5. A atualização do Windows usou uma conta de teste, e o ensaio do APK com Chromium usou duas. Os três acessos de teste foram encerrados. A saída não exclui os dados nem libera uma vaga na cota diária. O banco ocupava 13.235.891 bytes segundo pg_database_size. As dez tabelas do esquema público estavam com RLS habilitado. Esta consulta agregada não mede o consumo mensal de tráfego, armazenamento, Realtime ou minutos do Actions. Ver [custos](COSTS.md). Nenhuma contratação automática.
 
 Após a alpha.3, três agentes trabalharam em paralelo na perda de cargo, no cancelamento da câmera e nos ensaios de continuidade. A revisão cruzada apontou a falta de identificação no botão de retomada e o caso de pausa simultânea. A coordenação implementou os diagnósticos e a retomada, integrou as correções e verificou os testes de regressão.
 

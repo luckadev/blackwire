@@ -84,3 +84,51 @@ Na [chamada seguinte](https://github.com/luckadev/blackwire/actions/runs/5214896
 Na primeira janela, o Android registrou 89 descartes e 15 congelamentos de vídeo por 5.222 ms. Na segunda, o Chromium não registrou descartes ou congelamentos. O maior salto do relógio de áudio do Android ocorreu na segunda janela, em um intervalo de 527,9 ms. A posição do reprodutor avançou 4.255 ms, a duração recebida avançou 280 ms e o Android não recebeu novos bytes de vídeo nessa janela.
 
 Portanto, não foi preciso receber vídeo para observar o salto. A ordem fixa das câmeras e uma única chamada ainda misturam captura, prévia local, codificação, tempo de conexão e carga do runner. Repetir em ordem inversa e acompanhar a carga do ambiente antes de atribuir causa. Confirmar com escuta humana e aparelhos reais.
+
+## Android começa a enviar vídeo
+
+O [controle com ordem inversa](https://github.com/luckadev/blackwire/actions/runs/52150633123/job/161260487695) manteve o mesmo par e alternou a câmera do Android, a do Chromium e a voz sem vídeo. O [código de laboratório](https://github.com/luckadev/blackwire/commit/fec5a4980ca018d0bb1d677e225a8596077391d3) usa um APK isolado com fontes virtuais. Não é o APK de distribuição. Todas as linhas abaixo correspondem à medição do receptor de voz no Android.
+
+| Imagem enviada por | Janela na página (ms) | Áudio recebido (ms) | Relógio do áudio (ms) | Maior desvio em um intervalo (ms) | CPU do emulador em núcleos equivalentes |
+|---|---:|---:|---:|---:|---:|
+| Android | 12.204 | 7.080 | 16.025 | +4.624,7 | 3,16 |
+| Chromium | 12.280,1 | 10.270 | 11.368 | −250,5 | 3,16 |
+| Nenhum | 12.102 | 11.990 | 13.360 | +160,7 | 2,25 |
+
+Quando o Android enviava imagem, a posição do reprodutor avançou 5.127 ms em 502,3 ms. Nesse intervalo, chegaram 30 pacotes de áudio. Os contadores de áudio recebido e de reprodução avançaram 270 ms cada. Não houve bytes de vídeo recebidos nem amostras de voz substituídas nesse trecho. No sentido oposto, o Chromium recebeu 100 quadros de vídeo na janela completa. Quando o Android passou a receber vídeo, registrou 173 quadros decodificados, 61 descartes e 11 congelamentos, que somaram 3.569 ms.
+
+A duração recebida voltou a acompanhar de perto o tempo observado depois de desligar as duas câmeras. Ainda havia 1.696,6 ms de espera média no buffer e 65.787 amostras removidas para acelerar a reprodução. Não se pode concluir que o áudio se normalizou.
+
+O salto no envio do Android reapareceu com as duas ordens. A coluna de CPU soma o tempo das threads do processo do emulador e divide pela duração medida pelo controlador. Inclui trabalho fora do aplicativo. O custo agregado parecido nas duas primeiras janelas não explica sozinho a diferença. O [relógio do elemento de mídia](https://www.w3.org/TR/mediacapture-streams/#mediastreams-in-media-elements), o transporte e a saída não são medidas intercambiáveis. A [implementação do WebView usado no teste](https://github.com/chromium/chromium/blob/124.0.6367.219/third_party/blink/renderer/modules/mediastream/web_media_player_ms.cc#L1016-L1025) ajuda a interpretar a posição. Ainda é preciso medir em hardware e ouvir os dois sentidos.
+
+## O que chegou e o que o receptor descartou
+
+No [teste com contadores de descarte](https://github.com/luckadev/blackwire/actions/runs/52150948782/job/161261496114), o Chromium enviou vídeo primeiro. Na segunda janela, quem enviou vídeo foi o Android. O [coletor](https://github.com/luckadev/blackwire/commit/83941506cf0b2a003dce21d8156ef7598447a762) acompanhou a variação dos contadores no mesmo aparelho. Não foram gravadas conversas.
+
+| Medição no Android | Recebendo imagem | Enviando imagem |
+|---|---:|---:|
+| Tempo observado | 12.034,2 ms | 12.338,6 ms |
+| Duração de captura do microfone | 11.940 ms | 12.280 ms |
+| Pacotes de áudio recebidos | 597 | 614 |
+| Variação da perda líquida | 0 | 0 |
+| Pacotes de áudio descartados | 0 | 400 |
+| Duração de saída de áudio | 9.910 ms | 7.730 ms |
+| Avanço do relógio do reprodutor | 10.596 ms | 16.501 ms |
+
+Houve dois intervalos com 200 descartes cada. No primeiro, a posição do áudio avançou 4.335 ms em 490,1 ms enquanto a saída contabilizou 370 ms. No segundo, avançou 4.303 ms em 573,7 ms enquanto a saída contabilizou 460 ms. O Android capturou 112 quadros, codificou 110 e não decodificou vídeo nessa segunda janela. O Chromium registrou zero descartes de áudio nas duas janelas.
+
+A [definição de packetsDiscarded](https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-packetsdiscarded) cobre pacotes que chegam cedo ou tarde demais para a reprodução. O intervalo de descarte e o intervalo de recepção podem ser diferentes. O buffer já estava com atraso antes do primeiro salto. Portanto, não se deve calcular uma taxa de perda dividindo 400 por 614. Na WebView 124.0.6367.219, a [saída de áudio](https://github.com/chromium/chromium/blob/124.0.6367.219/third_party/blink/renderer/modules/webrtc/webrtc_audio_device_impl.cc#L60-L117) e o relógio do elemento têm medições separadas. A causa continua em investigação.
+
+## Prévia local na mesma chamada
+
+No [controle da prévia](https://github.com/luckadev/blackwire/actions/runs/52151550057/job/161263408214), o Android enviou a mesma faixa de vídeo pela mesma conexão nas três janelas. O [ensaio](https://github.com/luckadev/blackwire/commit/4f9c418ac00070f861cc8883eb80f423f152c53d) conferiu se a prévia estava sem fonte, com a fonte original e novamente sem fonte. O Chromium recebeu a imagem durante as três janelas. A medição de CPU agrega todas as threads do emulador.
+
+| Prévia | Áudio recebido / tempo observado no Android | Pior diferença por intervalo | Tempo de CPU | Quadros codificados no Android | Quadros recebidos no Chromium |
+|---|---:|---:|---:|---:|---:|
+| Oculta | 11.810 / 12.248,5 ms | −213,4 ms | 28,33 s | 138 | 141 |
+| Visível | 8.540 / 12.066,8 ms | +3.824,4 ms | 41,29 s | 104 | 105 |
+| Oculta | 11.900 / 12.189,8 ms | +144,1 ms | 26,93 s | 138 | 138 |
+
+Com a prévia visível, o reprodutor avançou 4.230 ms em 405,6 ms. O áudio recebido avançou 270 ms e houve 2.793 amostras substituídas nesse intervalo. O Chromium registrou dois congelamentos que somaram 785 ms. Na última janela, o relógio ainda acumulou 1.662,2 ms a mais que o tempo observado.
+
+As janelas de envio e recepção não começaram e terminaram simultaneamente. A resolução final da imagem recebida variou entre 180 × 320, 270 × 480 e 360 × 640. A mudança de carga coincidiu com a prévia ativa. Para isolar o efeito, repetir a comparação com resolução fixa, ordem inversa e equipamentos reais. A opção de ocultar a prévia permanece voluntária e vem com um aviso de câmera ligada.

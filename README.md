@@ -4,10 +4,10 @@
 
 Conversas privadas, salas por convite e chamadas WebRTC para grupos pequenos. O projeto é independente, está em avaliação e usa licença MIT para o código próprio. O nome é provisório.
 
-[Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Medições e hashes](benchmarks/alpha-4.md) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
+[Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Medições e hashes](benchmarks/alpha-5.md) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
 
 > [!IMPORTANT]
-> Para avaliar as chamadas, use a mesma versão nos dois aparelhos. Se o áudio ou o vídeo pausar, retome a reprodução junto ao nome da pessoa. Veja o [diagnóstico de voz](docs/AUDIO.md).
+> Use a [alpha.5](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.5) nos dois aparelhos. Se o áudio ou o vídeo pausar, retome a reprodução junto ao nome da pessoa. Veja o [diagnóstico de voz](docs/AUDIO.md).
 
 > [!WARNING]
 > **Encerre a live antes de mudar o cargo do apresentador.** Em todas as versões até a alpha.4, a conexão pode continuar ativa se a presença estiver indisponível. A correção na alpha.5 ainda depende da entrega da lista de membros. Evite transmitir conteúdo sensível. Nas avaliações alpha.1 e alpha.2, a chamada de voz também podia [conectar sem reproduzir som](research/reverse-engineering/003-voice-playback.md). [Segurança e privacidade](SECURITY.md).
@@ -23,7 +23,7 @@ O convidado pode criar uma sala privada e um grupo, entrar em salas por convite 
 
 ## Instalação e integridade
 
-Baixe o instalador do Windows ou o APK de teste em [GitHub Releases](https://github.com/luckadev/blackwire/releases). Compare os arquivos com o SHA256SUMS da mesma versão. Os hashes ajudam a detectar arquivos alterados. Não substituem uma assinatura reconhecida.
+Baixe o [instalador Windows x64](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.5/Blackwire-Windows-x64.exe) ou o [APK de teste](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.5/Blackwire-Android-universal-test.apk). Confira o [SHA256SUMS da alpha.5](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.5/SHA256SUMS). Os hashes ajudam a detectar arquivos alterados. Não substituem uma assinatura reconhecida.
 
 * **Windows x64** usa instalador por usuário e requer WebView2. Feche o aplicativo antes de instalar. O instalador usa a mesma pasta das avaliações anteriores. O EXE não tem assinatura Authenticode. O sistema pode exibir avisos. [Detalhes do cliente](apps/desktop/README.md).
 * **Android 11 ou superior** usa APK universal com código DEX, compatível com ARM64. O ícone **BLACKWIRE A5** identifica a nova instalação. Ela usa uma chave de teste descartável e um pacote separado das quatro avaliações anteriores. As sessões antigas continuam nos aplicativos anteriores. Se precisar dessas contas de convidado, preserve as instalações, os dados e as sessões. [Detalhes do APK](apps/android/README.md).
