@@ -1,3 +1,4 @@
+import {videoChoice, pauseEncoding} from './receive.js'
 import {canProject,projectScreen,stopVideo,isProjected} from './projection.js'
 import {browserDisplay,qualityPanel,videoConstraints} from './quality.js'
 import {cameraConstraints, cameraPanel, selectedCamera, swapVideo} from './camera.js'
@@ -191,7 +192,7 @@ async function sample(p) {
     if (p.pc.connectionState === 'closed') return
     const now = performance.now()
     p.observeFrames?.(stats, now)
-    const result = summarizeRtp(stats, now, p.last, p.source !== 'none' && !p.stalled)
+    const result = summarizeRtp(stats, now, p.last, p.source !== 'none' && !p.stalled && !p.view?.paused())
     p.last = result.next
     p.stats.textContent = ['ICE ' + p.pc.iceConnectionState, result.text, p.voice(stats)].filter(Boolean).join(' · ')
     Object.assign(p.stats.dataset, result.counters)
@@ -330,6 +331,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
   function drop(c, p) {
     if (c.peers.get(p.id) !== p) return
     c.peers.delete(p.id)
+    p.view?.dispose()
     p.releaseVideo?.()
     p.pc.onicecandidate = p.pc.ontrack = p.pc.onconnectionstatechange = null
     p.pc.close()
@@ -427,6 +429,15 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
           p.video.requestFullscreen().catch(() => notify('Tela inteira indisponível.'))
         })
       }
+      const control = button(controls, '', 'receive-video', () => {})
+      const retry = button(controls,'Tentar retomar vídeo','retry-video',() => {})
+      const status = node('p', p.card)
+      status.setAttribute('role','status')
+      p.view = videoChoice({
+        control, retry, status, name, peer:p, choices:c.pausedViews,
+        current:() => isCurrent(c,p) && active(c) && Date.now()-p.seen < EXPIRE,
+        send:data => transmit(c,p,'welcome',data)
+      })
       // The video transceiver outlives screen and camera changes. Detach the
       // player on stop even when the remote receiver track remains live.
       const element = p.video
@@ -474,9 +485,11 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
       }
       p.refreshVideo = () => {
         if (!isCurrent(c, p)) return
-        const playable = !p.stalled && p.source !== 'none' && remoteVideo?.readyState === 'live' && !remoteVideo.muted
+        p.view.sync()
+        const paused = p.view.paused()
+        const playable = !paused && !p.stalled && p.source !== 'none' && remoteVideo?.readyState === 'live' && !remoteVideo.muted
         const source = playable ? p.source : 'none'
-        p.origin.textContent = source === 'none' && p.source !== 'none' ? 'Aguardando vídeo' : SOURCE[source]
+        p.origin.textContent = paused ? 'Vídeo pausado aqui' : source === 'none' && p.source !== 'none' ? 'Aguardando vídeo' : SOURCE[source]
         element.dataset.source = source
         if (!playable) clearVideo()
         else {
@@ -568,7 +581,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     if (!isCurrent(c, p)) return
     const description = offer ? await p.pc.createAnswer() : await p.pc.createOffer()
     await p.pc.setLocalDescription(description)
-    transmit(c, p, 'description', { description: { type: description.type, sdp: description.sdp } })
+    transmit(c, p, 'description', { videoControl:true, description: { type: description.type, sdp: description.sdp } })
     p.ready = true
     for (const candidate of p.pending) transmit(c, p, 'candidate', { candidate })
     p.pending.length = 0
@@ -576,6 +589,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
 
   function peer(c, id, msg, exchange, attempts = 0, seen = Date.now()) {
     const p = {
+      videoControl:msg.videoControl === true, lastView:0,
       id, session: msg.session, exchange, attempts, pc: new RTCPeerConnection(RTC_CONFIG),
       pending: [], senders: {}, outgoing: Promise.resolve(),
       seen, down: Date.now()
@@ -593,6 +607,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
       p.card.dataset.state = state
       p.state.textContent = STATE[state] || state
       if (state === 'connected') {
+        p.view?.connected()
         p.down = 0
         p.attempts = 0
       } else {
@@ -622,6 +637,25 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
       return
     }
     if (msg.type !== 'hello' && msg.target !== c.session) return
+    // A directed preference cannot register a peer, update its camera source,
+    // renew a session, trigger a retry or modify another recipient's sender.
+    if (msg.type === 'welcome' && ('videoView' in msg || 'videoReceipt' in msg)) {
+      if (!p || !p.videoControl || Date.now()-p.seen >= EXPIRE || p.session !== msg.session || msg.exchange !== p.exchange ||
+          msg.retry || msg.resumed || !compatible(c.mode,msg.mode)) return
+      if ('videoReceipt' in msg) {
+        if (!('videoView' in msg)) p.view?.acknowledge(msg.videoReceipt)
+        return
+      }
+      const view = msg.videoView
+      if (c.mode === 'watch' || !Number.isSafeInteger(view?.revision) ||
+          view.revision <= p.lastView || typeof view.pause !== 'boolean') return
+      p.lastView = view.revision
+      const ok = await pauseEncoding(p, view.pause)
+      if (isCurrent(c,p) && active(c) && Date.now()-p.seen < EXPIRE) transmit(c,p,'welcome',{
+        videoReceipt:{revision:view.revision,pause:view.pause,ok}
+      })
+      return
+    }
     if (p && p.session !== msg.session) {
       if (msg.type !== 'hello') return
       drop(c, p)
@@ -659,6 +693,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     }
     if (!p || p.exchange !== msg.exchange) return
     if (msg.type === 'description' && owner && msg.description?.type === 'answer' && p.pc.signalingState === 'have-local-offer') {
+      p.videoControl = msg.videoControl === true
       await p.pc.setRemoteDescription(msg.description)
     } else if (msg.type === 'candidate' && msg.candidate && p.pc.remoteDescription) {
       await p.pc.addIceCandidate(msg.candidate)
@@ -1012,7 +1047,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     if (current || destroyed || !Object.hasOwn(MODES, mode) || (mode === 'live' && !canLive)) return
     const c = {
       session: crypto.randomUUID(), mode, starting: true, registered: false,
-      volumes: new Map(), blocked: new Set(), peers: new Map(), incoming: new Map(),
+      volumes: new Map(), pausedViews:new Set(), blocked: new Set(), peers: new Map(), incoming: new Map(),
       early: [], failures: 0, abort: new AbortController(),
       audio: null, video: null, source: 'none', deaf: false, holding: false,
       muted: voicePrefs.mode === 'muted', ptt: voicePrefs.mode === 'ptt',

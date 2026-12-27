@@ -1,3 +1,4 @@
+import {receiveExperiment} from './playout.mjs'
 import {emptyVideo} from './denial.mjs'
 import { strict as assert } from 'node:assert'
 import { randomUUID } from 'node:crypto'
@@ -649,6 +650,8 @@ async function test(){
     console.log('Android camera after choosing economy',settings)
     assert.equal(settings.choice,'economy')
     assert.ok(Math.max(settings.width,settings.height)<=480&&Math.min(settings.width,settings.height)<=270&&settings.frameRate<=12)
+    phase('Five windows of receive direction and preview choices')
+    await receiveExperiment(a,b,readPair)
     phase('Detach just the local Android preview and verify reception in both directions')
     await b.click('[data-action=preview]')
     assert.ok(await b.evaluate(css=>{

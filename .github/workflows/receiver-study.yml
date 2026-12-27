@@ -1,0 +1,9 @@
+name: Android receiver and preview study
+on:
+  push:
+    branches: [qa/android-receiver-load]
+permissions:
+  contents: read
+jobs:
+  lab:
+    uses: ./.github/workflows/android-call.yml
