@@ -8,7 +8,7 @@ import { once } from 'node:events'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { chromium } from 'playwright'
-import { publish } from './publisher.mjs'
+import { build } from 'esbuild'
 
 const lab = process.env.BW_RENDER_LAB
 const binary = join(lab,'receiver','Blackwire.exe')
@@ -51,7 +51,12 @@ async function open() {
   sender.setDefaultTimeout(12000)
   sender.on('pageerror',() => { errors++ })
   await sender.setContent('<button>Publish</button>')
-  await sender.evaluate(publish)
+  const bundled = await build({
+    entryPoints:['qa/windows-voice-render/publisher.mjs'], bundle:true, write:false,
+    format:'iife',globalName:'videoFixture',target:'chrome100'
+  })
+  await sender.addScriptTag({content:bundled.outputFiles[0].text})
+  await sender.evaluate(() => window.videoFixture.publish())
   await sender.click('button')
   await sender.waitForFunction(() => !!window.publisher)
 }
@@ -63,7 +68,7 @@ async function measure(source, silence=false) {
     const s = await snapshot()
     assert.equal(s.errors + errors,0)
     if (!s.played || s.ready < 2 || s.paused || s.muted || !s.samples || !s.duration || s.source !== source) continue
-    if (source==='camera' && (!s.frames || !s.visual)) continue
+    if (source!=='none' && (!s.frames || !s.visual)) continue
     assert.ok(s.separate && s.audio === 1 && s.tracks === 1)
     if (!start) start = s
     const duration = s.duration-start.duration
@@ -73,7 +78,7 @@ async function measure(source, silence=false) {
       rms:Math.sqrt((s.energy-start.energy)/duration),frames:s.frames-start.frames
     }
     if (duration < 2.2 || diff.playerMs < 350 || !(diff.samples>0 && diff.bytes>0 && diff.packets>0)) continue
-    if (source==='camera' && !(diff.frames > 0 && s.videoBytes > start.videoBytes)) continue
+    if (source!=='none' && !(diff.frames > 0 && s.videoBytes > start.videoBytes)) continue
     console.log('Windows receive',JSON.stringify(diff))
     assert.ok(silence ? diff.rms < 0.0001 : diff.rms > 0.001)
     return
@@ -90,7 +95,7 @@ async function connectMedia(mode) {
   const session = {mode:mode==='watch'?'live':'voice',source:'none',session:randomUUID(),target:hello.session,exchange:randomUUID()}
   const deliver = message => ask('receive',{...session,...message})
   const description = await sender.evaluate(duplex => window.publisher.offer(duplex),mode==='voice')
-  await deliver({type:'description',description})
+  await deliver({type:'description',description,videoControl:mode==='watch'})
   for (let i=0;i<100;i++) {
     const messages = await ask('drain')
     if (messages.length) await sender.evaluate(m => window.publisher.accept(m),messages)
@@ -99,6 +104,44 @@ async function connectMedia(mode) {
   }
   await ask('play')
   return deliver
+}
+
+// Relay only the directed preference from the native viewer to the synthetic
+// publisher. The production encoding helper runs on the actual Edge sender.
+async function toggleViewer(deliver,pause) {
+  assert.ok(await ask('receive-video'))
+  let request
+  for (let i=0;i<24 && !request;i++) {
+    await wait(80)
+    request = (await ask('drain')).find(m => m.type==='welcome' && m.videoView)
+  }
+  assert.equal(request?.videoView.pause,pause)
+  const ok = await sender.evaluate(value => window.publisher.pause(value),pause)
+  assert.equal(ok,true)
+  await deliver({type:'welcome',source:'screen',videoReceipt:{...request.videoView,ok}})
+}
+
+async function viewerPreference(deliver) {
+  step('Suspend only the incoming synthetic display in WebView2 and keep voice playing')
+  await deliver({type:'hello',source:'screen'})
+  await measure('screen')
+  await toggleViewer(deliver,true)
+  await wait(1800)
+  const start = await snapshot()
+  assert.ok(start.videoBytes>0 && start.frames>0)
+  await measure('none')
+  const stop = await snapshot()
+  assert.ok(stop.cleared && stop.samePeer && !stop.paused && !stop.full)
+  assert.equal(stop.receive,'paused')
+  assert.equal(stop.videoBytes,start.videoBytes)
+  assert.equal(stop.frames,start.frames)
+  await toggleViewer(deliver,false)
+  await measure('screen')
+  const resumed = await snapshot()
+  assert.ok(resumed.samePeer && resumed.sameTrack && resumed.videoBytes>stop.videoBytes)
+  assert.equal(resumed.receive,'active')
+  console.log('WebView2 receive pause',JSON.stringify({before:start.videoBytes,after:stop.videoBytes,
+    resumed:resumed.videoBytes,audioSamples:stop.samples-start.samples,frames:resumed.frames-stop.frames}))
 }
 
 async function requireVoice() {
@@ -201,6 +244,7 @@ async function test() {
   await deliver({type:'hello',source:'camera'})
   await measure('camera')
   assert.ok((await snapshot()).sameTrack)
+  await viewerPreference(deliver)
   await sender.evaluate(() => window.publisher.video(false))
   await deliver({type:'hello',source:'none'})
   await measure('none')

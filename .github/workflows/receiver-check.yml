@@ -1,11 +1,9 @@
-name: Receiver preference integration
+name: Windows incoming video control
 on:
   push:
-    branches: [qa/receiver-video]
+    branches: [qa/windows-video-view]
 permissions:
   contents: read
 jobs:
-  communication:
-    uses: ./.github/workflows/verify.yml
   windows:
     uses: ./.github/workflows/windows-voice-render.yml

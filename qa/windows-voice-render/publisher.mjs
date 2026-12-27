@@ -1,3 +1,5 @@
+import { pauseEncoding } from '../../apps/web/receive.js'
+
 // Run in a separate Edge process. No microphone, camera, recording or system audio.
 export function publish() {
   document.querySelector('button').onclick = async () => {
@@ -14,6 +16,7 @@ export function publish() {
     const input = audio.stream.getAudioTracks()[0]
     const voice = pc.addTransceiver(input,{direction:'sendonly'})
     const video = pc.addTransceiver('video',{direction:'sendonly'})
+    const endpoint = {senders:{video:video.sender}}
     let tick, track, monitor, player
     window.publisher = {
       offer:async (duplex = false) => {
@@ -67,6 +70,10 @@ export function publish() {
           })
         }
         return counts
+      },
+      pause:async pause => {
+        const ok = await pauseEncoding(endpoint,pause)
+        return ok && track?.readyState === 'live' && video.sender.track === track && track.enabled
       },
       mute:value => { input.enabled = !value },
       video:async enabled => {
