@@ -10,7 +10,7 @@ Após recusar a projeção, cada cliente informa apenas [contadores de conteúdo
 
 Este ensaio usa o aplicativo para cadastrar duas contas em uma instância descartável, aceitar amizade, trocar mensagens em ambos os sentidos e entrar por convite numa sala privada onde o anfitrião já fala. O cliente móvel é um WebView no emulador Android 15 x86_64. O outro cliente é Chromium num processo separado do mesmo runner. O banco, o Auth, o Realtime e o transporte WebRTC são reais. Os microfones e as câmeras são virtuais.
 
-O [teste da parada no receptor](../benchmarks/remote-video-stop.md) verifica o vínculo com a fonte, o modo de exibição e o áudio. Consulte [o guia da alpha.7](ANDROID-SCREEN.md) para distinguir o APK de teste conectado ao piloto da cópia usada pelo laboratório.
+O [teste da parada no receptor](../benchmarks/remote-video-stop.md) verifica o vínculo com a fonte, o modo de exibição e o áudio. Consulte [o guia da alpha.8](ANDROID-SCREEN.md) para distinguir o APK de teste conectado ao piloto da cópia usada pelo laboratório.
 
 ## Consentimento e reprodução
 

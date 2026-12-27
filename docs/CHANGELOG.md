@@ -1,5 +1,9 @@
 # Histórico de engenharia
 
+## Entrada e troca de microfone
+
+A [primeira medição](../benchmarks/voice-entry.md) confirmou que repetir Enter ou Espaço podia abrir o microfone. O teste passou após identificar o controle que iniciou a fala, interromper o gesto quando perde o foco e pausar o envio durante a troca de entrada. O novo seletor vale entre salas na mesma sessão. Os atalhos F8 e F9 ficam desativados por padrão. A [inspeção do pacote](../research/reverse-engineering/002-bundle.md) registrou o hash para a conferência dos instaladores.
+
 ## Diagnóstico depois de recusar a tela
 
 O [teste do Android](../benchmarks/android-projection.md#contadores-após-a-recusa) agora verifica os bytes de conteúdo e os quadros separadamente dos cabeçalhos e do preenchimento RTP. A reprodução da falha encontrou um pacote sem dados de imagem. O ensaio também exige que o vídeo remoto esteja desligado, pausado e sem fonte. A mudança é exclusiva dos testes. As [duas recusas no emulador](https://github.com/luckadev/blackwire/actions/runs/52172914388/job/161332005760) e os [39 testes de código](https://github.com/luckadev/blackwire/actions/runs/52173169184/job/161332818265) passaram.

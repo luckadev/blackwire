@@ -1,5 +1,7 @@
 # Próximo ciclo
 
+Antes de avaliar voz, confira o [aviso sobre teclado](../SECURITY.md) e os [resultados de entrada](../benchmarks/voice-entry.md). A prioridade é ouvir e interromper a voz nos dois sentidos com consentimento, inclusive ao mudar de entrada. Use o [roteiro da alpha.8](QA.md) quando disponível.
+
 Use a [avaliação alpha.7](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.7) nas duas pontas. No Android, abra **BLACKWIRE A7**. Preserve a instalação antiga se depender de uma conta de convidado dessa instalação. Registre a versão e o SHA conforme o [relatório](../benchmarks/alpha-7.md).
 
 A alpha.7 permite interromper vídeo durante a escolha de uma tela. Se o seletor for modal, cancele pelo sistema. Antes de mudar o cargo do apresentador, encerre a live. O prazo para interromper uma live depende de o aplicativo receber o evento e iniciar uma consulta. Confira os [limites](../SECURITY.md).

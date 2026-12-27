@@ -4,6 +4,11 @@ A [alpha.7](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.7) �
 
 [Resultados e downloads](../benchmarks/alpha-7.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
 
+## Candidata 0.1.0-alpha.8
+
+* **TESTED** · [Microfone ao entrar e repetição de teclas](../benchmarks/voice-entry.md). Os testes direcionados passaram com duas conexões WebRTC no mesmo Chromium. A revisão incluiu controles acessíveis, eventos de teclado e ponteiro e o estado da faixa. O teste preservou somente medidas agregadas.
+* **IN DEVELOPMENT** · Verificar a publicação e comparar os sete arquivos públicos, o identificador Android e o JavaScript nos dois instaladores. Manter a assinatura permanente separada.
+
 ## Avaliação 0.1.0-alpha.7
 
 * **TESTED** · [Resultados, hashes e limites da publicação](../benchmarks/alpha-7.md). O EXE usa o diretório anterior e o APK tem uma chave de teste própria. O código de distribuição permanente continua separado.
