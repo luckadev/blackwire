@@ -324,6 +324,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
   function drop(c, p) {
     if (c.peers.get(p.id) !== p) return
     c.peers.delete(p.id)
+    p.releaseVideo?.()
     p.pc.onicecandidate = p.pc.ontrack = p.pc.onconnectionstatechange = null
     p.pc.close()
     // Invalidate any pending output switch before detaching the players.
@@ -345,12 +346,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
 
   function setSource(p, value) {
     p.source = Object.hasOwn(SOURCE, value) ? value : 'none'
-    if (!p.video) return
-    p.origin.textContent = SOURCE[p.source]
-    p.video.dataset.source = p.source
-    p.video.hidden = p.source === 'none'
-    if (p.full) p.full.hidden = p.video.hidden
-    p.syncVideo()
+    p.refreshVideo?.()
   }
 
   function renderPeer(c, p, source) {
@@ -423,13 +419,58 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
           p.video.requestFullscreen().catch(() => notify('Tela inteira indisponível.'))
         })
       }
+      // The video transceiver outlives screen and camera changes. Detach the
+      // player on stop even when the remote receiver track remains live.
+      const element = p.video
+      let remoteVideo
+      function clearVideo() {
+        if (document.fullscreenElement === element) document.exitFullscreen?.().catch(() => {})
+        if (document.pictureInPictureElement === element) document.exitPictureInPicture?.().catch(() => {})
+        element.hidden = true
+        element.pause()
+        if (element.srcObject) element.srcObject = null
+        if (p.full) p.full.hidden = true
+      }
+      p.releaseVideo = () => {
+        if (remoteVideo) {
+          remoteVideo.onmute = remoteVideo.onunmute = remoteVideo.onended = null
+          remoteVideo.stop()
+          remoteVideo = null
+        }
+        clearVideo()
+      }
+      p.refreshVideo = () => {
+        if (!isCurrent(c, p)) return
+        const playable = p.source !== 'none' && remoteVideo?.readyState === 'live' && !remoteVideo.muted
+        const source = playable ? p.source : 'none'
+        p.origin.textContent = source === 'none' && p.source !== 'none' ? 'Aguardando vídeo' : SOURCE[source]
+        element.dataset.source = source
+        if (!playable) clearVideo()
+        else {
+          element.hidden = false
+          if (p.full) p.full.hidden = false
+          if (element.srcObject?.getVideoTracks()[0] !== remoteVideo) {
+            element.srcObject = new MediaStream([remoteVideo])
+            startPlayer(element)
+          }
+        }
+        p.syncVideo()
+      }
       p.pc.ontrack = ({ track }) => {
         if (!isCurrent(c, p)) return
-        const player = track.kind === 'audio' ? p.audio : p.video
-        if (player.srcObject?.getTracks().includes(track)) return
-        stop(player.srcObject)
-        player.srcObject = new MediaStream([track])
-        startPlayer(player)
+        if (track.kind === 'video') {
+          if (remoteVideo !== track) {
+            p.releaseVideo()
+            remoteVideo = track
+            track.onmute = track.onunmute = track.onended = p.refreshVideo
+          }
+          p.refreshVideo()
+          return
+        }
+        if (p.audio.srcObject?.getTracks().includes(track)) return
+        stop(p.audio.srcObject)
+        p.audio.srcObject = new MediaStream([track])
+        startPlayer(p.audio)
       }
     }
     setSource(p, source)
