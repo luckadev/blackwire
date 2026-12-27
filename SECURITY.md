@@ -12,6 +12,10 @@ O provedor de dados e administradores com privilégios suficientes podem ler men
 
 WebRTC negocia chaves de transporte entre pares. Use apenas salas confiáveis. Uma conexão direta pode revelar o endereço de rede aos demais participantes. O STUN público da Cloudflare recebe consultas de rede. O aplicativo não grava chamadas. Um cliente modificado ou outro aparelho pode gravar o que recebe. O encerramento remoto de pares depende da cooperação dos clientes. Não há SFU para interromper mídia centralmente.
 
+### Troca de cargo durante uma live
+
+Nas avaliações até a alpha.3, um espectador que já recebeu a mudança de cargo pode continuar conectado enquanto o aplicativo do apresentador ainda não recebeu a atualização. O teste reproduziu o caso em uma sala isolada. Encerre a transmissão e confirme a saída dos espectadores antes de retirar o cargo de moderação. Uma atualização de código no repositório não altera os instaladores publicados.
+
 ## Armazenamento
 
 A sinalização deixa de ser legível após 90 segundos. Uma tarefa por minuto remove registros vencidos. Contas, mensagens, vínculos e histórico administrativo persistem no serviço. Ainda faltam política definitiva de retenção, portabilidade, transferência de salas e exclusão de conta pelo titular. Sair da conta não apaga dados. O piloto não aceita uploads.

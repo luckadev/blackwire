@@ -9,6 +9,9 @@ Conversas privadas, salas por convite e chamadas WebRTC para grupos pequenos. O 
 > [!WARNING]
 > Nas versões alpha.1 e alpha.2, uma chamada só de voz pode ficar sem som, mesmo quando aparece como conectada. O [teste de reprodução](https://github.com/luckadev/blackwire/actions/runs/52071824324/job/161008189442) detectou que o reprodutor aguardava o primeiro quadro da câmera. Pacotes recebidos não comprovam que o som foi reproduzido. Usem a alpha.3 nas duas pontas. A [correção](research/reverse-engineering/003-voice-playback.md) passou pelos testes automatizados. A escuta com pessoas em aparelhos reais ainda precisa ser verificada.
 
+> [!CAUTION]
+> **Encerre a live antes de mudar o cargo de quem está transmitindo.** Até a alpha.3, um espectador pode continuar recebendo áudio e vídeo depois que o apresentador perde a permissão. Quem assiste deve sair da live. Evite transmitir conteúdo sensível. Veja os [limites das chamadas diretas](SECURITY.md).
+
 ## Conversar com alguém
 
 1. Em cada dispositivo, abra o cliente e escolha **Entrar como convidado** e **Criar acesso temporário**. Salve um nome. Seu identificador @guest_… aparece no rodapé da barra lateral. No celular, toque em **Salas** para vê-lo. O cadastro de convidados tem limite de 24 por dia UTC para todo o projeto. A conta se perde ao sair ou apagar os dados. O cadastro por email está restrito.
