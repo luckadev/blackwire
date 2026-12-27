@@ -127,7 +127,10 @@ export async function realDisplay({a,b,pkg,androidAsync,phase,sample,projectionP
       await sh('uiautomator','dump',...(allWindows?['--windows']:[]),file)
       const xml=await androidAsync('exec-out','cat',file)
       const attr=(n,key)=>n.match(new RegExp(' '+key+'="([^"]*)"'))?.[1]||''
-      return (xml.match(/<node [^>]+>/g)||[]).filter(n=>attr(n,'package')===sys)
+      const raw=xml.match(/<node [^>]+>/g)||[]
+      // A regular dump reads UiAutomation.getRootInActiveWindow().
+      if(!allWindows)assert.ok(raw.length&&attr(raw[0],'package')===sys)
+      return raw.filter(n=>attr(n,'package')===sys)
         .map(n=>({label:attr(n,'text').trim().toLowerCase(),id:attr(n,'resource-id'),
           active:attr(n,'enabled')==='true',click:attr(n,'clickable')==='true',rect:attr(n,'bounds')}))
     }finally{await sh('rm','-f',file)}
@@ -141,7 +144,21 @@ export async function realDisplay({a,b,pkg,androidAsync,phase,sample,projectionP
     if(isDialog){
       const wm=await sh('dumpsys','window')
       const focused=wm.split('\n').find(l=>l.includes('mCurrentFocus='))
-      assert.ok(focused?.includes(sys)||focused?.includes('SystemUIDialog'))
+      // Window titles may be opaque. Resolve its token to the WM owner,
+      // then verify the actual active accessibility window a second time.
+      const token=focused?.match(/mCurrentFocus=Window\{([a-f0-9]+)\s/i)?.[1]
+      const entries=wm.split(/\n\s*Window #\d+ Window\{/).slice(1)
+      const owner=token&&entries.find(section=>section.startsWith(token+' '))
+      const packageName=owner?.match(/mOwnerUid=\d+[^\n]* package=([\w.]+)/)?.[1]
+      console.log('Focus token, owner known, owner is SystemUI',!!token,!!packageName,packageName===sys)
+      if(packageName)assert.equal(packageName,sys)
+      const current=await systemNodes(false)
+      assert.ok(current.some(n=>['stop sharing screen?','stop sharing?','stop sharing your screen?'].includes(n.label)))
+      const actions=current.filter(n=>n.active&&n.click&&n.label==='stop sharing')
+      assert.equal(actions.length,1)
+      assert.equal(actions[0].id,node.id)
+      assert.equal(actions[0].rect,node.rect)
+      await active()
     }else assert.ok(await focus(false))
     await sh('input','tap',String((l+r)>>1),String((t+bottom)>>1))
     await wait(900)
