@@ -3,7 +3,7 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" = true && "${RUNNER_ENVIRONMENT:-}" = github-hosted ]]
 apk="${1:?Path to the ephemeral test APK}"
-package=io.github.luckadev.blackwire.alpha4.test
+package=io.github.luckadev.blackwire.alpha5.test
 tool="${ANDROID_HOME:?}/build-tools/36.0.0"
 "$tool/apksigner" verify "$apk"
 badging="$("$tool/aapt" dump badging "$apk")"
@@ -40,10 +40,12 @@ install_preview() {
 one=io.github.luckadev.blackwire.test
 two=io.github.luckadev.blackwire.alpha2.test
 three=io.github.luckadev.blackwire.alpha3.test
+four=io.github.luckadev.blackwire.alpha4.test
 if [[ "$GITHUB_REPOSITORY" = luckadev/blackwire ]]; then
   install_preview 1 cc16cffac11e18e9bacbd09f7ea50dabe3e57cd21693b56b2901c7a0d12000c3 "$one"
   install_preview 2 09501561df3260858c335a54123973c18b1f697b66a593a8cc85b5d32910b6c0 "$two"
   install_preview 3 61a2639121143ae23a083996924911f9f3c13a02f47126d735684a240f09600f "$three"
+  install_preview 4 420c33ae362b017212c91828845749a25a7e3bb80bb17d92ecef62a1b9065650 "$four"
 fi
 adb -e install "$apk"
 trap 'adb -e uninstall "$package" >/dev/null' EXIT
@@ -52,7 +54,8 @@ if [[ "$GITHUB_REPOSITORY" = luckadev/blackwire ]]; then
   installed "$one"
   installed "$two"
   installed "$three"
-  echo 'All four preview packages installed together on Android.'
+  installed "$four"
+  echo 'All five preview packages installed together on Android.'
 fi
 adb -e shell am start -W -n "$package/io.github.luckadev.blackwire.MainActivity"
 for _ in {1..30}; do
