@@ -109,15 +109,16 @@ async function requireVoice() {
     assert.equal(now.videoBytes,0)
     if (i === 20 || i === 55) console.log('Voice diagnostics',JSON.stringify({input:(await snapshot()).screen,output:now}))
     if (!now.samples || !now.seconds || !Number.isFinite(now.energy)) continue
-    if (!first && now.level < 0.001) continue
+    if (!first && (now.paused || now.ready < 2 || !now.energy)) continue
     first ??= now
     const seconds = now.seconds - first.seconds
     if (seconds < 1) continue
     const samples = now.samples - first.samples
     const rms = Math.sqrt((now.energy-first.energy)/seconds)
+    const playerMs = Math.round((now.time - first.time)*1000)
     const bytes = now.bytes - first.bytes
-    console.log('Edge received synthetic WebView2 voice',JSON.stringify({samples,bytes,rms,level:now.level,videoBytes:now.videoBytes}))
-    assert.ok(samples > 0 && bytes > 0 && rms > 0.001 && now.level > 0.001)
+    console.log('Edge received synthetic WebView2 voice',JSON.stringify({samples,playerMs,bytes,rms,level:now.level,videoBytes:now.videoBytes}))
+    assert.ok(samples > 0 && playerMs > 350 && bytes > 0 && rms > 0.001 && !now.paused)
     return
   }
   throw Error('No inbound voice')
@@ -131,6 +132,7 @@ async function denyScreen() {
   await sender.click('button')
   await sender.waitForFunction(() => !!window.publisher)
   await connectMedia('voice')
+  await sender.evaluate(() => window.publisher.listen())
   await requireVoice()
   for (let attempt = 1;attempt <= 2;attempt++) {
     step('Require native screen denial and continued voice ' + attempt)

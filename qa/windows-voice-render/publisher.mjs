@@ -14,14 +14,19 @@ export function publish() {
     const input = audio.stream.getAudioTracks()[0]
     const voice = pc.addTransceiver(input,{direction:'sendonly'})
     const video = pc.addTransceiver('video',{direction:'sendonly'})
-    let tick, track, monitor
+    let tick, track, monitor, player
     window.publisher = {
       offer:async (duplex = false) => {
         if (duplex) {
           voice.direction = video.direction = 'sendrecv'
           pc.ontrack = ({track}) => {
             if (track.kind !== 'audio') return
-            // Pull decoded audio into an analyser, with a silent output graph.
+            // Start actual playout in the isolated Edge process. A silent graph
+            // alone can receive packets without driving the WebRTC decoder.
+            player = document.createElement('audio')
+            player.volume = 0.1
+            player.srcObject = new MediaStream([track])
+            document.body.append(player)
             monitor = ctx.createAnalyser()
             const silent = ctx.createGain()
             silent.gain.value = 0
@@ -45,8 +50,9 @@ export function publish() {
           if (message.type === 'candidate') await pc.addIceCandidate(message.candidate)
         }
       },
+      listen:() => player.play(),
       received:async () => {
-        const counts = {videoBytes:0, level:0}
+        const counts = {videoBytes:0, level:0, paused:player.paused, time:player.currentTime, ready:player.readyState}
         if (monitor) {
           const wave = new Float32Array(monitor.fftSize)
           monitor.getFloatTimeDomainData(wave)
@@ -87,6 +93,7 @@ export function publish() {
       state:() => ({context:ctx.state,ice:pc.iceConnectionState,ready:input.readyState}),
       close:async () => {
         pc.close()
+        if (player) { player.pause(); player.srcObject = null; player.remove() }
         monitor?.disconnect()
         clearInterval(tick)
         track?.stop()
