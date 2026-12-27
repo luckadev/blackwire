@@ -4,9 +4,9 @@ Use a [avaliação alpha.7](https://github.com/luckadev/blackwire/releases/tag/v
 
 A alpha.7 permite interromper vídeo durante a escolha de uma tela. Se o seletor for modal, cancele pelo sistema. Antes de mudar o cargo do apresentador, encerre a live. O prazo para interromper uma live depende de o aplicativo receber o evento e iniciar uma consulta. Confira os [limites](../SECURITY.md).
 
-Na avaliação anterior, os [EXEs públicos](https://github.com/luckadev/blackwire/actions/runs/52154410083/job/161272631075) preservaram a conta de convidado ao atualizar o Windows da alpha.4 para a alpha.5. O [APK público e um cliente Chromium](https://github.com/luckadev/blackwire/actions/runs/52154271309/job/161272185281) trocaram mensagens pelo serviço hospedado. As chamadas e a escuta entre os instaladores em aparelhos físicos continuam pendentes.
+Em avaliações anteriores, os [EXEs públicos](https://github.com/luckadev/blackwire/actions/runs/52154410083/job/161272631075) preservaram a conta de convidado ao atualizar o Windows da alpha.4 para a alpha.5. O [APK público e um cliente Chromium](https://github.com/luckadev/blackwire/actions/runs/52154271309/job/161272185281) trocaram mensagens pelo serviço hospedado. As chamadas e a escuta entre os instaladores em aparelhos físicos continuam pendentes.
 
-Os [dois instaladores públicos da alpha.7](https://github.com/luckadev/blackwire/actions/runs/52172138169) passaram na recusa de cadastro sem criar conta. Investigar as [leituras de vídeo na chamada de voz após recusa](../benchmarks/alpha-7.md). Separar pacotes, cabeçalhos, bytes de conteúdo e quadros nas duas pontas.
+Os [dois instaladores públicos da alpha.7](https://github.com/luckadev/blackwire/actions/runs/52172138169) passaram na recusa de cadastro sem criar conta. No próximo ensaio em aparelho físico, conferir se a recusa deixa a voz ativa e a projeção encerrada. Um [pacote sem conteúdo de imagem](../benchmarks/android-projection.md#contadores-após-a-recusa) pode aparecer mesmo numa chamada de voz.
 
 ## Laboratório de tela no Android
 

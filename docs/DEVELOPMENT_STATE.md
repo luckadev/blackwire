@@ -7,7 +7,7 @@ A [alpha.7](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.7) �
 ## Avaliação 0.1.0-alpha.7
 
 * **TESTED** · [Resultados, hashes e limites da publicação](../benchmarks/alpha-7.md). O EXE usa o diretório anterior e o APK tem uma chave de teste própria. O código de distribuição permanente continua separado.
-* **IN DEVELOPMENT** · [Contadores de vídeo depois da recusa](https://github.com/luckadev/blackwire/actions/runs/52171244894/job/161326619733). A verificação composta não passou em todas as execuções do laboratório. A medição do receptor em questão mostrou zero bytes de imagem e zero quadros.
+* **TESTED** · A [análise da recusa](../benchmarks/android-projection.md#contadores-após-a-recusa) isolou um pacote de 279 bytes sem conteúdo de vídeo. O teste de regressão verifica quadros, bytes de conteúdo, faixas e serviço de projeção. A mudança afeta o laboratório e não altera os binários.
 * **EXPERIMENTAL** · Envio de tela em primeiro plano no Android. A área projetada pode incluir notificações. Cada nova transmissão requer consentimento no aplicativo e no Android.
 * **IN DEVELOPMENT** · Escuta humana, reconexão por troca de rede, interrupção pelo sistema em aparelhos reais e escolha de janela no Windows 11. O [roteiro manual](QA.md) continua pendente.
 * **BLOCKED** · Provisionamento da identidade de assinatura Android permanente e assinatura reconhecida do EXE. A cota gratuita de email limita o acesso por cadastro. Não há relay de produção para redes restritivas.

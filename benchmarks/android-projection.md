@@ -77,3 +77,18 @@ O fluxo comum usa apenas **Voltar** no seletor de captura do sistema. A confirma
 3. Testar tela dividida, rotação, bloqueio, ocultação, rebaixamento do apresentador, perda da conversa e parada durante a escolha. Um seletor que oculte o aplicativo pode encerrar a chamada. O compartilhamento em segundo plano está fora do escopo atual. Nunca tentar capturar conteúdo protegido ou registrar imagens da conversa.
 
 A coordenação integrou o ciclo de vida e a chamada. Três agentes trabalharam no leitor nativo, na ponte do navegador e nas recusas de permissão. Foram usados a skill do repositório, TDD, CI/CD, REA e humanizer. Os ensaios utilizaram o repositório público, runners padrão e instâncias descartáveis, sem novas contas no piloto. Custo adicional obrigatório de R$ 0. Consulte [custos](../docs/COSTS.md), [estado](../docs/DEVELOPMENT_STATE.md) e [segurança](../SECURITY.md).
+
+## Contadores após a recusa
+
+O [teste de publicação](https://github.com/luckadev/blackwire/actions/runs/52170688006/job/161326312616) recusou a projeção tanto no aplicativo quanto no seletor sem interromper a voz. Em outras execuções, a verificação falhou mesmo sem imagem visível. A [separação das condições](https://github.com/luckadev/blackwire/actions/runs/52171244894/job/161326619733) indicou atividade nos contadores de vídeo de saída do Android e entrada do Chromium. Não havia faixa de vídeo no emissor, prévia ou reprodutor remoto ligado a uma fonte.
+
+Na [medição dos dois clientes](https://github.com/luckadev/blackwire/actions/runs/52172126455/job/161329441277), o teste recusou a projeção no primeiro aviso, antes de abrir o seletor. A verificação antiga falhou. A leitura inicial e a primeira leitura após a recusa mostraram os contadores de envio zerados. O gerenciador de projeção estava ocioso, sem serviço de captura em execução. Depois de mais 4,7 segundos, os clientes relataram os valores acumulados abaixo.
+
+| Origem dos contadores | Pacotes | Cabeçalho e preenchimento em bytes | Conteúdo em bytes | Quadros | Quadros-chave |
+|---|---:|---:|---:|---:|---:|
+| Android, envio | 1 | 279 | 0 | 0 | 0 |
+| Chromium, recepção | 1 | 279 | 0 | 0 | 0 |
+
+O [W3C separa os bytes de cabeçalho e preenchimento no envio](https://www.w3.org/TR/webrtc-stats/#dom-rtcoutboundrtpstreamstats-headerbytessent) e [na recepção](https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-headerbytesreceived) dos bytes do conteúdo RTP. A [seção 5.1 da RFC 3550](https://www.rfc-editor.org/rfc/rfc3550.html#section-5.1) define os 12 primeiros bytes obrigatórios do cabeçalho. Os contadores observados são compatíveis com um pacote sem imagem. Não revelam a finalidade do pacote, nem permitem atribuir a primeira falha de publicação à mesma causa com certeza. O ensaio não coletou o conteúdo dos pacotes.
+
+A [regra do laboratório](../qa/android-call/denial.mjs) exige zero bytes de conteúdo, zero quadros enviados ou recebidos, zero quadros codificados ou decodificados e zero quadros-chave. Com pacotes presentes, o contador de cabeçalhos deve ser compatível com a quantidade de pacotes. O [controlador](../qa/android-call/run.mjs) confere os dois clientes, a faixa de microfone, a energia do sinal, o vínculo original, a falta de imagem na prévia e a ausência de captura no Android. O [teste dos contadores](https://github.com/luckadev/blackwire/actions/runs/52172914388/job/161332005247) rejeitou também o caso de um único byte de conteúdo, um único quadro e amostras incompletas. Passaram os 39 testes de código. Nenhuma alteração foi feita no cliente distribuído.

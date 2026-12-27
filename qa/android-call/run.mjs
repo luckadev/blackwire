@@ -1,3 +1,4 @@
+import {emptyVideo} from './denial.mjs'
 import { strict as assert } from 'node:assert'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
@@ -431,21 +432,37 @@ async function denyProjection(a,b){
     phase('Require ongoing bidirectional speech on the same peers without video or projection')
     const voice=await sample()
     assert.ok(voice.every(s=>s.rms>0.001))
-    for(const p of [a,b]){
-      assert.ok(await p.evaluate(async()=>{
-        const pc=window.labPeer()
-        if(!pc||pc!==window.sharePeer||pc.connectionState!=='connected')return false
-        if(pc.getSenders().some(sender=>sender.track?.kind==='video'))return false
-        if(!pc.getSenders().some(sender=>sender.track?.kind==='audio'&&sender.track.readyState==='live'&&sender.track.enabled))return false
-        for(const r of (await pc.getStats()).values()){
-          if(r.kind!=='video')continue
-          if(r.type==='outbound-rtp'&&(r.bytesSent||r.framesEncoded||r.packetsSent))return false
-          if(r.type==='inbound-rtp'&&(r.bytesReceived||r.framesDecoded||r.packetsReceived))return false
-        }
-        return document.querySelector('#media')?.dataset.mode==='voice'&&
-          document.querySelector('[data-peer] video')?.dataset.source==='none'&&
-          !document.querySelector('video[aria-label="Prévia local"]')?.srcObject
-      }))
+    const checks=await Promise.all([a,b].map(p=>p.evaluate(async()=>{
+      const pc=window.labPeer()
+      if(!pc)return {result:{exists:false},video:[]}
+      const v=document.querySelector('[data-peer] video')
+      const result={
+        exists:true,original:pc===window.sharePeer,connected:pc.connectionState==='connected',
+        senderClear:!pc.getSenders().some(s=>s.track?.kind==='video'),
+        micActive:pc.getSenders().some(s=>s.track?.kind==='audio'&&s.track.readyState==='live'&&s.track.enabled),
+        voice:document.querySelector('#media')?.dataset.mode==='voice',
+        sourceNone:v?.dataset.source==='none',detached:!!v&&!v.srcObject&&v.hidden&&v.paused,
+        noPreview:!document.querySelector('video[aria-label="Prévia local"]')?.srcObject
+      }
+      const video=[]
+      for(const r of (await pc.getStats()).values()){
+        if(r.kind!=='video'||!['outbound-rtp','inbound-rtp'].includes(r.type))continue
+        const outbound=r.type==='outbound-rtp'
+        video.push({outbound,bytes:outbound?r.bytesSent:r.bytesReceived,
+          headers:outbound?r.headerBytesSent:r.headerBytesReceived,
+          packets:outbound?r.packetsSent:r.packetsReceived,
+          processed:outbound?r.framesEncoded:r.framesDecoded,
+          frames:outbound?r.framesSent:r.framesReceived,
+          keyframes:outbound?r.keyFramesEncoded:r.keyFramesDecoded,
+          retransmitted:outbound?r.retransmittedBytesSent:r.retransmittedBytesReceived})
+      }
+      return {result,video}
+    })))
+    console.log('Capture denial by endpoint: Chromium, Android',JSON.stringify(checks))
+    for(const {result,video} of checks){
+      for(const [name,ok] of Object.entries(result))assert.equal(ok,true,name)
+      assert.ok(video.some(r=>r.outbound),'Expected video transceiver statistics')
+      assert.ok(video.every(emptyVideo),'Video payload, frames or inconsistent RTP counters after denial')
     }
     await projectionIdle()
     assert.ok(await share.isEnabled())

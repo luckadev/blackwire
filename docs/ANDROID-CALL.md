@@ -6,6 +6,8 @@ O [teste do controle do sistema no Android 16](https://github.com/luckadev/black
 
 Na [nova verificação em Android 15](https://github.com/luckadev/blackwire/actions/runs/52167868576/job/161315742440), o teste exigiu que as faixas de câmera e microfone tivessem terminado antes da segunda chamada. O diálogo de autorização apareceu na primeira consulta, concluída em 3.258 ms. A procura pelo diálogo obrigatório usa o tempo decorrido em vez de um número fixo de leituras. A [falha anterior e a repetição](../benchmarks/remote-video-stop.md) ficaram registradas. O prazo do laboratório não altera o pedido de consentimento no aplicativo.
 
+Após recusar a projeção, cada cliente informa apenas [contadores de conteúdo e transporte](../benchmarks/android-projection.md#contadores-após-a-recusa) e estados dos controles. Um pacote sem conteúdo pode aparecer. Nenhum byte de conteúdo de vídeo, quadro enviado ou recebido é admitido.
+
 Este ensaio usa o aplicativo para cadastrar duas contas em uma instância descartável, aceitar amizade, trocar mensagens em ambos os sentidos e entrar por convite numa sala privada onde o anfitrião já fala. O cliente móvel é um WebView no emulador Android 15 x86_64. O outro cliente é Chromium num processo separado do mesmo runner. O banco, o Auth, o Realtime e o transporte WebRTC são reais. Os microfones e as câmeras são virtuais.
 
 O [teste da parada no receptor](../benchmarks/remote-video-stop.md) verifica o vínculo com a fonte, o modo de exibição e o áudio. Consulte [o guia da alpha.7](ANDROID-SCREEN.md) para distinguir o APK de teste conectado ao piloto da cópia usada pelo laboratório.

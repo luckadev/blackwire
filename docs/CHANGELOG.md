@@ -1,5 +1,9 @@
 # Histórico de engenharia
 
+## Diagnóstico depois de recusar a tela
+
+O [teste do Android](../benchmarks/android-projection.md#contadores-após-a-recusa) agora verifica os bytes de conteúdo e os quadros separadamente dos cabeçalhos e do preenchimento RTP. A reprodução da falha encontrou um pacote sem dados de imagem. O ensaio também exige que o vídeo remoto esteja desligado, pausado e sem fonte. A mudança é exclusiva dos testes.
+
 ## Avaliação 0.1.0-alpha.7
 
 A [alpha.7](../benchmarks/alpha-7.md) reúne a parada do vídeo recebido e a projeção experimental no Android. O sistema pode incluir notificações na tela inteira. A [parada pelo Android 16](https://github.com/luckadev/blackwire/actions/runs/52169420128/job/161320780819) encerrou o serviço e a tela cheia do outro cliente no laboratório. O [acionamento de teste foi retirado](https://github.com/luckadev/blackwire/commit/546f3a5eed2715a70bee6456d916ff2b2da43718). A instalação de teste usa o nome BLACKWIRE A7 e um perfil separado. O diretório no Windows permanece o mesmo.
