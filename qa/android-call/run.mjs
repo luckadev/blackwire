@@ -572,7 +572,10 @@ async function test(){
   const resumed=await sample()
   if(process.env.BW_MARKERS!=='1'){
     for(const p of [a,b])await p.evaluate(()=>{window.sharePeer=window.labPeer()})
-    if(process.env.BW_PATTERNS==='1')await checkPattern(a,b)
+    if(process.env.GITHUB_REF==='refs/heads/qa/projection-system-stop'){
+      const {realDisplay}=await import('./real-display.mjs')
+      await realDisplay({a,b,pkg,androidAsync,phase,sample,projectionPrompt,projectionIdle,snapshot,grants})
+    }else if(process.env.BW_PATTERNS==='1')await checkPattern(a,b)
     else await denyProjection(a,b)
   }
   phase('Start both cameras and accept the Android system request')
@@ -644,7 +647,7 @@ async function test(){
 try{
   await test()
 }catch(error){
-  const line=error.stack?.match(/qa\/android-call\/run\.mjs:(\d+):\d+/)
+  const line=error.stack?.match(/qa\/android-call\/(?:run|real-display)\.mjs:(\d+):\d+/)
   console.error('Failed stage:',stage,'category',error.name,'page errors',failures,'runner line',line?.[1])
   for(const p of [desktopPage,phone])if(p&&!p.isClosed()){
     console.log('Aggregate client state',await snapshot(p).catch(()=>null))
