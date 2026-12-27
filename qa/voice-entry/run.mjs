@@ -134,7 +134,32 @@ try{
     assert.deepEqual(observed,[['hello',false],['attach',false]])
   }
 
+  await control('hold').focus()
+  await page.keyboard.down('Space')
+  await control('ptt').focus()
+  await page.keyboard.down('Space')
+  await page.keyboard.up('Space')
+  await check('Repeated Space lands on mode switch',false)
   await quietJoin('muted')
+  const audio=page.locator('#a details.bw-sound')
+  await audio.locator('summary').click()
+  await page.evaluate(()=>{
+    const devices=navigator.mediaDevices
+    const next=devices.getUserMedia
+    devices.getUserMedia=async options=>{
+      devices.getUserMedia=next
+      await new Promise(resolve=>{window.acceptInput=resolve})
+      return next(options)
+    }
+  })
+  await audio.locator('[data-device=audioinput]').selectOption({index:1})
+  await page.waitForFunction(()=>!!window.acceptInput)
+  await control('mic').evaluate(button=>button.click())
+  await check('Pending input does not open old muted microphone',false)
+  if(await control('mic').getAttribute('aria-pressed')==='false')await control('mic').click()
+  await page.evaluate(()=>window.acceptInput())
+  await page.waitForFunction(()=>!document.querySelector('#a [data-device=audioinput]').hasAttribute('aria-busy'))
+  await check('Switched microphone remains muted',false)
   await control('mic').click()
   await check('First explicit unmute',true)
   await quietJoin('ptt')
