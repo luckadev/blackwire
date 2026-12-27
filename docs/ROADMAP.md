@@ -1,6 +1,6 @@
 # Plano de trabalho
 
-A [alpha.3](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.3) é a versão de avaliação recomendada. O [estado por função](DEVELOPMENT_STATE.md) registra resultados e limites. A fase 02 segue aberta. O laboratório cobre voz em três navegadores e uma chamada de áudio e vídeo entre Android e Chromium. A escuta em aparelhos reais é prioridade. Verificar também mudança de rede, Bluetooth, bloqueio de tela e interrupção do compartilhamento no Windows antes de aumentar o número de pessoas ou ampliar o acesso público. A distribuição permanente da fase 08 depende de credenciais e hardware.
+A [alpha.3](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.3) é a versão de avaliação recomendada. O [estado por função](DEVELOPMENT_STATE.md) registra resultados e limites. A fase 02 segue aberta. O laboratório cobre voz em três navegadores, a reprodução no WebView2 e chamadas entre Chromium e emuladores Android 15 e 16. Os testes com instaladores públicos cobrem o perfil e a atualização no Windows, além de amizade, mensagens e reinício no Android. A escuta em aparelhos reais é prioridade. Verificar também mudança de rede, Bluetooth, bloqueio de tela e interrupção do compartilhamento no Windows antes de aumentar o número de pessoas ou ampliar o acesso público. A distribuição permanente da fase 08 depende de credenciais e hardware.
 
 | Fase | Entrega e critério |
 |---|---|

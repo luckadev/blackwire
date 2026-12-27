@@ -2,6 +2,10 @@
 
 ## Avaliação 0.1.0-alpha.3
 
+* O [teste de vídeo prolongado](https://github.com/luckadev/blackwire/actions/runs/52144932766/job/161242221854) contou quadros enviados ao compositor após a troca da câmera. O [relatório](../benchmarks/alpha-3.md) inclui a maior pausa, o salto do relógio de áudio no Android e os limites da medição. No [ensaio complementar Android 16](ANDROID-CALL.md), o sinal passou nos dois sentidos após a mudança de placa virtual.
+
+* O [APK publicado](https://github.com/luckadev/blackwire/actions/runs/52144535296/job/161240937990) trocou mensagens com um segundo cliente no serviço hospedado e recuperou o histórico após o reinício. Os [dois EXEs](https://github.com/luckadev/blackwire/actions/runs/52144518934/job/161240885553) mantiveram o mesmo perfil durante a instalação da alpha.3 sobre a alpha.2.
+
 * A [nova prévia](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.3) corrige a reprodução de voz com a câmera desligada. Os [resultados](../benchmarks/alpha-3.md) incluem a conferência dos downloads e as limitações observadas. A avaliação manual e a assinatura Android permanente seguem pendentes.
 
 * A [chamada entre Android 15 e Chromium](ANDROID-CALL.md) passou pelo teste de permissões, energia, mudo, reprodução, vídeo, troca de câmera e encerramento. O relay privado só existe durante o teste.

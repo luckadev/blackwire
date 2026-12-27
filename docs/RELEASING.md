@@ -8,7 +8,7 @@ A identidade Android de teste é separada. O identificador da alpha.3 termina em
 
 ### Atualização manual das avaliações
 
-Confira o [manifesto e os resultados dos testes](../benchmarks/alpha-3.md). No Windows, encerre o cliente antes de executar o instalador. O [ensaio anterior da alpha.1 para a alpha.2](https://github.com/luckadev/blackwire/actions/runs/52066286201/job/160990521993) manteve o perfil. Evite voltar para binários anteriores com os mesmos dados sem testar a compatibilidade. Se a versão falhar, feche o cliente, preserve os dados e consulte os avisos da versão. Não há reversão automática.
+Confira o [manifesto e os resultados dos testes](../benchmarks/alpha-3.md). No Windows, encerre o cliente antes de executar o instalador. O [ensaio anterior da alpha.1 para a alpha.2](https://github.com/luckadev/blackwire/actions/runs/52066286201/job/160990521993) manteve o perfil. O [ensaio com a alpha.2 e a alpha.3](https://github.com/luckadev/blackwire/actions/runs/52144518934/job/161240885553) também confirmou a continuidade da sessão e a saída após a atualização. Evite voltar para binários anteriores com os mesmos dados sem testar a compatibilidade. Se a versão falhar, feche o cliente, preserve os dados e consulte os avisos da versão. Não há reversão automática.
 
 No Android, use o ícone **BLACKWIRE A3**. Os três APKs têm perfis e chaves separados. A instalação não migra sessões. Mantenha os aplicativos antigos caso precise das contas de convidado que ficaram neles.
 
