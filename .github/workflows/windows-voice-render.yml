@@ -1,0 +1,54 @@
+name: Windows WebView2 receive test
+on:
+  push:
+    branches: [qa/windows-voice-render]
+permissions:
+  contents: read
+concurrency:
+  group: windows-voice-render
+  cancel-in-progress: false
+jobs:
+  receiver:
+    if: github.repository == 'luckadev/blackwire' && github.actor == github.repository_owner && github.run_attempt == 1
+    runs-on: windows-2025
+    timeout-minutes: 10
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build an isolated receiver from the desktop host and the media module
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm ci --ignore-scripts
+          ./node_modules/.bin/eslint qa/windows-voice-render
+          node qa/windows-voice-render/stage.mjs
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+      - name: Check the runtime and compile the disposable WinForms host
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $client = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $versions = Get-ItemPropertyValue -Path "HKLM:\SOFTWARE\WOW6432Node\$client","HKCU:\Software\$client" -Name pv -ErrorAction SilentlyContinue
+          if (-not ($versions | Where-Object { [version]$_ -gt [version]'0.0.0.0' })) {
+            $bootstrapper = Join-Path $env:BW_RENDER_LAB 'MicrosoftEdgeWebview2Setup.exe'
+            Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper
+            $cert = Get-AuthenticodeSignature -LiteralPath $bootstrapper
+            if ($cert.Status -ne 'Valid' -or $cert.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') {
+              throw 'Invalid WebView2 installer signature.'
+            }
+            $runtime = Start-Process -FilePath $bootstrapper -ArgumentList '/silent /install' -PassThru -WindowStyle Hidden
+            if (-not $runtime.WaitForExit(120000) -or $runtime.ExitCode -ne 0) { throw 'Runtime unavailable.' }
+          }
+          dotnet publish "$env:BW_RENDER_LAB\apps\desktop\Blackwire.csproj" -c Release -r win-x64 --self-contained true -o "$env:BW_RENDER_LAB\receiver"
+      - name: Measure synthetic audio received from an independent Edge process
+        shell: pwsh
+        run: node qa/windows-voice-render/run.mjs
