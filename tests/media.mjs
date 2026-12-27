@@ -75,6 +75,79 @@ async function level(page, seconds = 2.2) {
   throw new Error('No progress in inbound sample time')
 }
 
+// Keep signaling online throughout a prolonged loss of the selected media path.
+// The app must replace the failed pair by itself. No calls to leave/join,
+// RTCPeerConnection.close, restartIce, SDP setters or application test hooks.
+async function longInterruption(pages, configure) {
+  const probe = () => Promise.all(pages.map(p => p.evaluate(() => window.iceProbe())))
+  const audio = () => Promise.all(pages.map(p => p.evaluate(() => window.inboundAudio(true))))
+  const initial = await probe()
+  const generation = initial.map(r => r.history.length)
+  const connected = r => r.active.length === 1 && r.active[0].connection === 'connected' &&
+    ['connected','completed'].includes(r.active[0].ice)
+  const negotiated = (r, i) => r.history.length > generation[i] && r.active.length === 1 &&
+    r.active[0].signaling === 'stable' && ['offer','answer'].includes(r.active[0].local) &&
+    ['offer','answer'].includes(r.active[0].remote) && r.active[0].local !== r.active[0].remote
+  assert.ok(initial.every(connected), 'No established pair before extended loss')
+  const start = performance.now()
+  const elapsed = () => Math.round(performance.now() - start)
+  let interruptedAt, negotiatedAt
+  try {
+    await configure(100)
+    await delay(1400)
+    const stopped = await audio()
+    await delay(4000)
+    const stalled = await audio()
+    for (const [i,s] of stopped.entries()) {
+      assert.ok(s?.bytes > 0 && s?.packets > 0, 'Missing initial RTP')
+      assert.equal(stalled[i]?.bytes, s.bytes, 'Extended loss did not stop payload')
+      assert.equal(stalled[i]?.packets, s.packets, 'Extended loss did not stop packets')
+    }
+    while (elapsed() < 65000) {
+      const observed = await probe()
+      const old = observed.map((r,i) => r.history[generation[i]-1])
+      if (!interruptedAt && old.every(trace => trace.ice.some(state => ['disconnected','failed'].includes(state)))) {
+        interruptedAt = elapsed()
+        console.log('Both original ICE paths interrupted, ms and states', interruptedAt, old.map(t => t.ice))
+      }
+      if (observed.every(negotiated)) {
+        negotiatedAt = elapsed()
+        const roles = observed.map(r => r.active[0].local).sort()
+        assert.deepEqual(roles, ['answer','offer'])
+        console.log('Automatic replacement negotiated during loss, ms and roles', negotiatedAt, roles)
+        break
+      }
+      await delay(250)
+    }
+    for (const p of pages) assert.equal(await p.locator('#network').getAttribute('data-ok'), 'true')
+    if (!interruptedAt || !negotiatedAt) console.log('Extended loss diagnostics', JSON.stringify(await probe()))
+    assert.ok(interruptedAt, 'Original ICE transports did not disconnect')
+    assert.ok(negotiatedAt, 'No new offer and answer during prolonged interruption')
+  } finally {
+    await configure(0)
+  }
+  const restoredAt = elapsed()
+  const first = await Promise.all(pages.map(p => progress(p, 'camera')))
+  const receiveMs = elapsed() - restoredAt
+  const levels = await Promise.all(pages.map(p => level(p)))
+  const last = await Promise.all(pages.map((p,i) => progress(p, 'camera', first[i].frames)))
+  const restored = await probe()
+  assert.ok(restored.every(connected) && restored.every(negotiated))
+  for (const [i,r] of restored.entries()) {
+    assert.ok(r.history.at(-1).ice.includes('checking'), 'No ICE checks on replacement pair')
+    assert.ok(levels[i] > 0.0001 && last[i].samples > first[i].samples && last[i].audio > first[i].audio)
+    assert.ok(last[i].videoBytes > first[i].videoBytes && last[i].frames > first[i].frames)
+  }
+  console.log('Extended loss recovery on both receivers', JSON.stringify({
+    lossMs: restoredAt, receiveMs, levels,
+    paths: restored.map((r,i) => ({
+      replacements: r.history.length - generation[i], ice: r.history.at(-1).ice,
+      frames: last[i].frames - first[i].frames, samples: last[i].samples - first[i].samples
+    }))
+  }))
+  return last
+}
+
 // Apply Chromium's WebRTC packet-loss emulation only inside the two CI browsers.
 // Prove a reception stall independently of the command's return status.
 async function networkLab(pages) {
@@ -87,7 +160,14 @@ async function networkLab(pages) {
   })))
   await configure(0)
   const stats = () => Promise.all(pages.map(p => p.evaluate(() => window.inboundAudio())))
-  return async () => {
+  return async (prolonged = false) => {
+    if (prolonged) {
+      try {
+        return await longInterruption(pages, configure)
+      } finally {
+        await Promise.all(sessions.map(s => s.detach()))
+      }
+    }
     const before = await stats()
     let stop, end
     try {
@@ -184,15 +264,17 @@ export async function verifyMedia({ a, b }) {
     await leave(a)
 
     // Reverse the order of entry. Both sides must receive audio and video.
+    const interruptVideo = await networkLab([a,b])
     await enter(b, 'video')
     await enter(a, 'video')
     const cams = await Promise.all([progress(a, 'camera'), progress(b, 'camera')])
     console.log('Bidirectional video RTP, synthetic cameras', cams)
 
+    const recovered = await interruptVideo(true)
     await a.bringToFront()
     await control(a, 'screen').click()
     await a.locator(root + ' strong[data-source="screen"]').waitFor({ timeout: 15000 })
-    const first = await progress(b, 'screen', cams[1].frames)
+    const first = await progress(b, 'screen', recovered[1].frames)
     const next = await progress(b, 'screen', first.frames)
     assert.ok(next.videoBytes > first.videoBytes)
     console.log('Display capture fixture, decoded frames after source change', next.frames - first.frames)
