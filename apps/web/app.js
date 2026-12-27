@@ -242,8 +242,13 @@ async function refresh() {
           directory()
           notify('Seu acesso à conversa foi encerrado.')
         } else {
-          const visible=new Set(memberRows.filter(m=>m.room_id===s.id&&m.joined&&person(m.user_id)).map(m=>m.user_id))
+          const roster=members(s.id)
+          const visible=new Set(roster.filter(m=>m.joined&&person(m.user_id)).map(m=>m.user_id))
+          const pending=new Set(roster.filter(m=>!m.joined).map(m=>m.id))
           for (const old of previous.members.filter(m=>m.room_id===s.id)) {
+            // disconnect rejects future signals for the rest of this call.
+            // Skip only an unchanged, still-pending invitation.
+            if (!old.joined&&pending.has(old.id)) continue
             if (!visible.has(old.user_id)) s.media?.disconnect(old.user_id)
           }
           s.rows=s.rows.filter(r=>visible.has(r.author)||!previous.profiles[r.author])
