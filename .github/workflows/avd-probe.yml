@@ -1,0 +1,39 @@
+name: Virtual audio adapter test
+on:
+  push:
+    branches: [qa/avd-probe]
+permissions:
+  contents: read
+jobs:
+  adapter:
+    if: github.repository == 'luckadev/blackwire' && github.actor == github.repository_owner
+    strategy:
+      fail-fast: false
+      matrix:
+        card: ['VirtioSndCard', '-VirtioSndCard']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CARD: ${{ matrix.card }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Build an emulator-only activity with no network access
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install --no-install-recommends -y pulseaudio pulseaudio-utils xvfb xauth libxcb-cursor0 libxkbcommon-x11-0
+          lab="$(mktemp -d "$RUNNER_TEMP/adapter.XXXXXXXX")"
+          echo "BW_LAB=$lab" >> "$GITHUB_ENV"
+          mkdir -p "$lab/apps" "$lab/dist"
+          cp -R apps/android "$lab/apps/"
+          cp qa/avd-probe/MainActivity.java "$lab/apps/android/"
+          cd "$lab"
+          sed -i '/permission.INTERNET/d; /permission.CAMERA/d; /permission.MODIFY_AUDIO_SETTINGS/d' apps/android/AndroidManifest.xml
+          sed -Ei 's/package\+=\.alpha[0-9]+\.test/package+=.avdprobe.test/' apps/android/build.sh
+          for file in index.html app.js NOTICES.txt; do echo 'lab' > "dist/$file"; done
+          bash apps/android/build.sh test 0.0.0-probe 1
+          mv artifacts/Blackwire-Android-universal-test.apk lab.apk
+      - name: Measure microphone and voice communication sources with consent
+        run: bash qa/avd-probe/boot.sh
