@@ -11,4 +11,7 @@
 
 ## Após a pré-release
 
-* Ampliado o teste de áudio para medir a energia das amostras recebidas, o silêncio durante o mute e a retomada. Consultar o job de comunicação do respectivo commit para ver o resultado.
+* Ampliado o teste de áudio para medir a energia das amostras recebidas, o silêncio durante o mute e a retomada. A [primeira medição](https://github.com/luckadev/blackwire/actions/runs/52062490342) falhou ao avaliar o resultado assíncrono. Após aguardar a conclusão de cada leitura de estatísticas, a [nova execução](https://github.com/luckadev/blackwire/actions/runs/52062727096) passou.
+* Confirmados o [acesso público aos sete arquivos](https://github.com/luckadev/blackwire/actions/runs/52062660967) e a [conversa entre APK e Chromium](https://github.com/luckadev/blackwire/actions/runs/52062104149). Ambos usam identidades sintéticas no segundo ensaio. As rotinas de piloto consomem cota e não são executadas em pull requests.
+* O [ensaio no Windows](https://github.com/luckadev/blackwire/actions/runs/52062691308) não conseguiu ler o identificador imediatamente após a indicação de rede. O teste agora espera o perfil e o estado de conexão separadamente. Na [segunda execução](https://github.com/luckadev/blackwire/actions/runs/52062950536), o EXE baixado da versão pública restaurou o perfil após a reinicialização e confirmou a saída e a desinstalação. Ver [relatório](DEVELOPMENT_STATE.md).
+* A tag v0.1.0-alpha.1 permanece intacta. Os arquivos de teste e o registro de medições posteriores não alteraram os clientes publicados.

@@ -4,7 +4,7 @@
 
 Conversas privadas, salas por convite e chamadas WebRTC para grupos pequenos. O projeto é independente, está em avaliação e usa licença MIT para o código próprio. O nome é provisório.
 
-[Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
+[Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Medições e hashes](benchmarks/alpha-1.md) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
 
 ## Conversar com alguém
 
@@ -20,7 +20,7 @@ O convidado pode criar uma sala privada e um grupo, entrar em salas por convite 
 A [prévia de avaliação v0.1.0-alpha.1](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.1) está disponível para [Windows x64](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.1/Blackwire-Windows-x64.exe) e [Android de teste](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.1/Blackwire-Android-universal-test.apk). Confira o hash de cada download com [SHA256SUMS](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.1/SHA256SUMS) e descarte arquivos que não coincidam. Os hashes ajudam a detectar arquivos alterados. Não substituem uma assinatura reconhecida.
 
 * **Windows x64** usa instalador por usuário e requer WebView2. O EXE não tem assinatura Authenticode. O sistema pode exibir avisos. [Detalhes do cliente](apps/desktop/README.md).
-* **Android 11 ou superior** usa APK universal com código DEX, compatível com ARM64. O pacote de avaliação termina em .test e usa uma chave efêmera. Outras compilações poderão exigir desinstalação. A conta de convidado se perde nesse processo. [Detalhes do APK](apps/android/README.md).
+* **Android 11 ou superior** usa APK universal com código DEX, compatível com ARM64. O pacote de avaliação termina em .test e usa uma chave efêmera. Uma nova compilação assinada com outra chave exige desinstalação. A conta de convidado se perde nesse processo. [Detalhes do APK](apps/android/README.md).
 
 Não use o piloto para dados confidenciais. O servidor consegue acessar o histórico. A tela no Android, o envio de áudio do sistema, o controle de várias câmeras, o relay e notificações de fundo seguem pendentes. Não há atualização silenciosa.
 

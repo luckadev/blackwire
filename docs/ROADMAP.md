@@ -1,5 +1,7 @@
 # Plano de trabalho
 
+A [avaliação alpha.1](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.1) está pública. O [estado por função](DEVELOPMENT_STATE.md) tem precedência sobre o planejamento abaixo. A fase 01 tem evidência de troca de mensagens com o aplicativo Android e um segundo cliente. As fases de mídia seguem abertas até haver confirmação com duas pessoas. A distribuição permanente da fase 08 depende de credenciais e hardware.
+
 | Fase | Entrega e critério |
 |---|---|
 | 00 | Fundação, pesquisa, limites gratuitos, nome provisório e builds reproduzíveis em nuvem |

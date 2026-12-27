@@ -29,3 +29,9 @@ Usar apenas [runners padrão de repositório público](https://docs.github.com/e
 ## Controle de uso
 
 Acompanhar no painel da organização o tamanho do banco, o tráfego, as conexões e as mensagens. Quando uma cota chegar a 70%, revisar retenção e volume de eventos. A 90%, restringir novos ingressos e uploads. Esses procedimentos são manuais até que haja monitoramento automatizado. Registrar no checkpoint apenas totais agregados e manter os serviços fora de planos cobrados por uso.
+
+## Medição do piloto
+
+Na consulta agregada de 27/12/2026 às 05h30 UTC, o projeto registrou seis convidados no dia, de 24 permitidos. O banco ocupava 13.063.859 bytes segundo pg_database_size e as dez tabelas do esquema público tinham RLS habilitado. Isso equivale a 25% da cota interna diária de cadastro e aproximadamente 13,1 MB de banco, incluindo objetos de sistema. Essa consulta não mede tráfego ou consumo mensal da organização. Os ensaios hospedados tiveram contas sintéticas próprias e foram encerrados. Sair não apaga perfis ou mensagens. A massa de teste descartável de CI não ocupa o banco hospedado.
+
+O [EXE e o APK de avaliação](../benchmarks/alpha-1.md) ocupam 37.722.767 bytes somados. O verificador de downloads não depende de plano pago e não executa os arquivos baixados. Não ativar ensaios recorrentes no backend hospedado sem orçamento de cota e uma política de retenção.

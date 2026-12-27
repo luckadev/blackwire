@@ -1,6 +1,6 @@
 # Estado de BLACKWIRE Rooms
 
-Projeto em avaliação. O objetivo persistente é comunicação verificável entre duas pessoas em clientes independentes. A linha de base é o [código 7072a80](https://github.com/luckadev/blackwire/tree/7072a806ecdb6c250f7500a00e74b5121a057148). As fases 01 a 04 têm cobertura parcial. A validação humana da primeira chamada continua aberta.
+Projeto em avaliação. O objetivo persistente é comunicação verificável entre duas pessoas em clientes independentes. A [prévia pública](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.1) corresponde ao [código 1d247e0](https://github.com/luckadev/blackwire/tree/1d247e090bef7096b9d13b78590879e0d1621c8d). Consulte as [medições reproduzíveis e a verificação dos downloads](../benchmarks/alpha-1.md). As fases 01 a 04 têm cobertura parcial. A validação humana da primeira chamada continua aberta.
 
 [Repositório](https://github.com/luckadev/blackwire) · [Releases](https://github.com/luckadev/blackwire/releases) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
 
@@ -21,6 +21,13 @@ Projeto em avaliação. O objetivo persistente é comunicação verificável ent
 
 A inspeção REA da [versão publicada](https://github.com/luckadev/blackwire/actions/runs/52061899815/job/160976708252) analisou o arquivo JavaScript de 262.286 bytes e 70.221 nós de sintaxe sem erro de análise. Isso não certifica a ausência de falhas de segurança. O [teste adicional de Windows](https://github.com/luckadev/blackwire/actions/runs/52062110504/job/160977300028) abriu o consentimento de convidado no cliente instalado, fechou sem criar conta e confirmou a desinstalação.
 
+### Verificações posteriores à publicação
+
+* **TESTED** · [Android e Chromium independentes](https://github.com/luckadev/blackwire/actions/runs/52062104149/job/160977280307) no servidor hospedado. A automação Android abriu e cancelou o aviso inicial, criou um convidado de teste, confirmou a amizade e trocou mensagens com o outro processo. O aplicativo recuperou a sessão e as duas mensagens após reiniciar. Ambos saíram. APK recompilado com o mesmo código do produto, emulador API 35, sem câmera nem microfone.
+* **TESTED** · [Áudio e retorno da rede](https://github.com/luckadev/blackwire/actions/runs/52062727096/job/160979271315). Em dois navegadores, a energia recebida caiu a zero quando o emissor silenciou o microfone e voltou após a reativação. A conexão da aplicação voltou ao estado online e o áudio estava ativo. Não houve mudança física de rede.
+* **VALIDATED** · [Integridade pública](https://github.com/luckadev/blackwire/actions/runs/52062660967/job/160979052559). O runner sem credenciais baixou os sete arquivos e verificou hashes, SBOM, assinatura APK v3, versão, avisos e correspondência com o JavaScript analisado.
+* **TESTED** · [EXE baixado de Releases](https://github.com/luckadev/blackwire/actions/runs/52062950536/job/160980007868). Testado no runner Windows Server 2025. Hash confirmado antes da instalação, consentimento cancelado e aceito, conta de teste criada, indicador Online, mesmo identificador após fechar e reabrir, saída e desinstalação. Não houve chamada com o Android neste teste.
+
 ## Medições e validade
 
 Na [execução de publicação](https://github.com/luckadev/blackwire/actions/runs/52061899815/job/160976708666), a entrega de oito mensagens variou de 72 a 849 ms. Os receptores registraram 25.440 e 29.760 amostras em 2.143 ms incluindo inicialização e coleta. O servidor recusou sinalização após revogação de permissão.
@@ -29,7 +36,7 @@ Na execução 52061283067, oito envios pela interface levaram de 142 a 852 ms at
 
 ## Operação
 
-GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. O piloto usou dois cadastros de convidado da cota interna de 24 por dia UTC. A maior parte dos testes usa infraestrutura descartável dentro do Actions. Sem Codespace ativo criado pelo projeto. Consumo mensal de tráfego, minutos e armazenamento não aferido neste relatório. Conferir os painéis e [limites](COSTS.md) antes de ampliar o uso. Nenhuma contratação automática.
+GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Na consulta agregada de 27/12/2026 às 05h30 UTC, o projeto registrou seis convidados no dia, de 24 permitidos. O banco ocupava 13.063.859 bytes segundo pg_database_size e as dez tabelas do esquema público tinham RLS habilitado. A maior parte dos testes usa infraestrutura descartável dentro do Actions. Sem Codespace ativo criado pelo projeto. Consumo mensal de tráfego, minutos e armazenamento não aferido neste relatório. Conferir os painéis e [limites](COSTS.md) antes de ampliar o uso. Nenhuma contratação automática.
 
 A coordenação integrou frentes paralelas de infraestrutura e testes nativos, pesquisa de mídia, inspeção REA e revisão de acesso. As revisões foram feitas por agentes de software. Recursos usados incluem REA, Supabase, TDD, CI/CD, diagnóstico, revisão de código, design de interfaces, humanizer e a [skill de retomada](../.agents/skills/blackwire/SKILL.md). Consulte a [comparação técnica](../research/alternatives.md), [análise inicial](../research/reverse-engineering/001-rea.md) e [inspeção estática do pacote próprio](../research/reverse-engineering/002-bundle.md). Nenhuma inspeção de serviço privado de terceiros.
 

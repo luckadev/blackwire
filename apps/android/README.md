@@ -12,9 +12,9 @@ bash apps/android/build.sh test 0.1.0-alpha 1
 bash apps/android/smoke.sh artifacts/Blackwire-Android-universal-test.apk
 ```
 
-A chave de teste dura dois dias e é descartada com o diretório temporário. O pacote de teste tem sufixo `.test`. Não o publique. O build verifica a assinatura, o alinhamento, o pacote, a atividade inicial, o DEX e a cópia do HTML. O teste no emulador exige que a tela de entrada apareça com WebRTC em contexto seguro, sem permissão de câmera ou microfone na abertura. Depois remove o pacote de teste.
+A chave de teste dura dois dias e é descartada com o diretório temporário. O pacote de teste tem sufixo `.test`. O [workflow de avaliação](../../.github/workflows/evaluation.yml) permite a prévia de teste explicitamente identificada v0.1.0-alpha.1. Nunca trate o pacote .test como distribuição com suporte a atualização. A chave não é recuperável. O build verifica a assinatura, o alinhamento, o pacote, a atividade inicial, o DEX e a cópia do HTML. O teste no emulador exige que a tela de entrada apareça com WebRTC em contexto seguro, sem permissão de câmera ou microfone na abertura. Depois remove o pacote de teste.
 
-Para distribuir, use um job confiável de release e uma chave persistente sob controle do mantenedor. O script espera os Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` e a impressão SHA-256 esperada do certificado em `ANDROID_CERT_SHA256`. Proteja a impressão de referência contra alterações não autorizadas. Não passe segredos a builds de pull requests. Use um versionCode maior a cada atualização e guarde uma cópia segura da chave fora dos artefatos.
+Para distribuir com uma identidade estável, use um job confiável de release e uma chave persistente sob controle do mantenedor. O script espera os Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` e a impressão SHA-256 esperada do certificado em `ANDROID_CERT_SHA256`. Proteja a impressão de referência contra alterações não autorizadas. Não passe segredos a builds de pull requests. Use um versionCode maior a cada atualização e guarde uma cópia segura da chave fora dos artefatos.
 
 ```bash
 bash apps/android/build.sh release 0.1.0-alpha 1
