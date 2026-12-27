@@ -1,0 +1,9 @@
+name: A7 denied display diagnostics
+on:
+  push:
+    branches: [qa/a7-denial-flags]
+permissions:
+  contents: read
+jobs:
+  deny:
+    uses: ./.github/workflows/android-call.yml

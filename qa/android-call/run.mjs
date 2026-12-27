@@ -431,22 +431,27 @@ async function denyProjection(a,b){
     phase('Require ongoing bidirectional speech on the same peers without video or projection')
     const voice=await sample()
     assert.ok(voice.every(s=>s.rms>0.001))
-    for(const p of [a,b]){
-      assert.ok(await p.evaluate(async()=>{
-        const pc=window.labPeer()
-        if(!pc||pc!==window.sharePeer||pc.connectionState!=='connected')return false
-        if(pc.getSenders().some(sender=>sender.track?.kind==='video'))return false
-        if(!pc.getSenders().some(sender=>sender.track?.kind==='audio'&&sender.track.readyState==='live'&&sender.track.enabled))return false
-        for(const r of (await pc.getStats()).values()){
-          if(r.kind!=='video')continue
-          if(r.type==='outbound-rtp'&&(r.bytesSent||r.framesEncoded||r.packetsSent))return false
-          if(r.type==='inbound-rtp'&&(r.bytesReceived||r.framesDecoded||r.packetsReceived))return false
-        }
-        return document.querySelector('#media')?.dataset.mode==='voice'&&
-          document.querySelector('[data-peer] video')?.dataset.source==='none'&&
-          !document.querySelector('video[aria-label="Prévia local"]')?.srcObject
-      }))
-    }
+    const checks=await Promise.all([a,b].map(p=>p.evaluate(async()=>{
+      const pc=window.labPeer()
+      if(!pc)return {exists:false}
+      const v=document.querySelector('[data-peer] video')
+      const result={
+        exists:true,original:pc===window.sharePeer,connected:pc.connectionState==='connected',
+        senderClear:!pc.getSenders().some(s=>s.track?.kind==='video'),
+        micActive:pc.getSenders().some(s=>s.track?.kind==='audio'&&s.track.readyState==='live'&&s.track.enabled),
+        zeroSent:true,zeroReceived:true,voice:document.querySelector('#media')?.dataset.mode==='voice',
+        sourceNone:v?.dataset.source==='none',detached:!!v&&!v.srcObject&&v.hidden&&v.paused,
+        noPreview:!document.querySelector('video[aria-label="Prévia local"]')?.srcObject
+      }
+      for(const r of (await pc.getStats()).values()){
+        if(r.kind!=='video')continue
+        if(r.type==='outbound-rtp'&&(r.bytesSent||r.framesEncoded||r.packetsSent))result.zeroSent=false
+        if(r.type==='inbound-rtp'&&(r.bytesReceived||r.framesDecoded||r.packetsReceived))result.zeroReceived=false
+      }
+      return result
+    })))
+    console.log('Capture denial by endpoint: Chromium, Android',JSON.stringify(checks))
+    for(const result of checks)assert.ok(Object.values(result).every(Boolean))
     await projectionIdle()
     assert.ok(await share.isEnabled())
     assert.equal((await share.textContent()).trim(),'Compartilhar tela')
