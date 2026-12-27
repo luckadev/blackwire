@@ -65,3 +65,11 @@ O [ensaio no Android 15](https://github.com/luckadev/blackwire/actions/runs/5215
 O teste envia Home com a confirmação pendente. O Chromium removeu o par antes da volta ao aplicativo. O controlador observou 9.031 ms entre o comando e a confirmação da saída remota. A medição inclui automação e comunicação entre clientes. Ela não indica o instante em que o microfone desligou. A mesma WebView retornou ao repouso, com o pedido negado, zero novas concessões, as duas faixas encerradas e o par fechado. As permissões do sistema permaneceram concedidas.
 
 O ensaio usou um relay restrito ao laboratório. Ainda falta verificar os indicadores do aparelho físico, a troca entre fone e alto-falante e a tela de bloqueio. O aplicativo encerra a chamada quando a atividade para. Não oferece chamadas contínuas em segundo plano.
+
+## Variação no tempo da troca de câmera
+
+Um [ensaio do candidato](https://github.com/luckadev/blackwire/actions/runs/52156919310/job/161280632643) encontrou duas câmeras no Android e excedeu o prazo na primeira troca. Os dois pares ainda estavam conectados e os dois reprodutores de voz estavam ativos. As estatísticas indicaram perda de pacotes nas duas pontas. Não há evidência de que isso tenha causado o erro. O diagnóstico não separa espera pelo botão, diálogo nativo e abertura da nova lente.
+
+A [repetição](https://github.com/luckadev/blackwire/actions/runs/52156919310/job/161284044320) também excedeu o prazo na mesma etapa. O [ensaio de publicação](https://github.com/luckadev/blackwire/actions/runs/52157776940/job/161283406774) passou pelas trocas, pela saída normal e pelo uso de Home. Uma execução bem-sucedida não elimina o risco intermitente. Na próxima investigação, registrar tempos e estados de cada etapa, sem imagens ou identificadores.
+
+O [teste de identidade entre instalações](https://github.com/luckadev/blackwire/actions/runs/52158300742/job/161285006490) usou dois pacotes modificados exclusivamente para o laboratório, com o serviço de autenticação no próprio runner. O convidado do primeiro permaneceu no primeiro após dois reinícios. O segundo abriu sem sessão. Veja o [relatório da avaliação](../benchmarks/alpha-6.md).

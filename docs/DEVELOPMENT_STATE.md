@@ -1,21 +1,27 @@
 # Estado de BLACKWIRE Rooms
 
-A [alpha.5](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.5) é a avaliação atual. O [código publicado](https://github.com/luckadev/blackwire/tree/d018804076d66c223086baf833d34c11ccf32c80) tem tag própria. O desenvolvimento continua na fase 02. Falta confirmar a comunicação entre duas pessoas em Windows 11 e Android ARM64. As fases de comunicação social, vídeo, live, Sessions, aplicativos nativos e distribuição ainda têm cobertura parcial.
+A [alpha.6](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.6) é a avaliação atual. O [código publicado](https://github.com/luckadev/blackwire/tree/440de43f050970e12e8f3bd1ddaa312f43e78e40) tem tag própria. O desenvolvimento continua na fase 02. Falta confirmar a comunicação entre duas pessoas em Windows 11 e Android ARM64. As fases de comunicação social, vídeo, live, Sessions, aplicativos nativos e distribuição ainda têm cobertura parcial.
 
-[Resultados e downloads](../benchmarks/alpha-5.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
+[Resultados e downloads](../benchmarks/alpha-6.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
 
-## Candidata 0.1.0-alpha.6
+## Avaliação 0.1.0-alpha.6
 
-Os pacotes da alpha.5 não incorporam as mudanças de cliente abaixo. **Desligue a câmera antes de abrir o seletor se não quiser continuar transmitindo. Encerre a live antes de mudar cargos.**
+O [relatório de avaliação](../benchmarks/alpha-6.md) reúne a publicação, a verificação dos arquivos públicos e os limites. **Encerre a live antes de mudar cargos.** Durante a escolha de uma tela, a câmera pode continuar transmitindo. Se precisar parar a imagem antes de abrir o seletor, use **Desligar câmera**.
 
 | Estado | Resultado |
 |---|---|
+| VALIDATED | [Nove etapas da publicação](https://github.com/luckadev/blackwire/actions/runs/52157776940), troca de mensagens entre contas, seis fluxos de voz, inspeção do pacote próprio, EXE e APK. Validação restrita às condições automatizadas do [relatório](../benchmarks/alpha-6.md). |
+| VALIDATED | [Sete downloads conferidos](https://github.com/luckadev/blackwire/actions/runs/52158735602/job/161286412029), assinatura v3 de teste do APK, versão, manifesto e inventário de componentes. |
+| TESTED | [EXE público sem acesso ao piloto](https://github.com/luckadev/blackwire/actions/runs/52158773439/job/161286531606) e [identidade de convidado em duas cópias de laboratório](https://github.com/luckadev/blackwire/actions/runs/52158300742/job/161285006490). Sem migração de conta e sem garantia para aparelhos físicos. |
 | TESTED | [Interrupção de vídeo](../benchmarks/capture-stop.md) durante a autorização e durante a troca da fonte. A voz continuou e a autorização tardia foi descartada em Chromium. |
 | TESTED | [Atualização de acesso à live](../benchmarks/live-access.md) com leitura de membros indisponível e resposta pendente. Falhas em consultas agrupadas podem interromper uma transmissão legítima. |
 | TESTED | [Entrada sem confirmação](https://github.com/luckadev/blackwire/actions/runs/52156919310/job/161280632751). O cliente encerrou as duas faixas locais em cerca de 15 segundos e outro apresentador conseguiu entrar após a limpeza do registro tardio. |
 | TESTED | [Windows Server 2025](WINDOWS-AUDIO.md) com duas recusas nativas de tela e voz sintética. [Android 15 emulado](ANDROID-CALL.md) com saída pelo botão Home durante um pedido de câmera. |
 | EXPERIMENTAL | [Prévia em resolução fixa](../benchmarks/camera-timing.md). Sem inferência de bateria, qualidade de escuta ou comportamento do Galaxy S24 FE. |
+| IN DEVELOPMENT | [Tempo de troca da câmera](ANDROID-CALL.md). A primeira troca excedeu o prazo em duas execuções separadas de laboratório. A execução da publicação passou. |
 | IN DEVELOPMENT | Escuta e dispositivos físicos, retorno após troca de rede e escolha de uma janela no Windows 11. |
+
+Na [execução da alpha.6](https://github.com/luckadev/blackwire/actions/runs/52157776940/job/161283406789), as duas faixas locais pararam em cerca de 15 segundos quando o servidor demorou a confirmar a entrada. A remoção de um membro fechou as duas conexões com ele em 928 ms observados pelo teste. O tempo é de uma execução em laboratório. Não é garantia para redes externas.
 
 A coordenação tratou a interrupção de captura e a confirmação de acesso. Três agentes trabalharam em paralelo na medição de áudio, no consentimento no Android e na negativa no Windows. A revisão independente também examinou a entrada na chamada. Foram usadas as orientações de retomada do projeto, TDD, CI/CD, REA e humanizer. Os ensaios ocorreram em runners públicos padrão com serviços descartáveis e sem criar convidados no piloto. Custo adicional obrigatório de R$ 0.
 
@@ -116,7 +122,7 @@ Na execução 52061283067, oito envios pela interface levaram de 142 a 852 ms at
 
 ## Operação
 
-GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Em 27/12/2026 às 18h47 UTC, o piloto registrava 18 convidados novos no dia, de um limite interno de 24. Foram usados 75% do limite diário. Havia 15 antes dos testes dos pacotes públicos da alpha.5. A atualização do Windows usou uma conta de teste, e o ensaio do APK com Chromium usou duas. Os três acessos de teste foram encerrados. A saída não exclui os dados nem libera uma vaga na cota diária. O banco ocupava 13.235.891 bytes segundo pg_database_size. As dez tabelas do esquema público estavam com RLS habilitado. Esta consulta agregada não mede o consumo mensal de tráfego, armazenamento, Realtime ou minutos do Actions. A verificação de 19h05 UTC trouxe as mesmas contagens. Ver [custos](COSTS.md). Nenhuma contratação automática.
+GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Em 27/12/2026 às 18h47 UTC, o piloto registrava 18 convidados novos no dia, de um limite interno de 24. Foram usados 75% do limite diário. Havia 15 antes dos testes dos pacotes públicos da alpha.5. A atualização do Windows usou uma conta de teste, e o ensaio do APK com Chromium usou duas. Os três acessos de teste foram encerrados. A saída não exclui os dados nem libera uma vaga na cota diária. O banco ocupava 13.235.891 bytes segundo pg_database_size. As dez tabelas do esquema público estavam com RLS habilitado. Esta consulta agregada não mede o consumo mensal de tráfego, armazenamento, Realtime ou minutos do Actions. As verificações de 19h05 e 19h19 UTC trouxeram as mesmas contagens. Ver [custos](COSTS.md). Nenhuma contratação automática.
 
 Após a alpha.3, três agentes trabalharam em paralelo na perda de cargo, no cancelamento da câmera e nos ensaios de continuidade. A revisão cruzada apontou a falta de identificação no botão de retomada e o caso de pausa simultânea. A coordenação implementou os diagnósticos e a retomada, integrou as correções e verificou os testes de regressão.
 

@@ -2,11 +2,17 @@
 
 ## Avaliação 0.1.0-alpha.6
 
+[Pacotes, integridade e resultados](../benchmarks/alpha-6.md) · [Execução de publicação](https://github.com/luckadev/blackwire/actions/runs/52157776940)
+
 * [Interrupção de vídeo e autorizações que chegam após o cancelamento](../benchmarks/capture-stop.md). O cliente mantém a voz quando o envio de vídeo é interrompido durante a troca.
 * [Falha e demora na leitura dos membros da live](../benchmarks/live-access.md). Os testes distinguem a indisponibilidade de presença de uma falha na atualização dos dados de acesso.
 * [Entrada pendente e confirmação tardia](../benchmarks/live-access.md). O cliente encerra as faixas locais e tenta liberar o registro atrasado sem voltar à chamada.
 * [Duas negativas de tela no WebView2](WINDOWS-AUDIO.md) e [saída durante a confirmação da câmera no Android](ANDROID-CALL.md). Os testes exercitam os componentes nativos nos runners.
 * [Prévia em resolução fixa no Android](../benchmarks/camera-timing.md). Sem mudança automática do perfil de captura.
+
+[Registro da versão](https://github.com/luckadev/blackwire/tree/440de43f050970e12e8f3bd1ddaa312f43e78e40) e [inspeção do arquivo empacotado](../research/reverse-engineering/002-bundle.md). Uma das [execuções anteriores à publicação](https://github.com/luckadev/blackwire/actions/runs/52156919310/job/161280632643) excedeu o prazo na troca de câmera. A [repetição](https://github.com/luckadev/blackwire/actions/runs/52156919310/job/161284044320) também excedeu o prazo. A execução usada para publicar passou nessa etapa. A causa da variação segue em investigação.
+
+Após a publicação, o [EXE público](https://github.com/luckadev/blackwire/actions/runs/52158773439/job/161286531606) abriu o aviso de convidado sem concluir o cadastro. Uma [conta descartável em laboratório](https://github.com/luckadev/blackwire/actions/runs/52158300742/job/161285006490) manteve a identidade no primeiro aplicativo Android após instalar o segundo.
 
 ## Avaliação 0.1.0-alpha.5
 

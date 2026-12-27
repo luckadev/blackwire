@@ -42,3 +42,7 @@ A [inspeção da alpha.2](https://github.com/luckadev/blackwire/actions/runs/520
 ## Avaliação alpha.5
 
 Na [execução de publicação](https://github.com/luckadev/blackwire/actions/runs/52153289938/job/161269088986), a ferramenta REA percorreu 76.674 nós de sintaxe do arquivo de 283.756 bytes, sem omissões nem erros de análise. O SHA-256 foi `7becccc4382e140a5a32353414a131c99c6fd797007705af671c5261d553217a`. O [verificador do APK](https://github.com/luckadev/blackwire/actions/runs/52154172897/job/161271865294) e o [teste com os EXEs](https://github.com/luckadev/blackwire/actions/runs/52154410083/job/161272631075) confirmaram o mesmo JavaScript após a publicação. A correspondência identifica a versão do arquivo. Não demonstra ausência de falhas, nem cobre a implementação dos componentes nativos.
+
+## Avaliação alpha.6
+
+Na [inspeção da publicação](https://github.com/luckadev/blackwire/actions/runs/52157776940/job/161283406338), a ferramenta REA percorreu 77.383 nós de sintaxe do JavaScript próprio empacotado. Foram 286.691 bytes, um arquivo analisado, zero arquivos ignorados e zero erros de leitura. O SHA-256 foi `9d6c65ae2287fce77ccc11167f6fa42203ac3bc7997c898034c26ca8ae8b533a`. O [teste do EXE](https://github.com/luckadev/blackwire/actions/runs/52157776940/job/161283406773) calculou o mesmo hash no diretório instalado. O [relatório de integridade](../../benchmarks/alpha-6.md) registra a verificação do arquivo no APK público. A inspeção não cobre os componentes nativos nem substitui uma auditoria independente.

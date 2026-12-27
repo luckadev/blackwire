@@ -50,3 +50,9 @@ Os [instaladores da alpha.5](../benchmarks/alpha-5.md) somam 37.699.345 bytes. O
 ## Ensaios de permissão e de acesso depois da alpha.5
 
 A consulta agregada de 27/12/2026 às 19h05 UTC registrou as mesmas 18 entradas de convidado no dia, 13.235.891 bytes no banco e RLS nas dez tabelas públicas. A contagem de convidados é um limite da aplicação, separado dos limites do provedor. O laboratório usou serviços descartáveis no GitHub Actions. Não houve contratação nem uso de convidados adicionais para testar as mudanças de mídia. A leitura não informa quanto resta nas franquias mensais.
+
+## Publicação da alpha.6
+
+O [EXE e o APK](../benchmarks/alpha-6.md) somam 37.712.696 bytes. A [execução de publicação](https://github.com/luckadev/blackwire/actions/runs/52157776940) usou os runners padrão do GitHub Actions e serviços de laboratório restritos ao runner.
+
+Em 27/12/2026 às 19h19 UTC, a contagem do piloto permanecia em 18 convidados novos, de um limite diário de 24 para o conjunto dos usuários. O banco registrou 13.235.891 bytes e RLS nas dez tabelas públicas. O levantamento não informa as franquias mensais restantes. O custo adicional obrigatório deste ciclo foi de R$ 0.

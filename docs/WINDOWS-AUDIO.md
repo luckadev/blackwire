@@ -20,3 +20,5 @@ O [ensaio adicional](https://github.com/luckadev/blackwire/actions/runs/52155938
 O microfone da página de teste foi substituído por um sinal sintético. O Edge recebeu 51.360, 51.360 e 51.840 amostras de áudio antes, entre e depois das negativas. O relógio avançou 1.068, 1.069 e 1.070 ms. O teste exige um elemento de áudio em reprodução no Edge. Em ensaios anteriores, os contadores de transporte avançavam sem demonstrar decodificação. A saída encerrou a faixa.
 
 A cobertura é específica da negativa no Windows Server 2025. Falta um operador escolher e interromper uma janela no Windows 11 e verificar a reprodução nos alto-falantes. Consulte o [roteiro](QA.md).
+
+O [teste offline do instalador público da alpha.6](https://github.com/luckadev/blackwire/actions/runs/52158773439/job/161286531606) comparou os arquivos instalados e testou o aviso de convidado na cópia instalada. Não iniciou uma chamada. A recepção e as recusas de tela acima continuam sendo testes de laboratório.
