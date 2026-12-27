@@ -1,9 +1,10 @@
+import {audioPanel, constraints, route, sendEnabled, swapInput} from './audio.js'
+
 // Signaling is authorized by the room backend. Media flows directly between peers.
 const RTC_CONFIG = {
   iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }],
   bundlePolicy: 'max-bundle'
 }
-const MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
 const CAMERA = { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24 } }
 const DISPLAY = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15, max: 30 } }
 const MODES = {
@@ -49,6 +50,7 @@ function compatible(local, remote) {
 }
 function mediaError(err) {
   switch (err.name) {
+    case 'OverconstrainedError': return 'Dispositivo indisponível. Escolha outro ou volte ao padrão do sistema.'
     case 'NotAllowedError': return 'A captura foi cancelada ou a permissão foi negada.'
     case 'NotFoundError': return 'O dispositivo de mídia solicitado não foi encontrado.'
     case 'NotReadableError': return 'O dispositivo está ocupado ou indisponível.'
@@ -149,11 +151,20 @@ async function sample(p) {
 }
 
 export function createMedia({ root, userId, send, notify, label, canLive = false }) {
+  const audioState = { input:'', output:'' }
+  let panel
   let current = null
   let destroyed = false
   root.classList.add('bw-media')
 
+  function configure(call) {
+    panel?.dispose()
+    panel = audioPanel({root, call, state:audioState, changeInput, notify, explain:mediaError})
+  }
+
   function idle() {
+    panel?.dispose()
+    panel = null
     root.replaceChildren()
     root.dataset.mode = 'idle'
     if (destroyed) return
@@ -168,6 +179,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       button(actions, text, 'join', () => join(mode)).dataset.join = mode
     }
     node('p', root, 'Vídeo e live usam câmera e microfone. Assistir não abre seus dispositivos. Seu IP pode ficar visível aos participantes. Usamos STUN da Cloudflare, sem relay.')
+    configure(null)
   }
 
   function signal(c, to, type, data = {}) {
@@ -275,7 +287,10 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     p.speaking.hidden = true
     if (c.mode !== 'live') {
       p.origin = node('span', row)
-      p.video = video(p.card, p.stream, c.deaf)
+      p.video = video(p.card, p.stream, true)
+      route(c,p,audioState.output).then(ok => {
+        if (!ok && isCurrent(c,p) && !p.routed) panel?.outputError?.()
+      })
       p.video.setAttribute('aria-label', 'Mídia de ' + name)
       const controls = node('div', p.card, null, 'bw-row')
       const volume = node('input', controls)
@@ -313,14 +328,17 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
 
   function failed(c, p) {
     if (!isCurrent(c, p)) return
-    p.down ||= Date.now()
-    p.state.textContent = 'Sinal interrompido'
+    // Failed signaling alone must not reset a still-connected media path.
+    if (p.pc.connectionState !== 'connected') p.down ||= Date.now()
+    p.state.textContent = 'Sinalização interrompida'
   }
 
   function transmit(c, p, type, data = {}) {
     p.outgoing = p.outgoing.then(() => {
       if (!isCurrent(c, p)) return
-      return signal(c, p.id, type, { target: p.session, exchange: p.exchange, ...data })
+      return signal(c, p.id, type, { target: p.session, exchange: p.exchange, ...data }).then(() => {
+        if (isCurrent(c,p) && p.pc.connectionState === 'connected') p.state.textContent = STATE.connected
+      })
     }).catch(() => failed(c, p))
   }
 
@@ -338,6 +356,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     for (const t of tracks) {
       t.direction = direction
       const kind = t.receiver.track.kind
+      if (kind === 'audio' && c.swapTask) await c.swapTask
+      if (!isCurrent(c,p)) return
       p.senders[kind] = t.sender
       if (c.mode !== 'watch') await t.sender.replaceTrack(c[kind])
     }
@@ -486,7 +506,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
 
   function updateControls(c) {
     if (c.mode === 'watch') return
-    c.audio.enabled = !c.muted && (!c.ptt || c.holding)
+    c.audio.enabled = sendEnabled(c)
     c.mic.textContent = c.muted ? 'Ativar microfone' : 'Silenciar microfone'
     c.mic.setAttribute('aria-pressed', String(c.muted))
     c.hold.hidden = !c.ptt
@@ -505,6 +525,39 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     }
     c.notice.textContent = c.source === 'screen' ? 'Você está compartilhando a tela' : 'Sua câmera'
     c.notice.dataset.source = c.source
+  }
+
+  function onMicEnded(c,track) {
+    track.onended = () => {
+      if (current !== c || c.audio !== track) return
+      notify('O microfone foi desconectado. A chamada foi encerrada.')
+      leave()
+    }
+  }
+
+  async function changeInput(c,id) {
+    if (!active(c) || c.mode === 'watch' || c.changingInput) return false
+    c.changingInput=true
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio:constraints(id), video:false })
+      if (!active(c)) { stop(stream); return false }
+      const next = stream.getAudioTracks()[0]
+      if (!next) { stop(stream); return false }
+      c.swapTask = swapInput(c,next)
+      const result = await c.swapTask
+      if (current !== c) return false
+      if (result === 'unsafe') {
+        notify('A troca de microfone falhou. A chamada foi encerrada para proteger o áudio.')
+        leave()
+        return false
+      }
+      if (result === 'ok') onMicEnded(c,next)
+      updateControls(c)
+      return result === 'ok'
+    } finally {
+      c.swapTask=null
+      c.changingInput=false
+    }
   }
 
   function changeVideo(c, track, source) {
@@ -585,13 +638,14 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     if (c.mode !== 'live') {
       const deaf = button(controls, 'Silenciar saída', 'deafen', () => {
         c.deaf = !c.deaf
-        for (const p of c.peers.values()) p.video.muted = c.deaf
+        for (const p of c.peers.values()) p.video.muted = c.deaf || !p.routed
         deaf.textContent = c.deaf ? 'Ativar saída' : 'Silenciar saída'
         deaf.setAttribute('aria-pressed', String(c.deaf))
       })
       deaf.setAttribute('aria-pressed', 'false')
     }
     button(controls, c.mode === 'live' ? 'Encerrar live' : 'Sair', 'leave', leave)
+    configure(c)
     c.empty = node('p', root)
     c.grid = node('div', root, null, 'bw-grid')
     if (c.mode !== 'watch') {
@@ -611,6 +665,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       blocked: new Set(), peers: new Map(), incoming: new Map(), early: [], failures: 0, abort: new AbortController(),
       audio: null, video: null, source: 'none', deaf: false, muted: false, ptt: false, holding: false
     }
+    panel?.dispose()
+    panel = null
     current = c
     window.addEventListener('pagehide', leave, { once: true, signal: c.abort.signal })
     root.dataset.mode = 'joining'
@@ -621,15 +677,11 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     if (mode !== 'watch') {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          audio: MIC, video: mode === 'voice' ? false : CAMERA
+          audio: constraints(audioState.input), video: mode === 'voice' ? false : CAMERA
         })
         if (current !== c) return stop(stream)
         c.audio = stream.getAudioTracks()[0]
-        c.audio.onended = () => {
-          if (current !== c) return
-          notify('O microfone foi desconectado. A chamada foi encerrada.')
-          leave()
-        }
+        onMicEnded(c,c.audio)
         const track = stream.getVideoTracks()[0]
         if (track) {
           c.video = track
@@ -674,7 +726,12 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
 
   async function leave() {
     const c = current
-    if (!c) return
+    if (!c) {
+      panel?.dispose()
+      panel = null
+      if (!destroyed && root.dataset.mode === 'idle') configure(null)
+      return
+    }
     current = null
     clearInterval(c.heartbeat)
     clearInterval(c.monitor)
@@ -701,6 +758,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
 
   function destroy() {
     destroyed = true
+    panel?.dispose()
+    panel = null
     root.replaceChildren()
     return leave()
   }

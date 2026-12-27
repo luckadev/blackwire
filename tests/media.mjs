@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert'
+import {checkMeter, checkSwitch} from './devices.mjs'
 import { setTimeout as delay } from 'node:timers/promises'
 
 // Two authenticated Playwright pages, alone in the same room. Page a may present.
@@ -124,6 +125,7 @@ async function networkLab(pages) {
 
 export async function verifyMedia({ a, b }) {
   try {
+    await checkMeter(a)
     const interrupt = await networkLab([a,b])
     const started = performance.now()
     await enter(a, 'voice')
@@ -137,6 +139,7 @@ export async function verifyMedia({ a, b }) {
     assert.ok(baseline.every(n => n > 0.0001), 'Synthetic input must have measurable remote energy on both sides')
     await interrupt()
     await press(a, 'mic', true)
+    await checkSwitch(a)
     // Allow queued packets and the decoder tail to clear before sampling.
     await level(b, 0.8)
     const muted = await level(b)
@@ -203,6 +206,8 @@ export async function verifyMedia({ a, b }) {
 
     await enter(b, 'watch')
     assert.equal(await control(b, 'mic').count(), 0)
+    assert.equal(await control(b, 'test-mic').count(), 0)
+    assert.equal(await b.locator('#media select[data-device=audioinput]').count(),0)
     assert.equal(await control(b, 'camera').count(), 0)
     await enter(a, 'live')
     const live = await progress(b, 'camera')

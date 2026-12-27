@@ -94,3 +94,37 @@
   .bw-media { padding: 0.55rem 0.72rem; }
   .bw-controls > button { flex: 1 1 42%; }
 }
+
+.bw-sound {
+  margin-top: .65rem;
+  border: 1px solid #303030;
+  background: #101010;
+  border-radius: 10px;
+  font-size: .84rem;
+  color: #ededed;
+}
+.bw-sound summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: .7rem .8rem;
+}
+.bw-sound[open] summary { border-bottom: 1px solid #303030; }
+.bw-pickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .6rem;
+  padding-inline: .8rem;
+}
+.bw-pickers label { padding-top: .7rem; min-width: 0; }
+.bw-pickers select { display: block; margin-top: .3rem; font-size: .9rem; background: #070707; }
+.bw-meter { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; padding: .7rem .8rem; }
+.bw-meter meter { flex: 1 0 5rem; min-width: 4rem; height: 1rem; accent-color: #fff; }
+.bw-meter meter::-webkit-meter-bar { background: #333; border: 0; }
+.bw-meter meter::-webkit-meter-optimum-value { background: #f4f4f4; }
+.bw-meter span { font-size: .8rem; color: #c9c9c9; }
+.bw-sound p:not(:empty) { padding: 0 .8rem .6rem; }
+.bw-sound p:empty { display:none; }
+.bw-sound [data-action="default-output"] { margin: 0 .8rem .7rem; }
+@media (pointer:coarse) {
+  .bw-sound summary { min-height: 44px; }
+}
