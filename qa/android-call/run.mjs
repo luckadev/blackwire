@@ -671,12 +671,14 @@ async function test(){
           stable:window.labPeer()===pc&&pc.connectionState==='connected'&&current.track===track&&track.readyState==='live'}
       },quality)
       assert.ok(config.stable && config.selected===profile)
-      const stable=await b.evaluate(css=>{
+      const stable=await b.evaluate(({css,settings})=>{
         const track=window.profileTrack
         const {width,height,frameRate}=track.getSettings()
         return window.profilePeer===window.labPeer() && track.readyState==='live'&&track.enabled &&
-          width===480&&height===270&&frameRate<=12&&document.querySelector(css).srcObject?.getVideoTracks()[0]===track
-      },local)
+          Math.max(width,height)===480 && Math.min(width,height)===270 &&
+          width===settings.width && height===settings.height && frameRate===settings.frameRate &&
+          frameRate<=12 && document.querySelector(css).srcObject?.getVideoTracks()[0]===track
+      },{css:local,settings})
       assert.ok(stable)
       const [desktop,device]=await observeContinuity([a,b])
       const {wallMs,decoded,dropped,freezes,frozenMs,playoutMs,width,height,concealedRatio}=device.total
