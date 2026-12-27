@@ -21,7 +21,7 @@ pactl set-default-sink bw_out
 pactl set-default-source bw_in.monitor
 export PULSE_SINK=bw_out PULSE_SOURCE=bw_in.monitor
 [[ "$(pactl get-default-source)" = bw_in.monitor ]]
-python3 qa/android-call/signal.py | pacat --playback --raw --format=s16le --channels=1 --rate=48000 --device=bw_in &
+python3 -I qa/android-call/signal.py | pacat --playback --raw --format=s16le --channels=1 --rate=22050 --device=bw_in &
 signal_pid=$!
 pactl set-source-mute bw_in.monitor 0
 pactl set-source-volume bw_in.monitor 100%

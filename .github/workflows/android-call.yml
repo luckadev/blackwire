@@ -1,8 +1,8 @@
-name: Android and Chromium WebRTC
+name: Android WebRTC speech validation
 on:
   workflow_call:
   push:
-    branches: [qa/android-call]
+    branches: [qa/android-speech]
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,7 +50,7 @@ jobs:
         run: |
           set -eu
           sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -y pulseaudio pulseaudio-utils xvfb xauth libxcb-cursor0 libxkbcommon-x11-0
+          sudo apt-get install --no-install-recommends -y espeak-ng pulseaudio pulseaudio-utils xvfb xauth libxcb-cursor0 libxkbcommon-x11-0
           npm ci --ignore-scripts
           ./node_modules/.bin/playwright install chromium --only-shell
           ./node_modules/.bin/eslint qa/android-call
