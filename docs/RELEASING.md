@@ -1,0 +1,52 @@
+# Publicar uma prévia
+
+O [workflow de publicação](../.github/workflows/release.yml) roda apenas por solicitação manual na branch `main` de `luckadev/blackwire`. Um push não publica binários. Somente o último job recebe permissão de escrita no conteúdo do repositório.
+
+## Antes de iniciar
+
+1. Revisar o código, dependências, distribuição de componentes de terceiros e capacidade do serviço gratuito. Definir a versão em `package.json`, atualizar o lockfile e incluir a versão no `CHANGELOG.md`. O fluxo aceita sufixos numerados `alpha`, `beta` ou `rc`, por exemplo `0.1.0-alpha.1`. Incluir a licença na raiz. Não criar a tag antecipadamente.
+2. Na versão candidata em `main`, conferir os jobs de [Communication](../.github/workflows/verify.yml) e [Native clients](../.github/workflows/native.yml). Se um filtro de caminhos impediu a execução, iniciar o workflow correspondente em `main` antes de editar a documentação. Ambos precisam concluir no mesmo SHA. O verificador consulta [execuções do GitHub](https://docs.github.com/en/rest/actions/workflow-runs), exige sucesso em todos os jobs da última execução elegível de cada fluxo e rejeita resultados de pull requests, forks e outras branches.
+3. Usar dois clientes independentes e autorizados para os testes manuais da tabela abaixo. Registrar o SHA completo em `docs/QA.md`. Não incluir dados pessoais, gravações, mensagens, SDP, endereços IP ou credenciais. Identificar versões dos sistemas e indicar quando o equipamento for virtual. A captura sintética usada nos testes de transporte não comprova que alguém ouviu a chamada.
+4. Gravar a avaliação em `main`. Entre o commit testado e a publicação só podem mudar arquivos Markdown em `docs/` e o `CHANGELOG.md` da raiz. Qualquer outra diferença exige novos testes e novo registro. Revisar o documento e o diff antes de confirmar.
+5. Usar um ambiente GitHub protegido chamado `android-release`, restringir o deploy a `main` e aplicar revisão humana onde o plano gratuito permitir. Auditar as ações fixadas por SHA e os scripts antes de liberar a chave. Seguir as [orientações de segurança do GitHub](https://docs.github.com/en/actions/reference/security/secure-use).
+
+## Registro de validação
+
+O arquivo `docs/QA.md` deve conter, em linhas separadas, `TESTED_SHA` seguido de um espaço e dos 40 caracteres hexadecimais do commit, `TAG` seguido de um espaço e de `v` mais a versão, e `RESULT PENDING` enquanto houver pendências. Usar `RESULT PASS` somente ao concluir a revisão. Para cada código abaixo, criar uma linha no formato `- [ ] WINDOWS`. Após o teste, marcar com `[x]` e acrescentar na mesma linha um espaço e uma descrição concreta do resultado com pelo menos 12 caracteres. O workflow confere formato, revisão e resultados de CI. A pessoa que confirma a publicação responde pelo teor das observações.
+
+| Código | O que verificar |
+| --- | --- |
+| WINDOWS | Instalar, abrir, recusar permissões, testar atualização quando disponível e remover no Windows 11 x64 |
+| ANDROID | Instalar em ARM64, iniciar, conceder e recusar permissões, alternar câmera, suspender e retomar |
+| MESSAGES | Duas contas, aceite de amizade, DM, grupo, comunidade, entrega e histórico sem duplicação |
+| VOICE | Ouvir cada interlocutor, testar mudo e confirmar liberação do microfone |
+| VIDEO | Conferir imagem recebida de cada lado e desligamento da câmera |
+| SCREEN | Selecionar uma janela no Windows, cancelar, transmitir e interromper a captura |
+| RECONNECT | Interromper o acesso à rede, retomar e conferir mensagens e mídia |
+| ACCESS | Testar convites, acesso de terceiros, bloqueio, remoção e restrições dos convidados |
+| LIVE | Transmitir e assistir com espectadores autorizados, depois encerrar. Anotar a quantidade de participantes |
+| SESSIONS | Compartilhar referências permitidas e confirmar que a reprodução segue os controles da fonte |
+
+## Assinatura e execução
+
+O [build Android](../apps/android/README.md) exige cinco Secrets no ambiente protegido. Usar uma chave de distribuição persistente, manter uma cópia de segurança sob controle do responsável e conferir a impressão digital por um canal independente. Nunca publicar a chave ou usar a chave efêmera de testes.
+
+| Secret | Conteúdo |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Keystore codificado em Base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | Senha do keystore |
+| `ANDROID_KEY_ALIAS` | Identificador da chave |
+| `ANDROID_KEY_PASSWORD` | Senha da chave |
+| `ANDROID_CERT_SHA256` | SHA-256 do certificado esperado, com ou sem separadores de dois pontos |
+
+No GitHub Actions, abrir **Publish verified prerelease**, selecionar **Run workflow** em `main` e confirmar a revisão. O GitHub precisa reconhecer a função `maintain` ou `admin`. O fluxo usa o número da execução como `versionCode`. Confirmar que ele superará o último publicado, sobretudo após recriar ou renomear o workflow. Em falha, investigar e iniciar outra execução manual. Repetições parciais não publicam.
+
+Os dois clientes usam a mesma compilação web. O [instalador Inno Setup](../apps/desktop/README.md) passa por instalação, abertura e remoção no runner Windows. O APK universal inclui ARM64 por usar DEX sem bibliotecas nativas. O script Android valida assinatura, certificado, versão, alinhamento e conteúdo. O emulador do fluxo nativo testa um APK de teste separado. Os artefatos intermediários ficam disponíveis por um dia. Em um repositório público, tratar esses artefatos como públicos.
+
+## Verificação e atualização
+
+A publicação prepara um [rascunho](https://cli.github.com/manual/gh_release_create) e compara nomes, tamanhos e [digests dos arquivos no GitHub](https://docs.github.com/en/rest/releases/assets) antes e depois da publicação. Os anexos esperados são o EXE x64, o APK universal, a licença, o changelog, `SHA256SUMS` e `SBOM.cdx.json`. O inventário CycloneDX parte de [npm sbom](https://docs.npmjs.com/cli/v11/commands/npm-sbom/) sem dependências de desenvolvimento, incorpora as bibliotecas do manifesto .NET e registra os hashes dos dois instaladores. Não cobre todas as ferramentas de compilação, o WebView do sistema ou serviços externos.
+
+A criação do rascunho e a publicação são operações separadas. Uma falha pode deixar um rascunho para inspeção ou ocorrer depois da publicação. Conferir a tag, o commit e todos os arquivos. Se surgir divergência, interromper a distribuição, avisar os usuários e investigar. Não sobrescrever versões publicadas. Preparar nova versão com os testes refeitos.
+
+O EXE não tem assinatura Authenticode do projeto e o Windows pode exibir um aviso. Baixar cada atualização manualmente pela página oficial e comparar o SHA-256, por exemplo com `Get-FileHash -Algorithm SHA256 .\Blackwire-Windows-x64.exe`. A soma ajuda a detectar corrupção, mas não comprova autoria se o próprio repositório estiver comprometido. Android exige a mesma chave e um código de versão maior. Se uma correção exigir reverter o código, publicar outra versão compatível com o estado dos dados, sem forçar downgrade ou apagar o perfil.
