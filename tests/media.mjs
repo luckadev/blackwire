@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import {checkMeter, checkSwitch} from './devices.mjs'
+import { checkCameras } from './cameras.mjs'
 import { setTimeout as delay } from 'node:timers/promises'
 
 // Two authenticated Playwright pages, alone in the same room. Page a may present.
@@ -260,7 +261,7 @@ export async function verifyMedia({ a, b }) {
     await control(a, 'camera').click()
     const upgraded = await progress(b, 'camera')
     console.log('Voice upgraded to camera, remote decode', upgraded)
-    await control(a, 'camera').click()
+    await checkCameras(a,b,{progress,level,press})
     await progress(b, 'none')
     await leave(b)
     await a.locator(peer).waitFor({ state: 'detached', timeout: 12000 })
@@ -291,6 +292,8 @@ export async function verifyMedia({ a, b }) {
     assert.equal(await control(b, 'test-mic').count(), 0)
     assert.equal(await b.locator('#media select[data-device=audioinput]').count(),0)
     assert.equal(await control(b, 'camera').count(), 0)
+    assert.equal(await b.locator('#media [data-device=videoinput]').count(), 0)
+    assert.equal(await control(b, 'flip-camera').count(), 0)
     await enter(a, 'live')
     const live = await progress(b, 'camera')
     assert.equal(live.sent, 0, 'Viewer must never publish RTP')
