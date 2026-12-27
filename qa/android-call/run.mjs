@@ -379,7 +379,6 @@ async function denyProjection(a,b){
   assert.ok(available,'Missing Android screen sharing')
   assert.equal((await share.textContent()).trim(),'Compartilhar tela')
   assert.ok(await share.isEnabled())
-  for(const p of [a,b])await p.evaluate(()=>{window.sharePeer=window.labPeer()})
   await b.evaluate(()=>{
     const notice=document.querySelector('#notice')
     window.shareResults=[]
@@ -572,8 +571,9 @@ async function test(){
   await wait(800)
   const resumed=await sample()
   if(process.env.BW_MARKERS!=='1'){
-    await denyProjection(a,b)
+    for(const p of [a,b])await p.evaluate(()=>{window.sharePeer=window.labPeer()})
     if(process.env.BW_PATTERNS==='1')await checkPattern(a,b)
+    else await denyProjection(a,b)
   }
   phase('Start both cameras and accept the Android system request')
   await a.click('[data-action=camera]')
