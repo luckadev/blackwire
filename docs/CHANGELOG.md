@@ -1,5 +1,9 @@
 # Histórico de engenharia
 
+## Parada de vídeo e APK de teste
+
+O [receptor](../benchmarks/remote-video-stop.md) encerra a apresentação quando a outra pessoa desliga a imagem. Na ausência do aviso, verifica se ainda chegam quadros. O [APK A7](ANDROID-SCREEN.md) substitui a variante de desenvolvimento Tela 1. O pacote da A7 usa o serviço de projeção fora da configuração do laboratório, em perfil separado do APK da alpha.6. As duas compilações passaram pelo teste de instalação no mesmo emulador. O [WebView2 no Windows](WINDOWS-AUDIO.md) retomou o vídeo usando a mesma faixa do receptor. No [Android 15](ANDROID-CALL.md), o teste exige o encerramento das faixas anteriores antes da segunda chamada.
+
 ## Captura real em Android 15 emulado
 
 O [ensaio autorizado](https://github.com/luckadev/blackwire/actions/runs/52164561582/job/161305078655) confirmou a tela inteira do emulador no seletor oficial. O Chromium recebeu a mudança de cor via WebRTC. A parada pelo controle nativo encerrou a projeção sem interromper a voz. Nenhum quadro foi gravado. O [acionamento automático foi retirado](https://github.com/luckadev/blackwire/commit/cb53a462914035bd3b13799d9c257bc38e013e43). O resultado é exclusivo do laboratório.

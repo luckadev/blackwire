@@ -12,7 +12,11 @@ Para conferir novamente os sete arquivos da alpha.6 sem instalá-los, execute [V
 
 Confira o arquivo SHA256SUMS da [versão escolhida](https://github.com/luckadev/blackwire/releases). Veja também os [resultados da alpha.6](../benchmarks/alpha-6.md). No Windows, encerre o cliente antes de executar o instalador. O [ensaio anterior da alpha.1 para a alpha.2](https://github.com/luckadev/blackwire/actions/runs/52066286201/job/160990521993) manteve o perfil. O [ensaio com a alpha.2 e a alpha.3](https://github.com/luckadev/blackwire/actions/runs/52144518934/job/161240885553) também confirmou a continuidade da sessão e a saída após a atualização. O [teste da alpha.3 para a alpha.4](https://github.com/luckadev/blackwire/actions/runs/52149642165/job/161257304130) conferiu o mesmo acesso de convidado, encerrou a sessão e confirmou a saída após abrir de novo. O [ensaio da alpha.4 para a alpha.5](https://github.com/luckadev/blackwire/actions/runs/52154410083/job/161272631075) preservou o mesmo convidado, confirmou a saída e removeu a instalação no runner. Na alpha.6, os novos ensaios conferem os arquivos que o instalador gravou e o isolamento da instalação anterior no Android. Não foi medida a atualização de uma conta Windows da alpha.5 para a alpha.6. Evite voltar para binários anteriores com os mesmos dados sem testar a compatibilidade. Se a versão falhar, feche o cliente, preserve os dados e consulte os avisos da versão. Não há reversão automática.
 
-No Android, use o ícone **BLACKWIRE A5**. Os cinco APKs têm perfis e chaves separados. A instalação não migra sessões. Mantenha os aplicativos antigos caso precise das contas de convidado que ficaram neles.
+Na alpha.6 do Android, use o ícone **BLACKWIRE A6**. Os seis APKs de avaliação têm perfis e chaves separados. A instalação não migra sessões. Mantenha os aplicativos antigos caso precise das contas de convidado que ficaram neles.
+
+## Projeção de tela em avaliação
+
+A [alpha.7](ANDROID-SCREEN.md) usa a identidade `io.github.luckadev.blackwire.alpha7.test` e incorpora o serviço experimental com controle de parada. O fluxo de desenvolvimento do pacote Tela 1 foi retirado. O teste da avaliação exige as seis permissões esperadas, serviço privado e inativo na abertura e perfil separado da A6. A distribuição permanente continua sem o manifesto adicional.
 
 ## Distribuição com identidade Android permanente
 

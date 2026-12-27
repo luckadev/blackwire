@@ -2,7 +2,7 @@
 
 [Código integrado](https://github.com/luckadev/blackwire/commit/20ce3dab4df4d7c82a155939e700479ae2e5dca9) · [Roteiro de teste](../docs/QA.md)
 
-**EXPERIMENTAL** · A [alpha.6](alpha-6.md) recebe vídeo e pode enviar a câmera. Ela não envia a tela do Android. O controle novo só aparece no laboratório. O [manifesto adicional](../apps/android/projection.xml) declara um serviço e uma ação de parada privados. O APK comum omite essas declarações. O [teste do pacote](../apps/android/smoke.sh) rejeita permissões de serviço em primeiro plano e o botão de cores usado no laboratório.
+**EXPERIMENTAL** · A [alpha.6](alpha-6.md) recebe vídeo e pode enviar a câmera. O envio de tela pelo Android está disponível para testes na [alpha.7](../docs/ANDROID-SCREEN.md). O [manifesto adicional](../apps/android/projection.xml) declara um serviço e uma ação de parada privados. A distribuição permanente omite essas declarações. O [teste de instalação](../apps/android/smoke.sh) exige que a projeção fique inativa ao iniciar o aplicativo.
 
 ## Captura real da tela no emulador
 
@@ -14,7 +14,7 @@ O [controlador](https://github.com/luckadev/blackwire/blob/d93f6c7b4be7469b8a84d
 2. O receptor verificou em memória um pixel central do vídeo decodificado. Depois de observar vermelho, o emissor mudou a área para azul. O receptor confirmou a nova cor. Entre as duas leituras, os contadores avançaram **3 quadros e 5.250 bytes de vídeo**. O teste não salva quadros nem publica imagens.
 3. Com a projeção ativa, os dois clientes receberam 124 pacotes de áudio cada. O botão **Compartilhando a tela · Parar**, da atividade Android, encerrou a faixa e retirou o vídeo do receptor. O Android voltou ao estado sem projeção nem serviço ativo. Os mesmos pares receberam mais 126 pacotes de áudio cada, com RMS de 0,222 e 0,491 no Chromium e no Android, respectivamente.
 
-O [acionamento específico foi retirado](https://github.com/luckadev/blackwire/commit/cb53a462914035bd3b13799d9c257bc38e013e43) depois do teste. O fluxo comum recusa a projeção. O ensaio usou o APK de laboratório e um relay isolado. Não mediu qualidade visual de conteúdo detalhado, uso de bateria nem funcionamento na internet aberta. A parada pela barra do aplicativo foi verificada. A revogação pelo controle do próprio Android continua pendente.
+O [acionamento específico foi retirado](https://github.com/luckadev/blackwire/commit/cb53a462914035bd3b13799d9c257bc38e013e43) depois do teste. O fluxo comum recusa a projeção. O ensaio usou o APK de laboratório e um relay isolado. Não mediu qualidade visual de conteúdo detalhado, uso de bateria nem funcionamento na internet aberta. A parada pela barra do aplicativo foi verificada. O ensaio de parada pelo controle do Android está documentado separadamente no [relatório do receptor](remote-video-stop.md).
 
 ## O que a equipe testou
 
@@ -54,9 +54,17 @@ A [inspeção com REA](../research/reverse-engineering/002-bundle.md) leu o Java
 3. A [ponte nativa](../apps/android/ScreenBridge.java) só transfere a porta ao documento empacotado, com [origem HTTPS explícita](https://developer.android.com/reference/android/webkit/WebView#postWebMessage(android.webkit.WebMessage,android.net.Uri)). A [ponta Web](../apps/web/projection.js) exige o documento principal, verifica a mensagem de conexão e valida tamanho e dimensões antes de decodificar. A faixa vai para o mesmo emissor WebRTC usado pela câmera. A prévia local da tela fica desligada para evitar a repetição da imagem. A câmera, se estiver ligada, pode continuar enviando vídeo enquanto o pedido aguarda autorização. O compartilhamento não solicita áudio do sistema.
 4. Uma confirmação libera o envio seguinte. Após 2,5 segundos sem atualização, o serviço verifica o canal sem pedir outra imagem. Há prazos próprios para o primeiro quadro, confirmação e perda de comunicação. A barra nativa permite parar mesmo se o controle Web estiver indisponível. No Android 13 ou posterior, a [permissão de notificações](https://developer.android.com/develop/ui/compose/notifications/notification-permission) afeta a exibição da ação de parada na área de notificações. O cliente não solicita essa permissão. Nenhum quadro vai para arquivo, telemetria, sinalização ou relatórios do CI.
 
+## Controle de parada do Android 16
+
+No [primeiro ensaio](https://github.com/luckadev/blackwire/actions/runs/52166897926/job/161312637091), o controlador não concluiu o cadastro. Na [segunda execução](https://github.com/luckadev/blackwire/actions/runs/52167778511/job/161315465594), o pedido de recusa do microfone não foi localizado. Nenhum desses dois ensaios chegou ao seletor de tela. O laboratório passou a manter o emulador acordado, reduzir a resolução virtual e conferir a atividade de permissão antes de cada toque.
+
+No [ensaio com o indicador do Android 16](https://github.com/luckadev/blackwire/actions/runs/52168544695/job/161317934919), a tela inteira do emulador de teste chegou ao Chromium. Entre as leituras de vermelho e azul, o receptor decodificou mais um quadro e recebeu 3.136 bytes adicionais de vídeo. A automação encontrou um único indicador acionável. O sistema mostrou o diálogo de parada. A verificação do nome da janela falhou antes da confirmação. A presença de um botão por si só não comprovou o encerramento.
+
+O [comando de leitura do Android](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-16.0.0_r1/cmds/uiautomator/cmds/uiautomator/src/com/android/commands/uiautomator/DumpCommand.java#L92) permite conferir a [raiz da janela ativa](https://developer.android.com/reference/android/app/UiAutomation#getRootInActiveWindow()). A revisão também considera o [pacote proprietário da janela](https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-16.0.0_r1/services/core/java/com/android/server/wm/WindowState.java#L3684-L3687) quando identificado.
+
 ## Validação ainda necessária
 
-O fluxo comum usa apenas **Voltar** no seletor de captura do sistema. A confirmação de uma projeção exige um ensaio separado com consentimento específico e ambiente isolado. Antes de habilitar o recurso fora do laboratório, repetir em aparelho físico com consentimento dos participantes.
+O fluxo comum usa apenas **Voltar** no seletor de captura do sistema. A confirmação de uma projeção exige um ensaio separado com consentimento específico e ambiente isolado. Antes de distribuir a versão estável, repetir em aparelho físico com consentimento dos participantes.
 
 1. Usar duas contas de teste e uma área sem dados pessoais. Confirmar qual parte da tela o sistema oferece. Recusar primeiro no aplicativo e depois no Android. Conferir se a voz continua, sem câmera, faixa de vídeo, serviço ou projeção.
 2. Em novo pedido, autorizar apenas a superfície preparada. Confirmar no receptor uma mudança de cor e uma pausa de pelo menos 11 segundos. Verificar que a pessoa que envia vê o indicador de compartilhamento. Testar o botão nativo e a interrupção pelo sistema em transmissões separadas. Verificar liberação do serviço, da tela virtual e da faixa no par remoto. Cada reinício exige outra autorização.

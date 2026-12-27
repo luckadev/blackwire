@@ -1,12 +1,12 @@
 # Avaliação manual
 
-TAG v0.1.0-alpha.6
+TAG v0.1.0-alpha.7
 
 RESULT PENDING
 
 O fluxo evaluation.yml requer testes automatizados verdes e destina-se à avaliação. A publicação com identidade Android permanente continua separada. Não há evidência de escuta humana ou de teste nos aparelhos de referência. Ao validar outra versão, atualize a tag e registre TESTED_SHA conforme [RELEASING.md](RELEASING.md).
 
-No Android, **BLACKWIRE A6** usa o pacote com final .alpha6.test e tem sessão própria. As cinco instalações anteriores mantêm seus perfis. No Windows, feche o cliente antes de instalar na mesma pasta.
+No Android, **BLACKWIRE A7** usa o pacote com final .alpha7.test e tem sessão própria. As seis instalações anteriores mantêm seus perfis. No Windows, feche o cliente antes de instalar na mesma pasta.
 
 Use duas contas de teste e autorização explícita dos participantes. Não grave áudio, vídeo ou tela para produzir evidência. Registre versão e modelo, rede e resultado com contadores agregados. Não anexe conversas, contas, IPs ou chaves.
 
@@ -27,14 +27,20 @@ Para testar o EXE de avaliação, lembre que a desinstalação pode preservar o 
 3. Cada pessoa adiciona um link autorizado diferente em **Sessions**. Use **Também sugerir no chat** no link da outra pessoa. Confirme a referência publicada e o novo total nas duas contas. Não abra serviços externos durante a chamada no Android.
 4. Em uma sala de teste sem conteúdo privado, use duas contas com permissão para organizar a live e uma para assistir. Confirme que o rebaixamento do apresentador encerra a conexão quando a nova lista de membros chega. Fora do teste, sempre encerre antes de mudar o cargo.
 
-### Interrupção de captura na alpha.6
+### Interrupção de captura na alpha.7
 
-Na alpha.6, faça o teste de envio de tela no Windows. O teste de projeção do Android tem [roteiro próprio de laboratório](../benchmarks/android-projection.md).
+No Windows, faça o teste com uma janela de exemplo. No Android, siga também as [instruções de compartilhamento](ANDROID-SCREEN.md). A escolha da tela inteira pode incluir notificações.
 
 1. Prepare uma janela de teste com uma forma geométrica em movimento e sem dados pessoais. Use apenas dispositivos e conteúdo autorizados. No Windows, entre numa sala privada com outra conta. Ligue a câmera. Abra o seletor de tela e cancele pelo sistema. Registre se o seletor bloqueia o acesso aos controles do aplicativo.
 2. Se os controles estiverem acessíveis, use **Cancelar pedido de tela** e confira que a câmera permaneceu ligada. Faça outro pedido e use **Desligar câmera**. Confirme que a outra pessoa perdeu a imagem e continua ouvindo sua voz. Feche o seletor se necessário. Nenhuma autorização atrasada deve compartilhar a tela.
 3. Com a câmera desligada, escolha apenas a janela preparada. Confirme no outro aparelho que a forma se move. Interrompa pelo aplicativo. Repita e interrompa pelo sistema. O indicador de transmissão e a imagem no outro aparelho devem desaparecer. Não grave nem fotografe a tela.
 4. No Android, com permissão já concedida ao aplicativo, abra outra chamada por vídeo. Ao pedir uma troca de câmera, volte à tela inicial do sistema durante a confirmação. Volte ao aplicativo. Confira no outro cliente que a conexão terminou. Confirme que o aplicativo não reabriu os sensores e anote o estado dos indicadores do sistema.
+
+### Tela no Android e interrupção do vídeo recebido
+
+1. Na [alpha.7](ANDROID-SCREEN.md), mantenha o Android visível e use uma tela de teste sem dados pessoais. Aceite somente a área preparada. Verifique se o controle de parada do sistema está disponível. Teste uma interrupção por vez. Confirme que a próxima solicitação volta ao seletor.
+2. No cliente receptor atualizado, abra o vídeo em tela cheia. Quando a outra pessoa parar o envio, confira se a sessão de tela cheia termina. Repita com a janela flutuante quando estiver disponível. Ligue a câmera após o encerramento da tela e confirme que o áudio continuou no mesmo volume.
+3. Em chamada separada, deixe uma imagem estática por 30 segundos. Compare com uma mudança de área da imagem. Registre pausas ou ocultações indevidas. Não inclua capturas da tela nem conteúdo pessoal no relatório.
 
 ### Matriz para distribuição
 

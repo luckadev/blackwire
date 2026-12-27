@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.1.0-alpha.7
+
+* Você pode compartilhar a tela no Android em caráter experimental. Confirme o pedido no BLACKWIRE e escolha a área no Android. A tela inteira pode incluir notificações. Mantenha o aplicativo visível e use a barra de parada quando terminar. O microfone mantém o estado da chamada. Não há transmissão do áudio do sistema.
+* Se já estiver com a câmera ligada, ela pode continuar transmitindo durante a escolha. Desligue a câmera antes de começar se não quiser enviar sua imagem.
+* O receptor sai da tela cheia e desconecta o vídeo ao receber o aviso de parada. Se o aviso se perder, o cliente pode identificar a falta de quadros e fechar a janela flutuante. A imagem volta quando novos quadros chegam. Esse controle depende das estatísticas do navegador.
+* O novo APK aparece como BLACKWIRE A7. Mantenha as versões anteriores instaladas se precisar dos acessos de convidado. A instalação do Windows continua usando a mesma pasta.
+
 ## 0.1.0-alpha.6
 
 * Quando pedir para compartilhar a tela, você pode cancelar só o pedido ou desligar também a câmera. O seletor do sistema pode impedir o acesso aos botões do aplicativo. Feche o seletor nesse caso.

@@ -60,3 +60,7 @@ Em 27/12/2026 às 19h19 UTC, a contagem do piloto permanecia em 18 convidados no
 ## Laboratório de tela no Android
 
 Em 27/12/2026 às 19h45 UTC, o projeto dedicado registrou 18 novos convidados de um limite de 24 por dia UTC, 13.244.083 bytes no banco e RLS nas dez tabelas públicas. São valores agregados do piloto. As cotas mensais restantes não foram medidas. O [laboratório](../benchmarks/android-projection.md) usou serviços descartáveis, sem provisionar relay público ou plano pago. Custo adicional obrigatório de R$ 0.
+
+## Encerramento remoto e avaliação do compartilhamento
+
+Em 27/12/2026 às 20h25 UTC, a leitura agregada do piloto indicou 18 de 24 convidados no dia, 13.244.083 bytes no banco e RLS nas dez tabelas públicas. A consulta não mede a franquia mensal de tráfego. Os testes de comunicação usaram instâncias descartáveis e runners públicos padrão. A instalação do APK separado conferiu o login sem criar conta. O pacote usado durante o desenvolvimento deu lugar à [alpha.7](ANDROID-SCREEN.md). A publicação usa artefatos temporários com retenção de um dia. Custo adicional obrigatório de R$ 0.

@@ -2,9 +2,13 @@
 
 Este projeto está em testes. Não use para conversas confidenciais. Reporte detalhes em privado pelo canal de segurança do GitHub quando disponível. Se o canal privado estiver desativado, peça contato em uma issue sem incluir dados sensíveis. Não publique chaves, sessões, capturas de pessoas, strings de conexão, sinalização, endereços IP ou mensagens.
 
-## Projeção de tela no laboratório Android
+## Encerramento de uma apresentação
 
-O [serviço experimental](benchmarks/android-projection.md) exige confirmação no aplicativo e seleção no sistema. O Android pode incluir avisos, mensagens e a interface do próprio BLACKWIRE na área escolhida. Use apenas conteúdo de teste, sem contas pessoais. Desligue a câmera antes de abrir o seletor se não quiser continuar enviando sua imagem. Mantenha o aplicativo visível. Para interromper a transmissão, use a barra nativa ou o controle do Android. A notificação do serviço pode estar oculta. O instalador comum não inclui as permissões do serviço.
+Na alpha.6, o vídeo pode continuar ligado ao reprodutor oculto. Saia da tela cheia e da janela flutuante quando a apresentação terminar. Se necessário, encerre a chamada. A partir da alpha.7, a [correção do receptor](benchmarks/remote-video-stop.md) também detecta ausência prolongada de quadros quando o aviso se perde. Não conte com limpeza instantânea em uma conexão interrompida. Destinatários podem guardar imagens que já receberam.
+
+## Projeção de tela no Android
+
+O [serviço experimental](benchmarks/android-projection.md) exige confirmação no aplicativo e seleção no sistema. O Android pode incluir avisos, mensagens e a interface do próprio BLACKWIRE na área escolhida. Use apenas conteúdo de teste, sem contas pessoais. Desligue a câmera antes de abrir o seletor se não quiser continuar enviando sua imagem. Mantenha o aplicativo visível. Para interromper a transmissão, use a barra nativa ou o controle do Android. A notificação do serviço pode estar oculta. A alpha.6 não inclui as permissões do serviço. O [APK da alpha.7](docs/ANDROID-SCREEN.md) inclui essas permissões em um pacote de teste separado.
 
 ## Quem tem acesso
 

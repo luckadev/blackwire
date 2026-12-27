@@ -10,15 +10,7 @@ mode=${1:?Use test or release}
 version=${2:?Example 0.1.0-alpha}
 code=${3:?Use a monotonically increasing Android version code}
 [[ $mode = test || $mode = release ]]
-# Only an explicit test build can include the optional projection service.
-variant=standard
-if (( $# != 3 )); then
-  [[ $# = 4 && $mode = test && ${4:-} = projection && ${BW_FIXTURES:-0} = 0 ]] || {
-    echo 'Expected test|release VERSION CODE. Only test accepts a fourth argument, projection.' >&2
-    exit 1
-  }
-  variant=projection
-fi
+[[ $# = 3 ]]
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.-]+)?$ ]]
 [[ $code =~ ^[1-9][0-9]{0,9}$ && $code -le 2100000000 ]]
 
@@ -38,15 +30,10 @@ mkdir -p "$work/classes" "$work/dex" "$root/artifacts"
 manifest="$dir/AndroidManifest.xml"
 package=io.github.luckadev.blackwire
 name=Blackwire-Android-universal
-if [[ $variant = projection ]]; then
-  package+=.screen1.test
-  name=Blackwire-Android-screen1-test
+if [[ $mode = test ]]; then
+  package+=.alpha7.test
   manifest="$work/AndroidManifest.xml"
   python3 -I "$dir/check-projection.py" prepare "$manifest"
-elif [[ $mode = test ]]; then
-  package+=.alpha6.test
-  manifest="$work/AndroidManifest.xml"
-  sed 's/android:label="BLACKWIRE Rooms"/android:label="BLACKWIRE A6"/' "$dir/AndroidManifest.xml" > "$manifest"
   name+=-test
 fi
 out="$root/artifacts/$name.apk"
@@ -97,11 +84,11 @@ fi
 "$sdk/aapt" dump badging "$work/signed.apk" > "$work/badging"
 grep -Fq "package: name='$package' versionCode='$code' versionName='$version'" "$work/badging"
 if [[ $mode = test ]]; then
-  if [[ $variant = projection ]]; then
-    grep -Fq "application-label:'BLACKWIRE Tela 1'" "$work/badging"
-    python3 -I "$dir/check-projection.py" verify "$work/signed.apk"
+  grep -Fq "application-label:'BLACKWIRE A7'" "$work/badging"
+  if [[ "$package" = io.github.luckadev.blackwire.medialab.test && "$version" = 0.0.0-lab ]]; then
+    echo 'Isolated media laboratory. Never retain this APK.'
   else
-    grep -Fq "application-label:'BLACKWIRE A6'" "$work/badging"
+    python3 -I "$dir/check-projection.py" verify "$work/signed.apk"
   fi
   printf 'Verified Android test certificate SHA256 %s versionCode %s\n' "$cert" "$code"
 fi

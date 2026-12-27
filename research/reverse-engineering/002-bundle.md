@@ -52,3 +52,12 @@ Na [inspeção da publicação](https://github.com/luckadev/blackwire/actions/ru
 A [inspeção em ambiente isolado](https://github.com/luckadev/blackwire/actions/runs/52163825134/job/161302709369) do [código integrado](https://github.com/luckadev/blackwire/commit/20ce3dab4df4d7c82a155939e700479ae2e5dca9) percorreu 78.730 nós de sintaxe em 291.256 bytes de `dist/app.js`. Um arquivo processado, nenhum ignorado e nenhum erro de leitura. SHA-256 `b40bb4be406474a4a8311bc41befb98d06a1d13498353a583b5cf36d8fd9ea40`.
 
 O [teste no Windows](https://github.com/luckadev/blackwire/actions/runs/52163825107/job/161302709162) obteve o mesmo SHA-256 no arquivo instalado. Essa análise cobre as rotinas JavaScript da nova ponte. O código Java e a permissão do Android ficam fora do alcance do REA neste ensaio. Consulte [resultados e limites da projeção](../../benchmarks/android-projection.md).
+
+
+## Reprodutor remoto e variante Android de teste
+
+A [verificação REA](https://github.com/luckadev/blackwire/actions/runs/52168878247/job/161319016677) do [código do receptor](https://github.com/luckadev/blackwire/commit/5f068dddec6541a370a0663003efb4a58ff26d18) processou os 292.483 bytes de `dist/app.js` em ambiente sem rede ou credenciais. O analisador contou 79.127 nós de sintaxe em um arquivo, sem omissões nem erros de leitura. SHA-256 `11a7ba4b658ba9b28f525a2cad125f3c21325674afc135d66b691912ccdbe300`.
+
+O [ensaio de encerramento de vídeo](../../benchmarks/remote-video-stop.md) cobre a reprodução no Chromium e no WebView2. O verificador de sintaxe não testa a aplicação em execução nem os componentes Java, o manifesto ou a assinatura do APK. Consulte [o escopo do pacote Android](../../docs/ANDROID-SCREEN.md).
+
+A [cópia instalada no Windows](https://github.com/luckadev/blackwire/actions/runs/52168878231/job/161319016921) e a [variante de desenvolvimento no Android](https://github.com/luckadev/blackwire/actions/runs/52168878231/job/161319017164) apresentaram esse mesmo SHA-256. A identidade de teste usada nessa etapa foi substituída pela A7.

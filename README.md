@@ -12,6 +12,8 @@ Conversas privadas, salas por convite e chamadas WebRTC para grupos pequenos. O 
 > [!WARNING]
 > **Encerre a live antes de mudar o cargo do apresentador.** Na alpha.6, o cliente interrompe a live quando a leitura de acesso falha ou fica pendente por dez segundos. O aviso de mudança ainda pode atrasar. Leia sobre [acesso à live](benchmarks/live-access.md) e [privacidade](SECURITY.md).
 
+Na alpha.6, saia da tela cheia e feche a janela flutuante quando a outra pessoa parar de compartilhar. Veja a [correção em desenvolvimento](benchmarks/remote-video-stop.md).
+
 Se abrir o seletor de tela com a câmera ligada, a outra pessoa ainda poderá ver sua imagem. **Desligar câmera** interrompe o vídeo e cancela o pedido. **Cancelar pedido de tela** mantém a câmera ligada. Se o seletor bloquear o aplicativo, feche-o pelo sistema. [Entenda os controles](docs/CAMERA.md). Na alpha.5, desligue a câmera antes de pedir a tela se precisar interromper a imagem.
 
 ## Conversar com alguém
@@ -32,7 +34,7 @@ Baixe o [instalador Windows x64](https://github.com/luckadev/blackwire/releases/
 
 Antes de testar a chamada, consulte o [roteiro para duas pessoas](docs/QA.md).
 
-Não use o piloto para dados confidenciais. O servidor consegue acessar o histórico. O [envio de tela pelo Android](benchmarks/android-projection.md) funcionou no emulador e continua restrito ao laboratório. A alpha.6 também não oferece áudio do sistema, serviço TURN nem notificações em segundo plano. Não há atualização silenciosa.
+Não use o piloto para dados confidenciais. O servidor consegue acessar o histórico. O [envio de tela pelo Android](benchmarks/android-projection.md) funcionou no emulador e está disponível para testes na [candidata A7](docs/ANDROID-SCREEN.md). A alpha.6 também não oferece áudio do sistema, serviço TURN nem notificações em segundo plano. Não há atualização silenciosa.
 
 ## Engenharia
 

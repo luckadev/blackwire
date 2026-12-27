@@ -1,5 +1,7 @@
 # Reprodução de voz no WebView2
 
+O [ensaio de parada de vídeo](../benchmarks/remote-video-stop.md) reproduziu a permanência em tela cheia no WebView2. O [novo teste](https://github.com/luckadev/blackwire/actions/runs/52168203285/job/161317354671) confirmou o encerramento da apresentação com continuidade do áudio, a volta do vídeo na mesma faixa e a segunda parada. O Edge enviou um desenho de teste. A escolha de uma janela real no Windows 11 continua pendente.
+
 O [teste no Windows](../.github/workflows/windows-voice-render.yml) roda no Windows Server 2025. Uma cópia temporária do host WinForms carrega o módulo de mídia de BLACKWIRE numa página de teste. O WebView2 entra no modo de espectador. Outro processo Edge envia um sinal sintético por WebRTC. O emissor negocia vídeo desde o início, mas só envia quadros depois da verificação de voz. Essa sequência reproduz o cenário em que o áudio podia ficar parado.
 
 O primeiro [ensaio de automação](https://github.com/luckadev/blackwire/actions/runs/52140340203/job/161227581554) não conseguiu se conectar ao WebView2. O teste passou a usar um canal nomeado acessível somente ao usuário do runner. Não há servidor de depuração, serviço hospedado ou conta. O controlador encaminha a sinalização em memória. A medição usa o [indicador nativo de reprodução](https://learn.microsoft.com/en-us/dotnet/api/microsoft.web.webview2.core.corewebview2.isdocumentplayingaudio), a posição do reprodutor e as estatísticas WebRTC. O receptor não pode pedir acesso a sensores nem à tela.

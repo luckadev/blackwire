@@ -8,7 +8,7 @@ Na avaliação anterior, os [EXEs públicos](https://github.com/luckadev/blackwi
 
 ## Laboratório de tela no Android
 
-O [controle de tela no Android](../benchmarks/android-projection.md) está em desenvolvimento e não faz parte da alpha.6. O [teste autorizado](https://github.com/luckadev/blackwire/actions/runs/52164561582/job/161305078655) confirmou o recebimento da tela no Chromium e a parada pelo botão nativo. A automação de confirmação foi desativada depois da execução. Verificar, sob consentimento, a revogação pelo próprio Android, a interrupção durante o bloqueio e a visibilidade em tela dividida. Medir o impacto em ARM64. Preservar o isolamento do APK de laboratório e o teste de voz nos dois sentidos.
+A [candidata A7](ANDROID-SCREEN.md) inclui o envio de tela. A alpha.6 continua sem esse recurso. Preservar os perfis anteriores. Repetir em dispositivos físicos a saída da tela cheia, o encerramento da janela flutuante e a volta da câmera no mesmo par. O [WebView2](WINDOWS-AUDIO.md) já passou na parada em tela cheia com áudio sintético. A [verificação automatizada](../benchmarks/remote-video-stop.md) não substitui o ensaio com as duas instalações. O [teste autorizado](https://github.com/luckadev/blackwire/actions/runs/52164561582/job/161305078655) confirmou o recebimento da tela no Chromium e a parada pelo botão nativo. A automação de confirmação foi desativada depois da execução. Verificar, sob consentimento, a revogação pelo próprio Android, a interrupção durante o bloqueio e a visibilidade em tela dividida. Medir o impacto em ARM64. Preservar o isolamento do APK de laboratório e o teste de voz nos dois sentidos.
 
 ## Prioridade da fase 02
 

@@ -2,7 +2,11 @@
 
 O [relatório de projeção](../benchmarks/android-projection.md) explica as recusas durante a chamada e o ensaio separado com uma superfície de cores. Sem opções, o teste recusa o compartilhamento em dois pontos e verifica o aviso, a chamada, os sensores e o serviço. A opção `patterns` substitui essa etapa pelo envio de duas cores na cópia temporária do APK no runner. A opção `markers` continua reservada à câmera e tem prioridade quando as duas estão marcadas. O controlador comum não aceita a captura da tela do sistema. O [teste da projeção de tela inteira](https://github.com/luckadev/blackwire/actions/runs/52164561582/job/161305078655) foi executado separadamente, com autorização para um emulador sem contas de sistema e apenas um receptor local. O [acionamento correspondente foi retirado](https://github.com/luckadev/blackwire/commit/cb53a462914035bd3b13799d9c257bc38e013e43).
 
+Na [nova verificação em Android 15](https://github.com/luckadev/blackwire/actions/runs/52167868576/job/161315742440), o teste exigiu que as faixas de câmera e microfone tivessem terminado antes da segunda chamada. O diálogo de autorização apareceu na primeira consulta, concluída em 3.258 ms. A procura pelo diálogo obrigatório usa o tempo decorrido em vez de um número fixo de leituras. A [falha anterior e a repetição](../benchmarks/remote-video-stop.md) ficaram registradas. O prazo do laboratório não altera o pedido de consentimento no aplicativo.
+
 Este ensaio usa o aplicativo para cadastrar duas contas em uma instância descartável, aceitar amizade, trocar mensagens em ambos os sentidos e entrar por convite numa sala privada onde o anfitrião já fala. O cliente móvel é um WebView no emulador Android 15 x86_64. O outro cliente é Chromium num processo separado do mesmo runner. O banco, o Auth, o Realtime e o transporte WebRTC são reais. Os microfones e as câmeras são virtuais.
+
+O [teste da parada no receptor](../benchmarks/remote-video-stop.md) verifica o vínculo com a fonte, o modo de exibição e o áudio. Consulte [o guia da alpha.7](ANDROID-SCREEN.md) para distinguir o APK de teste conectado ao piloto da cópia usada pelo laboratório.
 
 ## Consentimento e reprodução
 

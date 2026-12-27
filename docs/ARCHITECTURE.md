@@ -35,4 +35,6 @@ O [laboratório Android](ANDROID-CALL.md) usa um relay privado e uma instância 
 
 ## Projeção Android em laboratório
 
-O [fluxo experimental](../benchmarks/android-projection.md) usa a autorização de uma única sessão, uma tela virtual, um leitor de imagens e uma porta vinculada à origem HTTPS empacotada. O JavaScript recebe imagens limitadas em memória, confirma a decodificação e liga a faixa de vídeo ao emissor da chamada. O microfone usa a faixa que já existia. A barra de parada pertence à atividade Android. O manifesto regular exclui o serviço e o receptor de parada.
+O [fluxo experimental](../benchmarks/android-projection.md) usa a autorização de uma única sessão, uma tela virtual, um leitor de imagens e uma porta vinculada à origem HTTPS empacotada. O JavaScript recebe imagens limitadas em memória, confirma a decodificação e liga a faixa de vídeo ao emissor da chamada. O microfone usa a faixa que já existia. A barra de parada pertence à atividade Android. O manifesto da alpha.6 exclui o serviço e o receptor de parada. O [APK da alpha.7](ANDROID-SCREEN.md) inclui os dois componentes privados e usa o servidor do piloto.
+
+Na recepção, o [controle do vídeo remoto](../benchmarks/remote-video-stop.md) guarda a faixa do receptor para a próxima troca de fonte. Ao encerrar a apresentação, desvincula o vídeo, preserva o áudio e solicita a saída dos modos de exibição associados àquele vídeo. As leituras de estatísticas ajudam a identificar interrupções sem o aviso da outra ponta.
