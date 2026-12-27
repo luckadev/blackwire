@@ -1,9 +1,13 @@
 name: Playback, keyboard and focus
 on:
   push:
-    branches: [qa/keyboard-resume]
+    branches: [qa/keyboard-recovery]
 permissions:
   contents: read
 jobs:
   communication:
     uses: ./.github/workflows/verify.yml
+  renderer:
+    uses: ./.github/workflows/windows-voice-render.yml
+  lab:
+    uses: ./.github/workflows/android-call.yml

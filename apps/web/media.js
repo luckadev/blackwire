@@ -320,6 +320,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     p.video.dataset.source = p.source
     p.video.hidden = p.source === 'none'
     if (p.full) p.full.hidden = p.video.hidden
+    p.syncVideo()
   }
 
   function renderPeer(c, p, source) {
@@ -356,14 +357,21 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       play.hidden = true
       function syncPlayer(player) {
         if (!isCurrent(c,p)) return
-        if (player.paused && player.srcObject?.active) blocked.add(player)
+        if (!player.hidden && player.paused && player.srcObject?.active) blocked.add(player)
         else blocked.delete(player)
+        if (!blocked.size && document.activeElement === play) volume.focus()
         play.hidden = !blocked.size
-        play.textContent = blocked.size === 1 && blocked.has(p.audio) ? 'Retomar áudio' : 'Ativar reprodução'
+        if (play.hidden) return
+        const text = blocked.size > 1 ? 'Ativar reprodução' :
+          blocked.has(p.audio) ? 'Retomar áudio' : 'Retomar vídeo'
+        play.textContent = text
+        play.setAttribute('aria-label', text + ' de ' + name)
       }
       // A system interruption can pause a previously playing stream without
       // rejecting play(). Offer a user gesture. Never unmute or change sinks.
       p.audio.onpause = p.audio.onplaying = () => syncPlayer(p.audio)
+      p.syncVideo = () => syncPlayer(p.video)
+      p.video.onpause = p.video.onplaying = p.syncVideo
       function startPlayer(player, manual = false) {
         const stream = player.srcObject
         player.play().then(() => {
