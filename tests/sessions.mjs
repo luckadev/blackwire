@@ -25,7 +25,7 @@ export async function checkSuggestions(a,b) {
     assert.equal(await choose(p,spotify).locator('[data-suggest]').count(),0)
   }
   assert.equal(await b.inputValue('#reference'),'https://youtu.be/')
-  assert.equal(await a.evaluate(()=>document.activeElement?.getAttribute('href')),spotify)
+  await a.waitForFunction(url=>document.activeElement?.getAttribute('href')===url,spotify,{timeout:5000})
   await a.context().setOffline(true)
   try {
     await a.locator('#network[data-ok=false]').waitFor({state:'attached'})
