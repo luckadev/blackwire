@@ -479,7 +479,11 @@ async function checkPattern(a,b){
   console.log('Synthetic Android surface decoded, additional frames and bytes',after.frames-before.frames,after.videoBytes-before.videoBytes)
   phase('Stop sending a synthetic screen without closing the voice connection')
   await share.click()
-  await a.waitForFunction(()=>document.querySelector('[data-peer] video')?.dataset.source==='none')
+  await a.waitForFunction(()=>{
+    const v=document.querySelector('[data-peer] video')
+    return v?.dataset.source==='none'&&v.hidden&&!v.getClientRects().length&&v.paused&&
+      v.readyState===0&&!v.srcObject&&document.fullscreenElement!==v&&document.pictureInPictureElement!==v
+  },null,{polling:150,timeout:12000})
   await b.waitForFunction(()=>window.sharedTrack.readyState==='ended'&&
     !window.labPeer().getSenders().some(s=>s.track?.kind==='video'))
   for(const p of [a,b])assert.ok(await p.evaluate(()=>window.labPeer()===window.sharePeer))

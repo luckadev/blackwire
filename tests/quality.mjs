@@ -112,6 +112,11 @@ export async function displayQuality(a,b,first,{progress,level}){
   await a.waitForFunction(css=>window.testDisplay.readyState==='ended'&&!document.querySelector(css).srcObject,preview)
   await a.evaluate(()=>window.releaseAdjustment())
   await progress(b,'none')
+  await b.waitForFunction(()=>{
+    const v=document.querySelector('#media [data-peer] video')
+    return v&&v.hidden&&!v.getClientRects().length&&v.paused&&v.readyState===0&&
+      !v.srcObject&&v!==document.fullscreenElement&&v!==document.pictureInPictureElement
+  },null,{timeout:6000,polling:100})
   assert.equal(await source(a,'screen').inputValue(),'balanced')
   console.log('Display profile and late completion after immediate stop',low)
 }

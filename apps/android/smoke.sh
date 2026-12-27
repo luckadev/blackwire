@@ -3,6 +3,8 @@
 set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" = true && "${RUNNER_ENVIRONMENT:-}" = github-hosted ]]
 apk="${1:?Path to the ephemeral test APK}"
+[[ $# = 1 || $# = 2 ]]
+screen=io.github.luckadev.blackwire.screen1.test
 package=io.github.luckadev.blackwire.alpha6.test
 tool="${ANDROID_HOME:?}/build-tools/36.0.0"
 "$tool/apksigner" verify "$apk"
@@ -26,6 +28,12 @@ with ZipFile(argv[1]) as apk:
         raise SystemExit('Private test infrastructure in evaluation client')
     print('No media lab resources, debugging API or private endpoints in evaluation APK.')
 PY
+if [[ $# = 2 ]]; then
+  "$tool/apksigner" verify "$2"
+  "$tool/zipalign" -c 4 "$2"
+  dir="$(cd "$(dirname "$0")" && pwd)"
+  python3 -I "$dir/check-projection.py" verify "$2"
+fi
 timeout 90s adb -e wait-for-device
 [[ "$(adb -e shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]]
 # Keep the public previews side by side on a disposable emulator only.
@@ -99,3 +107,27 @@ if [[ "$GITHUB_REPOSITORY" = luckadev/blackwire ]]; then
   echo 'All six preview packages installed. A5 reopened in the same sandbox, distinct from A6.'
 fi
 check_login "$package"
+
+if [[ $# = 2 ]]; then
+  # Keep the ordinary package installed while checking the experimental app.
+  common_uid="$(sandbox_uid "$package")"
+  [[ -n "$common_uid" ]]
+  adb -e shell am force-stop "$package"
+  adb -e install "$2"
+  trap 'adb -e uninstall "$screen" >/dev/null; adb -e uninstall "$package" >/dev/null' EXIT
+  installed "$screen"
+  screen_uid="$(sandbox_uid "$screen")"
+  [[ -n "$screen_uid" && "$screen_uid" != "$common_uid" ]]
+  check_login "$screen"
+  projection="$(adb -e shell dumpsys media_projection | tr -d '\r')"
+  [[ "$projection" =~ Media[[:space:]]*Projection:[[:space:]]*null([[:space:]]|$) ]]
+  services="$(adb -e shell dumpsys activity services "$screen")"
+  if grep -Eq 'ServiceRecord\{.*ProjectionService' <<< "$services"; then
+    echo 'The projection service started without consent.' >&2
+    exit 1
+  fi
+  adb -e shell am force-stop "$screen"
+  [[ "$(sandbox_uid "$package")" = "$common_uid" ]]
+  check_login "$package"
+  echo 'Screen 1 and A6 have separate profiles. No active projection or screen service on launch.'
+fi
