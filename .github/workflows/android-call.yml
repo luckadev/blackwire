@@ -1,31 +1,11 @@
-name: Android and Chromium WebRTC
+name: Official Android display on an isolated runner
 on:
-  workflow_call:
-    inputs:
-      patterns:
-        description: 'Feed synthetic colors into a lab-only Android surface without starting a projection'
-        type: boolean
-        default: false
-      markers:
-        description: 'Measure camera change with red and blue test inputs'
-        type: boolean
-        default: false
   push:
-    branches: [qa/android-call]
-  workflow_dispatch:
-    inputs:
-      patterns:
-        description: 'Feed synthetic colors into a lab-only Android surface without starting a projection'
-        type: boolean
-        default: false
-      markers:
-        description: 'Measure camera change with red and blue test inputs'
-        type: boolean
-        default: false
+    branches: [qa/projection-consent]
 permissions:
   contents: read
 concurrency:
-  group: 'android-call-${{ github.ref }}-${{ inputs.markers || false }}-${{ inputs.patterns || false }}'
+  group: 'blackwire-display-test'
   cancel-in-progress: false
 jobs:
   media:
@@ -34,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
-      BW_PATTERNS: ${{ inputs.patterns && !inputs.markers && '1' || '0' }}
+      BW_PATTERNS: '0'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -79,7 +59,7 @@ jobs:
           bash qa/android-call/stage.sh
       - name: Exercise the application on an Android emulator and Chromium
         env:
-          BW_MARKERS: ${{ inputs.markers && '1' || '0' }}
+          BW_MARKERS: '0'
         run: bash qa/android-call/emulator.sh
       - name: Dispose of the test relay
         if: always()
