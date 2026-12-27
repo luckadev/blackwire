@@ -622,7 +622,12 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
         ? await navigator.mediaDevices.getDisplayMedia({ video: DISPLAY, audio: false })
         : await navigator.mediaDevices.getUserMedia({ video: cameraConstraints(CAMERA,choice), audio: false })
       if (request !== c.capturing || !active(c)) return stop(stream)
-      c.cancelCamera = null
+      // The permission request is over. Hide its cancel button immediately,
+      // including while an asynchronous sender is still attaching the track.
+      if (choice) {
+        c.cancelCamera = null
+        c.syncCamera()
+      }
       const track = stream.getVideoTracks()[0]
       if (!selectedCamera(track,choice) || stream.getTracks().length !== 1) {
         stop(stream)

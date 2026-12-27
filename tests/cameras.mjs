@@ -121,12 +121,18 @@ export async function failCamera(a,b) {
         window.rejectedCamera = track
         window.wasDisabled = !track.enabled
         RTCRtpSender.prototype.replaceTrack = native
-        return Promise.reject(new DOMException('Cannot replace in test','InvalidModificationError'))
+        return new Promise((resolve,reject) => {
+          window.failSender = () => reject(new DOMException('Cannot replace in test','InvalidModificationError'))
+        })
       }
       return native.call(this,track)
     }
   })
   await selectOther(a)
+  await a.waitForFunction(() => !!window.failSender)
+  assert.equal(await a.locator(button('cancel-camera')).isVisible(),false)
+  assert.ok(await a.locator(button('leave')).isVisible())
+  await a.evaluate(() => window.failSender())
   await a.locator('#media[data-mode=idle]').waitFor({timeout:10000})
   assert.ok(await a.evaluate(() => window.wasDisabled && window.rejectedCamera.readyState === 'ended' &&
     window.micTrackStates().at(-1)[0] === 'ended' && window.iceProbe().active.length === 0))
