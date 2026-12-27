@@ -1,9 +1,9 @@
-name: Windows WebView2 receive test
+name: WebView2 remote video teardown
 on:
   workflow_call:
   workflow_dispatch:
   push:
-    branches: [qa/windows-voice-render]
+    branches: [qa/windows-video-stop]
 permissions:
   contents: read
 concurrency:
