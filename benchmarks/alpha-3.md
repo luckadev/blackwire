@@ -45,12 +45,12 @@ Na última janela, o Android decodificou apenas um quadro novo. O teste exige pr
 
 Em uma [repetição de maior duração](https://github.com/luckadev/blackwire/actions/runs/52144932766/job/161242221854) com Android 15 e Chromium, o [teste de apresentação](https://github.com/luckadev/blackwire/blob/0a8047d6cf580d59d66bdb00c7a0ae8d054b0047/qa/android-call/run.mjs) observou os callbacks de vídeo depois da primeira janela de amostragem após a troca. Nenhum quadro foi gravado.
 
-| Receptor | Duração observada | Quadros decodificados | Quadros enviados para composição | Maior intervalo observado |
+| Receptor | Duração observada | Quadros decodificados | Callbacks de vídeo observados | Maior intervalo na observação |
 |---|---:|---:|---:|---:|
 | Chromium | 13.043 ms | 92 | 85 | 667 ms |
 | Android 15 | 13.108 ms | 212 | 99 | 717 ms |
 
-As contagens de decodificação são somas de quatro intervalos. Os callbacks de composição contam imagens apresentadas ao compositor. Nem todo quadro decodificado gera um callback. O teste detecta travamentos prolongados e não estabelece uma meta de fluidez. Não mede o tempo entre o toque para trocar a câmera e o primeiro quadro da nova lente.
+As contagens de decodificação são somas de quatro intervalos. **Correção de interpretação.** O teste contou chamadas a requestVideoFrameCallback. O navegador pode enviar vários quadros para composição antes de executar outra chamada. Para contar esses quadros, a [especificação](https://wicg.github.io/video-rvfc/#dom-videoframecallbackmetadata-presentedframes) define o contador presentedFrames, ausente neste ensaio. A maior lacuna inclui as bordas da coleta e atrasos da thread principal. Esses números não comprovam um congelamento da imagem nem representam uma taxa de quadros. Não mede o tempo entre o toque para trocar a câmera e o primeiro quadro da nova lente.
 
 Os dois lados receberam áudio com energia nas quatro leituras. No Android, o relógio do reprodutor avançou 1.863, 2.066, 6.148 e 2.110 ms em janelas de aproximadamente três segundos. O salto do terceiro intervalo requer investigação de temporização e sincronismo com vídeo. A medição não permite diagnosticar sozinha uma interrupção audível.
 

@@ -15,7 +15,7 @@ A [alpha.3](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.3) e
 | TESTED | [Cliente Android e Chromium](ANDROID-CALL.md) com consentimento, amizade, mensagens, sala privada, áudio nos dois sentidos, mudo, vídeo, troca de câmera e encerramento. Sinais sintéticos e relay de teste. |
 | TESTED | [WebView2 no Windows](WINDOWS-AUDIO.md) reproduziu áudio antes do vídeo em uma cópia temporária do host. O teste do instalador usa o pacote de avaliação. São ensaios separados. |
 | TESTED | [Três navegadores](https://github.com/luckadev/blackwire/actions/runs/52143237788/job/161236945127) com seis fluxos de recepção. Remover um participante encerrou suas conexões e preservou o par restante. |
-| TESTED | [Vídeo após troca de câmera](https://github.com/luckadev/blackwire/actions/runs/52144932766/job/161242221854). Em cerca de 13 segundos, o Chromium submeteu 85 quadros para composição e o Android 99. O maior intervalo foi de 717 ms. Verificar fluidez e sincronização. |
+| TESTED | [Vídeo após troca de câmera](https://github.com/luckadev/blackwire/actions/runs/52144932766/job/161242221854). Em cerca de 13 segundos, o teste observou 85 callbacks de vídeo no Chromium e 99 no Android. O maior intervalo de observação foi de 717 ms. Os callbacks podem agrupar vários quadros. Verificar fluidez e sincronização. |
 | EXPERIMENTAL | Uma live para um espectador e uma fila compartilhada de referências em Sessions. Cada pessoa escolhe abrir o conteúdo no provedor. |
 | IN DEVELOPMENT | Teste cruzado em aparelhos físicos, recuperação de conta, controles de retenção e revisão de privacidade. |
 | BLOCKED | Chave Android de distribuição, redes que precisam de TURN e acesso amplo por email. |

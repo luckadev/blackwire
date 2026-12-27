@@ -2,7 +2,7 @@
 
 ## Avaliação 0.1.0-alpha.3
 
-* O [teste de vídeo prolongado](https://github.com/luckadev/blackwire/actions/runs/52144932766/job/161242221854) contou quadros enviados ao compositor após a troca da câmera. O [relatório](../benchmarks/alpha-3.md) inclui a maior pausa, o salto do relógio de áudio no Android e os limites da medição. No [ensaio complementar Android 16](ANDROID-CALL.md), o sinal passou nos dois sentidos após a mudança de placa virtual.
+* O [teste de vídeo prolongado](https://github.com/luckadev/blackwire/actions/runs/52144932766/job/161242221854) contou callbacks de vídeo após a troca da câmera. A revisão distinguiu esses callbacks do total de quadros enviados ao compositor. O [relatório](../benchmarks/alpha-3.md) inclui o maior intervalo de observação, o salto do relógio de áudio no Android e os limites da medição. No [ensaio complementar Android 16](ANDROID-CALL.md), o sinal passou nos dois sentidos após a mudança de placa virtual.
 
 * O [APK publicado](https://github.com/luckadev/blackwire/actions/runs/52144535296/job/161240937990) trocou mensagens com um segundo cliente no serviço hospedado e recuperou o histórico após o reinício. Os [dois EXEs](https://github.com/luckadev/blackwire/actions/runs/52144518934/job/161240885553) mantiveram o mesmo perfil durante a instalação da alpha.3 sobre a alpha.2.
 
