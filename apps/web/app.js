@@ -117,15 +117,20 @@ for (let i=0;i<53;i++) {
 async function start(account) {
   user=account
   $('auth').hidden=true
-  const existing=await result(api.from('profiles').select('*').eq('id',account.id).maybeSingle())
+  let existing
+  try { existing=await result(api.from('profiles').select('*').eq('id',account.id).maybeSingle()) }
+  catch (error) {
+    $('auth').hidden=false
+    throw error
+  }
   if (!existing) return editProfile()
   $('profile').hidden=true
   $('entry').hidden=true
   $('home').hidden=false
   $('home').dataset.view='desk'
   directory()
-  await refresh()
   connect()
+  await refresh()
   clearInterval(pollId)
   pollId=setInterval(()=>{
     if (!document.hidden && navigator.onLine) rpc('touch').catch(handleError)
@@ -153,6 +158,7 @@ action($('auth'),'submit',async e=>{
   else notify('Abra o email de confirmação para concluir o cadastro e depois entre aqui.')
 })
 on('recover',async()=>{
+  if (!BW_EMAIL_OTP) return notify('A recuperação por código ainda não está habilitada neste servidor.')
   if (!$('email').reportValidity()) return
   await result(api.auth.resetPasswordForEmail($('email').value.trim()))
   const form=formIn('Redefinir senha','Salvar senha',async()=>{
@@ -165,6 +171,7 @@ on('recover',async()=>{
   password.type='password'
   password.minLength=10
 })
+$('recover').hidden=!BW_EMAIL_OTP
 $('guest').hidden=!BW_GUESTS
 on('guest',()=>confirmAction('Acesso de convidado','O acesso fica neste dispositivo. Se sair ou apagar os dados do aplicativo, você perde o acesso à conta.','Criar acesso temporário',async()=>{
   const auth=await result(api.auth.signInAnonymously())
@@ -223,10 +230,10 @@ async function refresh() {
   inFlight=(async()=>{
     do {
       syncAgain=false
-      const [profiles,friends,rooms,members,blocks,presence]=await Promise.all(
+      const [profiles,friends,rooms,memberRows,blocks,presence]=await Promise.all(
         ['profiles','friends','rooms','members','blocks','presence'].map(listing))
       const previous=data
-      data={profiles:index(profiles),friends,rooms,members,blocks,presence:index(presence)}
+      data={profiles:index(profiles),friends,rooms,members:memberRows,blocks,presence:index(presence)}
       if (scope) {
         const s=scope
         const role=mine(s.id)
@@ -235,7 +242,7 @@ async function refresh() {
           directory()
           notify('Seu acesso à conversa foi encerrado.')
         } else {
-          const visible=new Set(members.filter(m=>m.room_id===s.id&&m.joined&&person(m.user_id)).map(m=>m.user_id))
+          const visible=new Set(memberRows.filter(m=>m.room_id===s.id&&m.joined&&person(m.user_id)).map(m=>m.user_id))
           for (const old of previous.members.filter(m=>m.room_id===s.id)) {
             if (!visible.has(old.user_id)) s.media?.disconnect(old.user_id)
           }
@@ -402,7 +409,7 @@ async function showMembers() {
       await change(name,{p_user:id,p_room:s.id,...args})
       panel.close()
     }
-    if (!guest()&&manager&&s.role==='owner'&&m.joined) {
+    if (!guest()&&manager&&s.role==='owner'&&m.joined&&person(id)&&!person(id).handle.startsWith('guest_')) {
       const mod=m.role==='mod'
       button(item,mod?'Tornar membro':'Promover',()=>update('set_role',{p_role:mod?'member':'mod'}))
     }
@@ -472,6 +479,7 @@ function openRoom(id) {
       s.ready=status==='SUBSCRIBED'
       connection()
       if (!s.ready) return
+      if (s.media) refresh().then(()=>{if (scope===s) return s.media.resume?.()}).catch(handleError)
       if (!s.media) s.media=createMedia({
         root:$('media'),userId:user.id,notify,label,
         canLive:!guest()&&(room.kind==='dm'||s.role!=='member'),
