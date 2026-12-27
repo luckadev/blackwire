@@ -660,7 +660,7 @@ async function test(){
     })
     await a.click('#media .bw-quality summary')
     const original=await a.inputValue(quality)
-    for(const profile of ['balanced','economy','data','economy','balanced']){
+    for(const profile of ['data','economy','balanced','economy','data']){
       await a.selectOption(quality,profile)
       await a.waitForFunction(css=>!document.querySelector(css).hasAttribute('aria-busy'),quality,{timeout:12000})
       await wait(2400)
@@ -683,7 +683,7 @@ async function test(){
       const [desktop,device]=await observeContinuity([a,b])
       const {wallMs,decoded,dropped,freezes,frozenMs,playoutMs,width,height,concealedRatio}=device.total
       console.log('Sender trial',JSON.stringify({profile,config,wallMs,decoded,dropped,freezes,frozenMs,playoutMs,
-        width,height,concealedRatio,callbacks:device.compositor.callbacks,reverseFrames:desktop.total.decoded}))
+        width,height,concealedRatio,bytes:device.total.videoBytes,sizes:device.sizes,callbacks:device.compositor.callbacks,reverseFrames:desktop.total.decoded}))
     }
     await a.selectOption(quality,original)
     await a.waitForFunction(css=>!document.querySelector(css).hasAttribute('aria-busy'),quality,{timeout:12000})
