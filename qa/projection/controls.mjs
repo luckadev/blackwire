@@ -173,6 +173,14 @@ try {
   }while(Date.now()-elapsed<11000)
   console.log('Lost source stop signal, state and ms',observation,Date.now()-elapsed)
   assert.ok(observation.cleared&&!observation.pip&&observation.voice)
+  await page.locator('#a [data-action=camera]').click()
+  await page.waitForFunction(sel=>{
+    const v=document.querySelector(sel)
+    const audio=document.querySelector('#b [data-peer] audio')
+    return v.dataset.source==='camera'&&!v.hidden&&!v.paused&&v.readyState>=2&&
+      v.srcObject?.getVideoTracks()[0]===window.remoteTrack&&!audio.paused&&audio.srcObject===window.audioMix
+  },remote,{timeout:12000,polling:200})
+  console.log('Camera resumed on the same receiver after a missing stop message')
   await page.locator('#a [data-action=leave]').click()
   await page.locator('#b [data-action=leave]').click()
   assert.deepEqual(errors,[])
