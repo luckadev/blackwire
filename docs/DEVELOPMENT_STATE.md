@@ -7,6 +7,8 @@ A [alpha.7](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.7) �
 ## Candidata 0.1.0-alpha.8
 
 * **TESTED** · [Microfone ao entrar e repetição de teclas](../benchmarks/voice-entry.md). Os testes direcionados passaram com duas conexões WebRTC no mesmo Chromium. A revisão incluiu controles acessíveis, eventos de teclado e ponteiro e o estado da faixa. O teste preservou somente medidas agregadas.
+* **TESTED** · A [comunicação entre contas e em grupo](https://github.com/luckadev/blackwire/actions/runs/52175146783) e as [instalações nativas](https://github.com/luckadev/blackwire/actions/runs/52175355539) passaram. A [reprodução Windows](https://github.com/luckadev/blackwire/actions/runs/52175754596/job/161341252644) continuou após duas recusas de tela.
+* **EXPERIMENTAL** · Na [comparação dos receptores Android](../benchmarks/android-receiver-a8.md), a primeira tentativa falhou na volta da câmera. Os dois ensaios com diagnóstico passaram com o mesmo cliente e os mesmos critérios. O painel original ainda teve congelamentos. A pré-release exige aprovação de todos os testes em uma única execução.
 * **IN DEVELOPMENT** · Verificar a publicação e comparar os sete arquivos públicos, o identificador Android e o JavaScript nos dois instaladores. Manter a assinatura permanente separada.
 
 ## Avaliação 0.1.0-alpha.7
