@@ -29,6 +29,7 @@ public final class MainActivity extends Activity {
     private static final String MIC = Manifest.permission.RECORD_AUDIO;
     private static final int MEDIA = 721;
     private WebView web;
+    private ScreenBridge sharing;
     private PermissionRequest pending;
     private AlertDialog consent;
     private boolean active;
@@ -42,7 +43,18 @@ public final class MainActivity extends Activity {
         web.setBackgroundColor(Color.BLACK);
         android.widget.FrameLayout frame = new android.widget.FrameLayout(this);
         frame.setBackgroundColor(Color.BLACK);
-        frame.addView(web);
+        android.widget.LinearLayout body = new android.widget.LinearLayout(this);
+        body.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.Button stopScreen = new android.widget.Button(this);
+        stopScreen.setText("Compartilhando a tela · Parar");
+        stopScreen.setAllCaps(false);
+        stopScreen.setBackgroundColor(0xff242424);
+        stopScreen.setTextColor(Color.WHITE);
+        stopScreen.setVisibility(android.view.View.GONE);
+        body.addView(stopScreen, -1, -2);
+        body.addView(web, new android.widget.LinearLayout.LayoutParams(-1, 0, 1f));
+        frame.addView(body);
+        sharing = new ScreenBridge(this, web, stopScreen, HOME);
         frame.setOnApplyWindowInsetsListener((v, insets) -> {
             Insets safe = insets.getInsets(WindowInsets.Type.systemBars() |
                     WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
@@ -131,25 +143,41 @@ public final class MainActivity extends Activity {
             }
         }
 
+        @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) {
+            sharing.detach();
+        }
+
+        @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            active = false;
+            sharing.detach();
+            pending = null;
+            finishRequest(false);
+            destroyWeb();
+            finish();
+            return true;
+        }
+
         @Override public void onPageFinished(WebView view, String url) {
+            if (view != web) return;
+            if (HOME.equals(url)) sharing.attach();
             if (HOME.equals(url) && getPackageName().endsWith(".test")) verifyLaunch(40);
         }
     }
 
     private void verifyLaunch(int attempts) {
-        if (isDestroyed() || attempts == 0) return;
+        if (web == null || isDestroyed() || attempts == 0) return;
         web.evaluateJavascript(
             "location.origin==='https://" + HOST + "' && isSecureContext && " +
             "!!document.querySelector('main#root') && !!document.querySelector('#email') && " +
             "!!document.querySelector('#password') && typeof RTCPeerConnection==='function' && " +
             "typeof navigator.mediaDevices?.getUserMedia==='function'", result -> {
                 if ("true".equals(result)) Log.i("BlackwireSmoke", "secure-login-webrtc-ready");
-                else web.postDelayed(() -> verifyLaunch(attempts - 1), 250);
+                else if (web != null) web.postDelayed(() -> verifyLaunch(attempts - 1), 250);
             });
     }
 
     private boolean inApp() {
-        return web.getUrl() != null && local(Uri.parse(web.getUrl()));
+        return web != null && web.getUrl() != null && local(Uri.parse(web.getUrl()));
     }
 
     private final class Media extends WebChromeClient {
@@ -227,30 +255,48 @@ public final class MainActivity extends Activity {
         req.grant(allowed.toArray(new String[0]));
     }
 
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        sharing.result(code, result, data);
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        if (web == null) return;
         stopped = false;
         active = true;
         web.onResume();
+        sharing.resume();
     }
 
     @Override protected void onPause() {
         active = false;
+        sharing.pause();
         super.onPause();
     }
 
     @Override protected void onStop() {
         stopped = true;
+        sharing.stop();
         finishRequest(false);
-        web.evaluateJavascript("window.dispatchEvent(new Event('blackwire-background'))", null);
-        web.onPause();
+        if (web != null) {
+            web.evaluateJavascript("window.dispatchEvent(new Event('blackwire-background'))", null);
+            web.onPause();
+        }
         super.onStop();
     }
 
     @Override protected void onDestroy() {
+        sharing.detach();
         finishRequest(false);
-        ((android.view.ViewGroup)web.getParent()).removeView(web);
-        web.destroy();
+        destroyWeb();
         super.onDestroy();
+    }
+
+    private void destroyWeb() {
+        if (web == null) return;
+        if (web.getParent() != null) ((android.view.ViewGroup)web.getParent()).removeView(web);
+        web.destroy();
+        web = null;
     }
 }

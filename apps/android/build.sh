@@ -43,7 +43,8 @@ out="$root/artifacts/$name.apk"
   -A "$root/dist" -o "$work/raw.apk" "$work/res.zip"
 # Keep javac's Java 8 lambda bootstrap classes while resolving platform APIs from Android.
 javac -encoding UTF-8 --release 8 -classpath "$android" \
-  -d "$work/classes" "$dir/MainActivity.java"
+  -d "$work/classes" "$dir/MainActivity.java" "$dir/ScreenBridge.java" \
+      "$dir/FramePump.java" "$dir/ProjectionService.java"
 jar --create --file "$work/classes.jar" -C "$work/classes" .
 "$sdk/d8" --release --min-api 30 --lib "$android" --output "$work/dex" "$work/classes.jar"
 zip -q -j "$work/raw.apk" "$work/dex/classes.dex"

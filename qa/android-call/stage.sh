@@ -44,6 +44,23 @@ const file='apps/web/media.js'
 writeFileSync(file,readFileSync(file,'utf8').replace('iceServers: []','...'+JSON.stringify(config)))
 NODE
 
+# Enable projection only for the isolated lab until system approval and
+# revocation are tested. Standard installers omit this manifest fragment.
+python3 -I <<'PY'
+from xml.etree import ElementTree as ET
+ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+path = "apps/android/AndroidManifest.xml"
+tree = ET.parse(path)
+extra = ET.parse("apps/android/projection.xml")
+tree.find("application").extend(extra.find("application"))
+for permission in extra.findall("uses-permission"):
+    tree.getroot().insert(1, permission)
+tree.write(path, encoding="utf-8", xml_declaration=True)
+PY
+if [[ "${BW_PATTERNS:-0}" = 1 ]]; then
+  node "$GITHUB_WORKSPACE/qa/projection/patterns.mjs"
+fi
+
 # Desktop uses loopback. Android uses TLS over adb reverse to the very same stack.
 BW_FIXTURES=1 node scripts/build.mjs
 mv dist desktop
