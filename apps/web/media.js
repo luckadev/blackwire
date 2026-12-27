@@ -146,6 +146,11 @@ export function voiceWindow() {
     if (!audio?.id || !valid(audio.timestamp)) return ''
     const { id, timestamp, totalSamplesReceived, concealedSamples,
       jitterBufferDelay, jitterBufferEmittedCount, packetsDiscarded } = audio
+    if (last?.id === id && timestamp < last.timestamp) {
+      // An older snapshot must not move the baseline back and count an interval twice.
+      previous = last
+      return ''
+    }
     previous = { id, timestamp, totalSamplesReceived, concealedSamples,
       jitterBufferDelay, jitterBufferEmittedCount, packetsDiscarded }
     if (!last || last.id !== id || timestamp <= last.timestamp || timestamp - last.timestamp > 8000) return ''
