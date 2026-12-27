@@ -4,6 +4,12 @@ A [alpha.6](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.6) �
 
 [Resultados e downloads](../benchmarks/alpha-6.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
 
+## Tela no Android após a alpha.6
+
+**EXPERIMENTAL** · O [relatório do laboratório](../benchmarks/android-projection.md) separa a entrega de vídeo, a recusa da permissão e a captura de uma superfície autorizada. A implementação usa uma porta restrita à página interna e um serviço nativo com ação de parada. O manifesto do instalador comum não habilita o serviço. Falta comprovar o envio de uma tela escolhida e a revogação pelo sistema. A avaliação publicada continua sem envio de tela no Android.
+
+**TESTED** · O Android 15 emulado e o Chromium [mantiveram a voz após as duas recusas](https://github.com/luckadev/blackwire/actions/runs/52162666001/job/161298999430). Em [ensaio separado](https://github.com/luckadev/blackwire/actions/runs/52162744295/job/161299253141), o Chromium decodificou vermelho e azul enviados pela superfície de teste Android. A imagem permaneceu ativa por 11 segundos sem novo desenho e a voz continuou após a parada do vídeo. As fontes e o receptor estavam no mesmo runner. O teste não autorizou nem capturou a tela do sistema.
+
 ## Avaliação 0.1.0-alpha.6
 
 O [relatório de avaliação](../benchmarks/alpha-6.md) reúne a publicação, a verificação dos arquivos públicos e os limites. **Encerre a live antes de mudar cargos.** Durante a escolha de uma tela, a câmera pode continuar transmitindo. Se precisar parar a imagem antes de abrir o seletor, use **Desligar câmera**.

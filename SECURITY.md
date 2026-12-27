@@ -2,6 +2,10 @@
 
 Este projeto está em testes. Não use para conversas confidenciais. Reporte detalhes em privado pelo canal de segurança do GitHub quando disponível. Se o canal privado estiver desativado, peça contato em uma issue sem incluir dados sensíveis. Não publique chaves, sessões, capturas de pessoas, strings de conexão, sinalização, endereços IP ou mensagens.
 
+## Projeção de tela no laboratório Android
+
+O [serviço experimental](benchmarks/android-projection.md) exige confirmação no aplicativo e seleção no sistema. O Android pode incluir avisos, mensagens e a interface do próprio BLACKWIRE na área escolhida. Use apenas conteúdo de teste, sem contas pessoais. Desligue a câmera antes de abrir o seletor se não quiser continuar enviando sua imagem. Mantenha o aplicativo visível. Para interromper a transmissão, use a barra nativa ou o controle do Android. A notificação do serviço pode estar oculta. O instalador comum não inclui as permissões do serviço.
+
 ## Quem tem acesso
 
 O Supabase Auth gerencia a senha e a sessão. O aplicativo guarda a sessão no armazenamento da WebView. Um dispositivo comprometido pode expô-la. O modo convidado não comprova identidade e perde o acesso ao sair. Não há rotação entre dispositivos pela interface nem cofre nativo de credenciais nesta versão.

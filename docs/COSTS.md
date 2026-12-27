@@ -56,3 +56,7 @@ A consulta agregada de 27/12/2026 às 19h05 UTC registrou as mesmas 18 entradas 
 O [EXE e o APK](../benchmarks/alpha-6.md) somam 37.712.696 bytes. A [execução de publicação](https://github.com/luckadev/blackwire/actions/runs/52157776940) usou os runners padrão do GitHub Actions e serviços de laboratório restritos ao runner.
 
 Em 27/12/2026 às 19h19 UTC, a contagem do piloto permanecia em 18 convidados novos, de um limite diário de 24 para o conjunto dos usuários. O banco registrou 13.235.891 bytes e RLS nas dez tabelas públicas. O levantamento não informa as franquias mensais restantes. O custo adicional obrigatório deste ciclo foi de R$ 0.
+
+## Laboratório de tela no Android
+
+Em 27/12/2026 às 19h45 UTC, o projeto dedicado registrou 18 novos convidados de um limite de 24 por dia UTC, 13.244.083 bytes no banco e RLS nas dez tabelas públicas. São valores agregados do piloto. As cotas mensais restantes não foram medidas. O [laboratório](../benchmarks/android-projection.md) usou serviços descartáveis, sem provisionar relay público ou plano pago. Custo adicional obrigatório de R$ 0.

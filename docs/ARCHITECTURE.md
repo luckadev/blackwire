@@ -32,3 +32,7 @@ O cliente busca perfis, contatos, salas, membros e bloqueios em conjunto. Aplica
 Para cada participante remoto, a aplicação liga a faixa de voz a um reprodutor de áudio e a faixa de imagem a um elemento de vídeo sem som. A ausência de quadros de vídeo deixa de bloquear o início da voz. O usuário pode escolher uma saída de áudio nos sistemas compatíveis. O cliente silencia uma nova faixa até confirmar a rota e descarta solicitações antigas ao desconectar. Consulte [áudio](AUDIO.md) e [câmera](CAMERA.md).
 
 O [laboratório Android](ANDROID-CALL.md) usa um relay privado e uma instância descartável do Supabase só dentro do runner. O APK e o EXE de avaliação usam a infraestrutura do piloto e tentam conexão WebRTC direta.
+
+## Projeção Android em laboratório
+
+O [fluxo experimental](../benchmarks/android-projection.md) usa a autorização de uma única sessão, uma tela virtual, um leitor de imagens e uma porta vinculada à origem HTTPS empacotada. O JavaScript recebe imagens limitadas em memória, confirma a decodificação e liga a faixa de vídeo ao emissor da chamada. O microfone usa a faixa que já existia. A barra de parada pertence à atividade Android. O manifesto regular exclui o serviço e o receptor de parada.

@@ -46,3 +46,9 @@ Na [execução de publicação](https://github.com/luckadev/blackwire/actions/ru
 ## Avaliação alpha.6
 
 Na [inspeção da publicação](https://github.com/luckadev/blackwire/actions/runs/52157776940/job/161283406338), a ferramenta REA percorreu 77.383 nós de sintaxe do JavaScript próprio empacotado. Foram 286.691 bytes, um arquivo analisado, zero arquivos ignorados e zero erros de leitura. O SHA-256 foi `9d6c65ae2287fce77ccc11167f6fa42203ac3bc7997c898034c26ca8ae8b533a`. O [teste do EXE](https://github.com/luckadev/blackwire/actions/runs/52157776940/job/161283406773) calculou o mesmo hash no diretório instalado. O [relatório de integridade](../../benchmarks/alpha-6.md) registra a verificação do arquivo no APK público. A inspeção não cobre os componentes nativos nem substitui uma auditoria independente.
+
+## Integração de tela depois da alpha.6
+
+A [inspeção em ambiente isolado](https://github.com/luckadev/blackwire/actions/runs/52163825134/job/161302709369) do [código integrado](https://github.com/luckadev/blackwire/commit/20ce3dab4df4d7c82a155939e700479ae2e5dca9) percorreu 78.730 nós de sintaxe em 291.256 bytes de `dist/app.js`. Um arquivo processado, nenhum ignorado e nenhum erro de leitura. SHA-256 `b40bb4be406474a4a8311bc41befb98d06a1d13498353a583b5cf36d8fd9ea40`.
+
+O [teste no Windows](https://github.com/luckadev/blackwire/actions/runs/52163825107/job/161302709162) obteve o mesmo SHA-256 no arquivo instalado. Essa análise cobre as rotinas JavaScript da nova ponte. O código Java e a permissão do Android ficam fora do alcance do REA neste ensaio. Consulte [resultados e limites da projeção](../../benchmarks/android-projection.md).

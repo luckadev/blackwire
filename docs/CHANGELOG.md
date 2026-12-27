@@ -1,5 +1,9 @@
 # Histórico de engenharia
 
+## Testes de tela no Android
+
+A [integração de laboratório](../benchmarks/android-projection.md) acrescenta o seletor oficial, um serviço em primeiro plano e um controle nativo de parada. A revisão corrigiu o descarte da última imagem de uma tela estática e separou os prazos de comunicação da chegada de novos quadros. O Chromium decodificou as duas cores enviadas pelo Android. Em uma chamada separada, a recusa no aviso do aplicativo e no seletor do sistema preservou a voz e manteve o vídeo desligado. A distribuição comum permanece sem o recurso.
+
 ## Laboratório após a alpha.6
 
 O [teste de troca de câmera no Android](https://github.com/luckadev/blackwire/actions/runs/52158871586/job/161286830438) agora exige observar o diálogo nativo antes de prosseguir. O primeiro pedido só ficou visível para o controlador na segunda consulta. As duas trocas passaram. A verificação de áudio e imagem foi mantida. O ajuste se limita ao teste e não altera os arquivos publicados.

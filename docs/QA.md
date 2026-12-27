@@ -29,6 +29,8 @@ Para testar o EXE de avaliação, lembre que a desinstalação pode preservar o 
 
 ### Interrupção de captura na alpha.6
 
+Na alpha.6, faça o teste de envio de tela no Windows. O teste de projeção do Android tem [roteiro próprio de laboratório](../benchmarks/android-projection.md).
+
 1. Prepare uma janela de teste com uma forma geométrica em movimento e sem dados pessoais. Use apenas dispositivos e conteúdo autorizados. No Windows, entre numa sala privada com outra conta. Ligue a câmera. Abra o seletor de tela e cancele pelo sistema. Registre se o seletor bloqueia o acesso aos controles do aplicativo.
 2. Se os controles estiverem acessíveis, use **Cancelar pedido de tela** e confira que a câmera permaneceu ligada. Faça outro pedido e use **Desligar câmera**. Confirme que a outra pessoa perdeu a imagem e continua ouvindo sua voz. Feche o seletor se necessário. Nenhuma autorização atrasada deve compartilhar a tela.
 3. Com a câmera desligada, escolha apenas a janela preparada. Confirme no outro aparelho que a forma se move. Interrompa pelo aplicativo. Repita e interrompa pelo sistema. O indicador de transmissão e a imagem no outro aparelho devem desaparecer. Não grave nem fotografe a tela.

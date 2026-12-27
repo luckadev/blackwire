@@ -1,5 +1,7 @@
 # Chamada entre Android e Chromium em CI
 
+O [relatório de projeção](../benchmarks/android-projection.md) explica as recusas durante a chamada e o ensaio separado com uma superfície de cores. Sem opções, o teste recusa o compartilhamento em dois pontos e verifica o aviso, a chamada, os sensores e o serviço. A opção `patterns` substitui essa etapa pelo envio de duas cores na cópia temporária do APK no runner. A opção `markers` continua reservada à câmera e tem prioridade quando as duas estão marcadas. O controlador não aceita a captura da tela do sistema.
+
 Este ensaio usa o aplicativo para cadastrar duas contas em uma instância descartável, aceitar amizade, trocar mensagens em ambos os sentidos e entrar por convite numa sala privada onde o anfitrião já fala. O cliente móvel é um WebView no emulador Android 15 x86_64. O outro cliente é Chromium num processo separado do mesmo runner. O banco, o Auth, o Realtime e o transporte WebRTC são reais. Os microfones e as câmeras são virtuais.
 
 ## Consentimento e reprodução

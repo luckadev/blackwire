@@ -6,6 +6,10 @@ A alpha.6 permite interromper vídeo durante a escolha de uma tela. Se o seletor
 
 Na avaliação anterior, os [EXEs públicos](https://github.com/luckadev/blackwire/actions/runs/52154410083/job/161272631075) preservaram a conta de convidado ao atualizar o Windows da alpha.4 para a alpha.5. O [APK público e um cliente Chromium](https://github.com/luckadev/blackwire/actions/runs/52154271309/job/161272185281) trocaram mensagens pelo serviço hospedado. As chamadas e a escuta entre os instaladores em aparelhos físicos continuam pendentes.
 
+## Laboratório de tela no Android
+
+O [controle de tela no Android](../benchmarks/android-projection.md) está em desenvolvimento e não faz parte da alpha.6. A autorização para o ensaio de captura cobre apenas o emulador descartável de laboratório, com um receptor no mesmo runner e sem armazenamento de imagens. Confirmar o indicador do sistema, verificar as cores no segundo cliente, parar pela barra nativa e repetir com revogação pelo sistema. Preservar o isolamento do APK de laboratório e a verificação dos dois clientes de voz.
+
 ## Prioridade da fase 02
 
 Validar o [percurso entre duas pessoas](QA.md) no Windows 11 e em Android ARM64. Confirmar amizade, troca de mensagens e convite para sala privada. Entrar por voz antes de convidar, ouvir nos dois sentidos, usar mudo, alternar entrada e saída quando disponíveis e testar o retorno ao sistema. Conferir o fim da captura quando o microfone é desconectado ou quando o usuário sai.
