@@ -25,6 +25,8 @@ function prepare() {
   // Preserve upstream placements, including nested versions. Do not run setup or generate a fresh resolution.
   delete tool.devDependencies
   const root = {name: 'blackwire-inspection', version: '1.0.0', private: true, dependencies:{'rea-agents':version}}
+  // npm validates the optional tree too. Keep the exact upstream override.
+  root.overrides = {frida: {minimatch:'11.0.10'}}
   packages[''] = root
   for (const [location, item] of Object.entries(packages)) {
     if (!location) continue

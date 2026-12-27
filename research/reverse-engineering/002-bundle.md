@@ -23,3 +23,7 @@ O [verificador](../../.github/inspection/verify.mjs) deriva um lock v3 temporár
 Somente após essas verificações o runner pode executar a CLI com usuário sem privilégios, ambiente limpo e rede isolada. O relatório bruto permanece no runner efêmero. O resumo de sucesso contém caminho, SHA-256, bytes, contagem de arquivos, falhas de análise e nós de sintaxe visitados. Uma falha de verificação ou isolamento interrompe o fluxo. A conclusão do parser não comprova semântica completa, segurança nem comunicação entre dispositivos.
 
 Os resultados devem ser conferidos nas [execuções do GitHub Actions](https://github.com/luckadev/blackwire/actions/workflows/inspection.yml). O arquivo de workflow sozinho não comprova execução.
+
+## Validação remota
+
+A [primeira tentativa](https://github.com/luckadev/blackwire/actions/runs/52060422075) parou antes de carregar a CLI. O npm valida o grafo opcional mesmo com `--omit=optional`. Sem o override de `minimatch` no [manifesto da versão](https://github.com/morluto/rea/blob/b945c9c83362fc49e12082378d09f77b2a386544/package.json), a resolução pedia 10.2.6, ausente do lock. A derivação passa a preservar o override oficial 11.0.10. O pacote opcional continua excluído da instalação.
