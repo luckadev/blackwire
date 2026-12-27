@@ -1,0 +1,68 @@
+name: Inspect packaged JavaScript
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ci/inspection]
+    paths:
+      - '.github/workflows/inspection.yml'
+      - '.github/inspection/verify.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.repository == 'luckadev/blackwire' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ci/inspection')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.1'
+          package-manager-cache: false
+      - name: Check pinned release metadata and registry attestations before invoking REA
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$(mktemp -d /tmp/blackwire-inspection.XXXXXXXX)"
+          echo "BW_INSPECTION=$root" >> "$GITHUB_ENV"
+          cd "$root"
+          upstream='https://raw.githubusercontent.com/morluto/rea/b945c9c83362fc49e12082378d09f77b2a386544'
+          curl --fail --silent --show-error --retry 2 --max-time 60 "$upstream/package-lock.json" -o upstream.lock
+          curl --fail --silent --show-error --retry 2 --max-time 60 "$upstream/LICENSE" -o upstream.license
+          node "$GITHUB_WORKSPACE/.github/inspection/verify.mjs" prepare
+          npm ci --ignore-scripts --no-fund --no-audit --omit=dev --omit=optional
+          npm audit signatures --include-attestations --json --omit=dev --omit=optional > signatures.json || {
+            node -e 'try { const a=require("./signatures.json"); console.error("Signature verification failed", {invalid:a.invalid?.length,missing:a.missing?.length}) } catch { console.error("Registry verification unavailable") }'
+            exit 1
+          }
+          node "$GITHUB_WORKSPACE/.github/inspection/verify.mjs" validate
+      - name: Build a fresh application bundle
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - name: Parse only the packaged app.js without network or credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$BW_INSPECTION"
+          chmod 755 .
+          install -d -m 755 input
+          install -m 444 "$GITHUB_WORKSPACE/dist/app.js" input/app.js
+          cmp "$GITHUB_WORKSPACE/dist/app.js" input/app.js
+          sudo install -d -o nobody -g nogroup -m 700 isolated
+          node_bin="$(command -v node)"
+          # Drop privileges and clear environment before loading any tool code.
+          # A failed namespace or permission change aborts instead of retrying online.
+          sudo chmod 711 isolated
+          cd isolated
+          timeout 300s sudo /usr/bin/unshare --net --pid --fork --mount-proc \
+            /usr/bin/setpriv --reuid=nobody --regid=nogroup --clear-groups --no-new-privs \
+            /usr/bin/env -i HOME="$PWD" TMPDIR="$PWD" PATH="$(dirname "$node_bin"):/usr/bin:/bin" \
+            "$node_bin" "$BW_INSPECTION/node_modules/rea-agents/scripts/rea.mjs" \
+            analyze-javascript-application "$BW_INSPECTION/input" --json --full-output --detail complete \
+            > "$BW_INSPECTION/result.json" 2> "$BW_INSPECTION/diagnostic.txt"
+          cd "$BW_INSPECTION"
+          node "$GITHUB_WORKSPACE/.github/inspection/verify.mjs" summarize
