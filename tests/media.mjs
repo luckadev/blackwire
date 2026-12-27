@@ -206,6 +206,11 @@ async function longInterruption(pages, configure) {
     r.active[0].signaling === 'stable' && ['offer','answer'].includes(r.active[0].local) &&
     ['offer','answer'].includes(r.active[0].remote) && r.active[0].local !== r.active[0].remote
   assert.ok(initial.every(connected), 'No established pair before extended loss')
+  const [publisher,viewer] = pages
+  const pause = control(viewer,'receive-video')
+  const confirmed = viewer.locator(peer+'[data-state=connected] [data-receive=paused]')
+  await pause.click()
+  await confirmed.waitFor({timeout:12000})
   // Keep the two local mixes distinct across real ICE replacement.
   const volume = p => p.locator(peer+' input[type=range]')
   await volume(pages[0]).press('Home')
@@ -249,6 +254,17 @@ async function longInterruption(pages, configure) {
     await configure(0)
   }
   const restoredAt = elapsed()
+  // Check the first counters on the new transport, not a later delta. The
+  // reverse direction must already have recovered without another click.
+  await Promise.all([progress(publisher,'camera'),confirmed.waitFor({timeout})])
+  const readyWithPauseMs = elapsed() - restoredAt
+  assert.ok(await viewer.locator(peer+' video').evaluate(v=>v.hidden && v.paused && !v.srcObject))
+  assert.ok(await level(viewer,1.4)>0.001)
+  const output = await publisher.evaluate(()=>window.videoOutput())
+  assert.ok(output && output.bytes===0 && output.frames===0)
+  console.log('Replacement encoder paused during authenticated recovery',JSON.stringify({readyWithPauseMs,output}))
+  await pause.click()
+  await viewer.locator(peer+' [data-receive=active]').waitFor({timeout:12000})
   const first = await Promise.all(pages.map(p => progress(p, 'camera')))
   const receiveMs = elapsed() - restoredAt
   const beforeMix = await audio()
@@ -278,7 +294,7 @@ async function longInterruption(pages, configure) {
     assert.ok(last[i].videoBytes > first[i].videoBytes && last[i].frames > first[i].frames)
   }
   console.log('Extended loss recovery on both receivers', JSON.stringify({
-    lossMs: restoredAt, receiveMs, levels,
+    lossMs: restoredAt, readyWithPauseMs, receiveMs, levels,
     paths: restored.map((r,i) => ({
       replacements: r.history.length - generation[i], ice: r.history.at(-1).ice,
       frames: last[i].frames - first[i].frames, samples: last[i].samples - first[i].samples

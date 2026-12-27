@@ -554,7 +554,16 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     })
   }
 
-  async function describe(c, p, offer) {
+  // A reconnect creates a new encoder. Apply the receiver's hint before
+  // completing the offer/answer pair, then confirm via the normal revision.
+  async function initialPreference(c, p, message) {
+    if (c.mode !== 'watch' && message.videoControl === true && message.videoPaused === true &&
+        p.lastView === 0 && isCurrent(c,p) && active(c)) await pauseEncoding(p,true)
+    return isCurrent(c,p) && active(c)
+  }
+
+  async function describe(c, p, request) {
+    const offer = request?.description
     const direction = c.mode === 'watch' ? 'recvonly' : c.mode === 'live' ? 'sendonly' : 'sendrecv'
     if (offer) {
       await p.pc.setRemoteDescription(offer)
@@ -579,9 +588,12 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
       } else await t.sender.replaceTrack(c.audio)
     }
     if (!isCurrent(c, p)) return
+    if (offer && !(await initialPreference(c,p,request))) return
     const description = offer ? await p.pc.createAnswer() : await p.pc.createOffer()
     await p.pc.setLocalDescription(description)
-    transmit(c, p, 'description', { videoControl:true, description: { type: description.type, sdp: description.sdp } })
+    p.requestedPause = p.view?.paused() === true
+    transmit(c, p, 'description', { videoControl:true, videoPaused:p.requestedPause,
+      description:{ type:description.type, sdp:description.sdp } })
     p.ready = true
     for (const candidate of p.pending) transmit(c, p, 'candidate', { candidate })
     p.pending.length = 0
@@ -688,13 +700,13 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
       if (p?.exchange === msg.exchange) return
       if (p) drop(c, p)
       p = peer(c, id, msg, msg.exchange, p ? p.attempts + 1 : 0)
-      await describe(c, p, msg.description)
+      await describe(c, p, msg)
       return
     }
     if (!p || p.exchange !== msg.exchange) return
     if (msg.type === 'description' && owner && msg.description?.type === 'answer' && p.pc.signalingState === 'have-local-offer') {
       p.videoControl = msg.videoControl === true
-      await p.pc.setRemoteDescription(msg.description)
+      if (await initialPreference(c,p,msg)) await p.pc.setRemoteDescription(msg.description)
     } else if (msg.type === 'candidate' && msg.candidate && p.pc.remoteDescription) {
       await p.pc.addIceCandidate(msg.candidate)
     }
