@@ -214,11 +214,29 @@ function schedule() {
   clearTimeout(refreshJob)
   refreshJob=setTimeout(()=>refresh().catch(handleError),150)
 }
+function recordPresence(snapshot,row) {
+  const seen=Date.parse(row?.last_seen)
+  if (!row?.id||!Number.isFinite(seen)) return false
+  const prior=snapshot.presence[row.id]
+  if (prior&&Date.parse(prior.last_seen)>=seen) return false
+  snapshot.presence[row.id]=row
+  return true
+}
+async function refreshPresence(snapshot) {
+  // Optional status must never delay a membership change. A newer roster
+  // supersedes this request, and Realtime may already have fresher timestamps.
+  let rows
+  try { rows=await listing('presence') } catch { return }
+  if (data!==snapshot) return
+  let changed=false
+  for (const row of rows) if (recordPresence(snapshot,row)) changed=true
+  if (changed) drawPeople()
+}
 function connect() {
   api.channel('people:'+user.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'changes',filter:'user_id=eq.'+user.id},schedule)
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'presence'},e=>{
-      if (data && e.new.id) { data.presence[e.new.id]=e.new;drawPeople() }
+      if (data&&recordPresence(data,e.new)) drawPeople()
     })
     .subscribe(status=>{
       peopleReady=status==='SUBSCRIBED'
@@ -231,10 +249,10 @@ async function refresh() {
   inFlight=(async()=>{
     do {
       syncAgain=false
-      const [profiles,friends,rooms,memberRows,blocks,presence]=await Promise.all(
-        ['profiles','friends','rooms','members','blocks','presence'].map(listing))
+      const [profiles,friends,rooms,memberRows,blocks]=await Promise.all(
+        ['profiles','friends','rooms','members','blocks'].map(listing))
       const previous=data
-      data={profiles:index(profiles),friends,rooms,members:memberRows,blocks,presence:index(presence)}
+      data={profiles:index(profiles),friends,rooms,members:memberRows,blocks,presence:Object.create(null)}
       if (scope) {
         const s=scope
         const role=mine(s.id)
@@ -271,6 +289,7 @@ async function refresh() {
       }
       drawPeople()
       drawRooms()
+      refreshPresence(data).catch(handleError)
     } while (syncAgain)
   })()
   try { await inFlight } finally { inFlight=null }
@@ -344,8 +363,9 @@ function drawPeople() {
     for (const f of list) {
       const outgoing=f.sender===user.id
       const id=outgoing?f.recipient:f.sender
-      const online=Date.now()-Date.parse(data.presence[id]?.last_seen)<130000
-      const item=line(root,label(id),'@'+(person(id)?.handle||'…')+' · '+(accepted?(online?'Online':'Ausente'):(outgoing?'Enviado':'Recebido')))
+      const seen=data.presence[id]?.last_seen
+      const status=!seen?'Status desconhecido':Date.now()-Date.parse(seen)<130000?'Online':'Ausente'
+      const item=line(root,label(id),'@'+(person(id)?.handle||'…')+' · '+(accepted?status:(outgoing?'Enviado':'Recebido')))
       if (accepted) button(item,'Conversar',async()=>openRoom(await change('open_dm',{p_user:id})))
       if (!accepted&&!outgoing) {
         const reply=ok=>change('answer_friend',{p_sender:id,p_accept:ok})
