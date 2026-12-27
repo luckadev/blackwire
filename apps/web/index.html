@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR" data-type="software">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self' blob:; connect-src API_ORIGIN WS_ORIGIN; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>BLACKWIRE Rooms</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="media.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<main id="root">
+<section id="entry">
+ <div id="cover">
+  <div class="brand"><img src="mark.svg" alt=""> BLACKWIRE <span>ROOMS</span></div>
+  <svg viewBox="0 0 720 530" id="wires" aria-hidden="true"></svg>
+  <footer><span>SÉRIE 01</span><span>VOZ / VÍDEO / TEXTO</span></footer>
+ </div>
+ <div id="gate">
+  <form id="auth" class="stack">
+   <span class="kicker">BLACKWIRE / ACESSO</span>
+   <h1>Entre na conversa.</h1>
+   <label>Email<input id="email" type="email" autocomplete="email" maxlength="254" required></label>
+   <label>Senha<input id="password" type="password" autocomplete="current-password" minlength="10" maxlength="72" required></label>
+   <button class="primary" value="login" id="login">Entrar</button>
+   <div class="row"><button value="signup" id="signup">Criar conta</button><button class="quiet" type="button" id="recover">Recuperar senha</button></div>
+   <small id="authInfo">O cadastro por email está em teste restrito. A confirmação depende do servidor de envio.</small>
+   <button id="guest" type="button" hidden>Entrar como convidado</button>
+  </form>
+  <form id="profile" class="stack" hidden>
+   <span class="kicker">BLACKWIRE / PERFIL</span><h1>Como vão te encontrar?</h1>
+   <label>Nome de exibição<input id="display" maxlength="48" autocomplete="nickname" required></label>
+   <label>Identificador<input id="handle" minlength="3" maxlength="24" pattern="[a-z0-9_]{3,24}" placeholder="seu_nome" required></label>
+   <small>Use letras minúsculas, números e sublinhado. Compartilhe seu identificador com amigos.</small>
+   <button class="primary">Salvar perfil</button><button type="button" id="cancelProfile">Sair</button>
+  </form>
+ </div>
+</section>
+<section id="home" hidden>
+ <aside id="sidebar">
+  <div class="brand"><img src="mark.svg" alt=""> BLACKWIRE <span>ROOMS</span></div>
+  <nav><button id="people">Pessoas</button><button id="newRoom">+ Nova sala</button></nav>
+  <label class="sr" for="search">Filtrar salas</label><input id="search" placeholder="Filtrar salas" type="search">
+  <div id="rooms"></div>
+  <footer><button class="quiet" id="me"></button><button class="quiet" id="logout">Sair</button></footer>
+ </aside>
+ <section id="desk">
+  <header><button class="mobile" id="back">Salas</button><div class="grow"><span id="kind" class="kicker"></span><h2 id="title"></h2></div><span id="network" role="status">Conectando</span><button id="members" hidden>Pessoas da sala</button></header>
+  <section id="directory" class="scroll">
+   <div class="page">
+    <h1>Seus contatos</h1><p>Peça o identificador de um amigo para enviar um convite.</p>
+    <form id="friend" class="row"><input aria-label="Identificador do amigo" id="friendHandle" placeholder="@identificador" maxlength="25" required><button class="primary">Adicionar</button></form>
+    <div id="inbox"></div>
+   </div>
+  </section>
+  <section id="thread" hidden>
+   <div id="media"></div>
+   <div id="messages" class="scroll" aria-label="Mensagens" role="log" aria-live="polite"></div>
+   <div id="composer">
+     <div class="row"><button id="sessions">Sessions</button><span id="delivery" role="status"></span></div>
+     <form class="row" id="write"><textarea id="body" rows="1" aria-label="Mensagem" maxlength="4000" placeholder="Escreva uma mensagem" required></textarea><button class="primary">Enviar</button></form>
+   </div>
+  </section>
+ </section>
+</section>
+</main>
+<dialog id="panel" aria-labelledby="panelTitle"><header><h2 class="grow" id="panelTitle"></h2><button id="close">Fechar</button></header><div id="details" class="stack"></div></dialog>
+<div id="notice" role="alert" hidden></div>
+</body>
+</html>
