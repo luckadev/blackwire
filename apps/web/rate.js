@@ -34,10 +34,11 @@ export async function limitRate(peer, low) {
 // must not stop a user from pausing or restoring the picture.
 export function rateChoice({control,retry,status,name,peer,choices,send,current}) {
   const low = () => choices.has(peer.id)
-  const supported = () => peer.videoControl && peer.videoRate
+  // A viewer may request a cap even if it cannot set one on its own sender.
+  const supported = () => peer.videoControl && peer.videoRate && peer.canLimitVideo
   const online = () => peer.pc.connectionState === 'connected'
   let version = 0, timer, state = 'normal', offlineEdit = false
-  control.setAttribute('aria-label','Limitar vídeo de '+name+' a 12 fps')
+  control.setAttribute('aria-label','Limitar a 12 fps o vídeo de '+name)
   retry.setAttribute('aria-label','Repetir ajuste do vídeo de '+name)
   function sync() {
     const selected = low()

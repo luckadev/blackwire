@@ -607,7 +607,8 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     p.requestedPause = p.view?.paused() === true
     p.requestedLow = p.rate?.low() === true
     transmit(c, p, 'description', { videoControl:true, videoPaused:p.requestedPause,
-      videoRate:typeof p.senders.video?.setParameters === 'function', videoLow:p.requestedLow,
+      videoRate:true, videoLow:p.requestedLow,
+      canLimitVideo:typeof p.senders.video?.setParameters === 'function',
       description:{ type:description.type, sdp:description.sdp } })
     p.ready = true
     for (const candidate of p.pending) transmit(c, p, 'candidate', { candidate })
@@ -617,7 +618,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
   function peer(c, id, msg, exchange, attempts = 0, seen = Date.now()) {
     const p = {
       videoControl:msg.videoControl === true, lastView:0,
-      videoRate:msg.videoRate === true, lastRate:0,
+      videoRate:msg.videoRate === true, canLimitVideo:msg.canLimitVideo === true, lastRate:0,
       id, session: msg.session, exchange, attempts, pc: new RTCPeerConnection(RTC_CONFIG),
       pending: [], senders: {}, outgoing: Promise.resolve(),
       seen, down: Date.now()
@@ -738,6 +739,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     if (msg.type === 'description' && owner && msg.description?.type === 'answer' && p.pc.signalingState === 'have-local-offer') {
       p.videoControl = msg.videoControl === true
       p.videoRate = msg.videoRate === true
+      p.canLimitVideo = msg.canLimitVideo === true
       if (await initialPreference(c,p,msg)) await p.pc.setRemoteDescription(msg.description)
     } else if (msg.type === 'candidate' && msg.candidate && p.pc.remoteDescription) {
       await p.pc.addIceCandidate(msg.candidate)
