@@ -151,7 +151,7 @@ async function sample(p) {
   }
 }
 
-export function createMedia({ root, userId, send, notify, label, canLive = false }) {
+export function createMedia({ root, userId, send, notify, label, canLive = false, canPresent = () => false }) {
   const audioState = { input:'', output:'' }
   let panel
   let current = null
@@ -448,6 +448,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
 
   async function handle(c, id, msg) {
     if (!active(c) || id === userId || !id || !msg || !msg.session || c.blocked.has(id)) return
+    // A queued offer can outlive a roster update, including while joining.
+    if (c.mode === 'watch' && msg.type !== 'bye' && !canPresent(id)) return
     let p = c.peers.get(id)
     if (msg.type === 'bye') {
       if (p?.session === msg.session) drop(c, p)
@@ -829,6 +831,13 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     }
   }
 
+  function revalidatePresenters() {
+    const c = current
+    if (c?.mode !== 'watch') return
+    // A future promotion may authorize a new live in the same watch session.
+    for (const p of c.peers.values()) if (!canPresent(p.id)) drop(c, p)
+  }
+
   function disconnect(id) {
     current?.blocked.add(id)
     const p = current?.peers.get(id)
@@ -844,5 +853,5 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
   }
 
   idle()
-  return { join, leave, receive, resume, disconnect, destroy }
+  return { join, leave, receive, resume, disconnect, revalidatePresenters, destroy }
 }

@@ -144,7 +144,6 @@ async function signup(page, i) {
   await page.locator('#me').filter({ hasText: labels[i] }).waitFor()
 }
 
-
 // Delay only the presenter's roster response. Its live connection cannot rely
 // on a successful bye after a demotion, so the viewer must enforce the change.
 async function revokeLive() {
@@ -289,6 +288,30 @@ async function measure(memberCount) {
   console.log('Synthetic input, per-receiver native RTP deltas by client', JSON.stringify(changes))
 }
 
+// In a direct room both contacts may present, including the recipient whose
+// stored role is "member". Exercise this after all previous peers have closed.
+async function directLive() {
+  phase = 'direct message recipient can present without a moderator role'
+  const [viewer, presenter] = clients
+  await viewer.click('#people')
+  await button(viewer.locator('#inbox .person').filter({hasText:labels[1]}),'Conversar').click()
+  await presenter.locator('#rooms button').filter({hasText:labels[0]}).click()
+  await viewer.click('#members')
+  await viewer.locator('#details .person').filter({hasText:labels[1]})
+    .locator('small').filter({hasText:'Membro'}).waitFor()
+  await viewer.click('#close')
+  await viewer.click('#media [data-join=watch]')
+  await viewer.locator('#media[data-mode=watch]').waitFor()
+  await presenter.click('#media [data-join=live]')
+  await viewer.waitForFunction(() => window.pinLive())
+  await Promise.all([viewer,presenter].map(async page => {
+    await page.click('#media [data-action=leave]')
+    await page.locator('#media[data-mode=idle]').waitFor()
+  }))
+  check(await viewer.evaluate(() => window.liveClosed()))
+  console.log('DM recipient with member role presented live audio and video')
+}
+
 async function run() {
   check(process.env.BW_FIXTURES === '1' && process.env.GITHUB_ACTIONS === 'true')
   const html = await readFile('dist/index.html', 'utf8')
@@ -328,6 +351,7 @@ async function run() {
   }))
   const ended = await waitForPaths(0, 6000)
   check(ended.every(r => r.closed === 2))
+  await directLive()
   check(browserErrors === 0)
   console.log('Three independent browsers, six active inbound streams, two links closed by removal, one bidirectional link preserved')
 }
