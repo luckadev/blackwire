@@ -1,7 +1,7 @@
-name: Remote player teardown
+name: Remote player under delayed signaling
 on:
   push:
-    branches: [qa/remote-video-stop]
+    branches: [qa/source-stop-loss]
 permissions:
   contents: read
 jobs:
