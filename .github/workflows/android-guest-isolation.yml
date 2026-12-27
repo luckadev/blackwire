@@ -1,0 +1,76 @@
+name: Android disposable guest isolation
+on:
+  push:
+    branches: [qa/android-guest-isolation]
+permissions:
+  contents: read
+jobs:
+  isolation:
+    if: github.repository == 'luckadev/blackwire' && github.actor == github.repository_owner && github.run_attempt == 1
+    name: One local guest across two isolated Android builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: d018804076d66c223086baf833d34c11ccf32c80
+          path: snapshots/a
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 23d86ba002615826ad69d7cadee8ccf288f4e5ae
+          path: snapshots/b
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: supabase/setup-cli@db40df660d57006daca82304fe4ca02b38d35246
+        with:
+          version: 3.8.0
+      - name: Check both sources and prepare offline Android clients
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C snapshots/a rev-parse HEAD)" = 'd018804076d66c223086baf833d34c11ccf32c80'
+          test "$(git -C snapshots/b rev-parse HEAD)" = '23d86ba002615826ad69d7cadee8ccf288f4e5ae'
+          npm ci --ignore-scripts --no-audit
+          node --check qa/android-guest-isolation/probe.mjs
+          bash -n qa/android-guest-isolation/emulator.sh
+          bash -n qa/android-guest-isolation/setup.sh
+          for tree in snapshots/a snapshots/b; do
+            (cd "$tree" && npm ci --ignore-scripts --no-audit)
+          done
+      - name: Start anonymous Auth only inside the disposable runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          supabase init
+          sed -i 's/^enable_anonymous_sign_ins = false$/enable_anonymous_sign_ins = true/' supabase/config.toml
+          grep -qx 'enable_anonymous_sign_ins = true' supabase/config.toml
+          supabase start > "$RUNNER_TEMP/startup" 2>&1
+          supabase status -o env > "$RUNNER_TEMP/stack.env"
+          source "$RUNNER_TEMP/stack.env"
+          [[ "$API_URL" = http://127.0.0.1:54321 && "$DB_URL" = *@127.0.0.1:54322/* ]]
+          psql -Xq -v ON_ERROR_STOP=1 "$DB_URL" -f snapshots/b/server/schema.sql -f snapshots/b/server/guests.sql
+          psql -Xq -v ON_ERROR_STOP=1 "$DB_URL" -c "NOTIFY pgrst, 'reload schema'"
+          [[ "$(psql -XAtq -v ON_ERROR_STOP=1 "$DB_URL" -c 'select count(*) from auth.users')" == 0 ]]
+      - name: Sign the two lab APKs and check for local endpoints only
+        run: bash qa/android-guest-isolation/setup.sh
+      - name: Install A, restart with a guest, install B and return to A
+        run: bash qa/android-guest-isolation/emulator.sh
+      - name: Require exactly one synthetic guest in the disposable database
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/stack.env"
+          [[ "$API_URL" = http://127.0.0.1:54321 && "$DB_URL" = *@127.0.0.1:54322/* ]]
+          [[ "$(psql -XAtq -v ON_ERROR_STOP=1 "$DB_URL" -c 'select count(*)=1 and bool_and(is_anonymous) from auth.users')" == t ]]
+          echo 'Verified one anonymous account and no other users on loopback.'
+      - name: Dispose of the ephemeral database
+        if: always()
+        run: supabase stop --no-backup > /dev/null 2>&1 || true
