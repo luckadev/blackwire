@@ -1,0 +1,9 @@
+name: Android live before camera and microphone permissions
+on:
+  push:
+    branches: [qa/android-live-view]
+permissions:
+  contents: read
+jobs:
+  lab:
+    uses: ./.github/workflows/android-call.yml
