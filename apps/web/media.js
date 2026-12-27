@@ -33,7 +33,7 @@ function button(parent, text, action, fn) {
   el.type = 'button'
   el.dataset.action = action
   el.addEventListener('keydown', e => {
-    if (e.repeat && e.key === 'Enter') e.preventDefault()
+    if (e.repeat && (e.key === 'Enter' || e.code === 'Space')) e.preventDefault()
   })
   el.addEventListener('click', fn)
   return el
@@ -716,7 +716,9 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     c.mic.textContent = c.muted ? 'Ativar microfone' : 'Silenciar microfone'
     c.mic.setAttribute('aria-pressed', String(c.muted))
     c.hold.hidden = !c.ptt
-    c.hold.disabled = c.muted
+    c.mic.disabled = !!c.changingInput && c.muted
+    c.voiceMode.disabled = !!c.changingInput
+    c.hold.disabled = c.muted || !!c.changingInput
     const hintKey = c.shortcut ? ' · ' + c.shortcut : ''
     c.hold.textContent = (c.audio.enabled ? 'Microfone aberto' : 'Segure para falar') + hintKey
     c.hold.setAttribute('aria-keyshortcuts', 'Space Enter' + (c.shortcut ? ' ' + c.shortcut : ''))
@@ -770,6 +772,8 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     if (!active(c) || c.mode === 'watch' || c.changingInput) return false
     c.changingInput=true
     c.releaseTalk()
+    updateControls(c)
+    const previous = c.audio
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio:constraints(id), video:false })
       if (!active(c)) { stop(stream); return false }
@@ -789,6 +793,13 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     } finally {
       c.swapTask=null
       c.changingInput=false
+      if (current === c) {
+        if (c.audio === previous && !c.ptt && !c.muted) {
+          c.muted = true
+          notify('A troca falhou. O microfone anterior ficou silenciado.')
+        }
+        updateControls(c)
+      }
     }
   }
 

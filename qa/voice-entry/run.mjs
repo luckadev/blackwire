@@ -162,6 +162,18 @@ try{
   await check('Switched microphone remains muted',false)
   await control('mic').click()
   await check('First explicit unmute',true)
+  await page.evaluate(()=>{
+    const devices=navigator.mediaDevices
+    const next=devices.getUserMedia
+    devices.getUserMedia=async()=>{
+      devices.getUserMedia=next
+      throw new DOMException('Test denial','NotAllowedError')
+    }
+  })
+  await audio.locator('[data-device=audioinput]').selectOption({index:0})
+  await page.waitForFunction(()=>!document.querySelector('#a [data-device=audioinput]').hasAttribute('aria-busy'))
+  await check('Failed switch leaves previous input silent',false)
+  assert.equal(await control('mic').getAttribute('aria-pressed'),'true')
   await quietJoin('ptt')
   await control('mic').focus()
   await page.keyboard.down('F8')

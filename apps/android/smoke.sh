@@ -4,7 +4,7 @@ set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" = true && "${RUNNER_ENVIRONMENT:-}" = github-hosted ]]
 apk="${1:?Path to the ephemeral test APK}"
 [[ $# = 1 ]]
-package=io.github.luckadev.blackwire.alpha7.test
+package=io.github.luckadev.blackwire.alpha8.test
 tool="${ANDROID_HOME:?}/build-tools/36.0.0"
 "$tool/apksigner" verify "$apk"
 badging="$("$tool/aapt" dump badging "$apk")"
@@ -59,6 +59,7 @@ three=io.github.luckadev.blackwire.alpha3.test
 four=io.github.luckadev.blackwire.alpha4.test
 five=io.github.luckadev.blackwire.alpha5.test
 six=io.github.luckadev.blackwire.alpha6.test
+seven=io.github.luckadev.blackwire.alpha7.test
 if [[ "$GITHUB_REPOSITORY" = luckadev/blackwire ]]; then
   install_preview 1 cc16cffac11e18e9bacbd09f7ea50dabe3e57cd21693b56b2901c7a0d12000c3 "$one"
   install_preview 2 09501561df3260858c335a54123973c18b1f697b66a593a8cc85b5d32910b6c0 "$two"
@@ -66,10 +67,11 @@ if [[ "$GITHUB_REPOSITORY" = luckadev/blackwire ]]; then
   install_preview 4 420c33ae362b017212c91828845749a25a7e3bb80bb17d92ecef62a1b9065650 "$four"
   install_preview 5 67eea81d7d94d251875c960199bd03ad936e0abba3806c22420ca98da9f58759 "$five"
   install_preview 6 26b49775c5b18c578a0c408868fbaaddd848372fb4686794078df23d96ac904f "$six"
-  old_uid="$(sandbox_uid "$six")"
+  install_preview 7 7456dcce5d7f1bdbf5a174592fdc036d18fffd9a5596cba33929b187bd3eb50b "$seven"
+  old_uid="$(sandbox_uid "$seven")"
   [[ -n "$old_uid" ]]
-  check_login "$six"
-  adb -e shell am force-stop "$six"
+  check_login "$seven"
+  adb -e shell am force-stop "$seven"
 fi
 adb -e install "$apk"
 trap 'adb -e uninstall "$package" >/dev/null' EXIT
@@ -81,11 +83,12 @@ if [[ "$GITHUB_REPOSITORY" = luckadev/blackwire ]]; then
   installed "$four"
   installed "$five"
   installed "$six"
+  installed "$seven"
   new_uid="$(sandbox_uid "$package")"
-  [[ -n "$new_uid" && "$new_uid" != "$old_uid" && "$(sandbox_uid "$six")" = "$old_uid" ]]
-  check_login "$six"
-  adb -e shell am force-stop "$six"
-  echo 'All seven preview packages installed. A6 reopened in the same sandbox, distinct from A7.'
+  [[ -n "$new_uid" && "$new_uid" != "$old_uid" && "$(sandbox_uid "$seven")" = "$old_uid" ]]
+  check_login "$seven"
+  adb -e shell am force-stop "$seven"
+  echo 'All eight preview packages installed. A7 reopened in the same sandbox, distinct from A8.'
 fi
 check_login "$package"
 projection="$(adb -e shell dumpsys media_projection | tr -d '\r')"
@@ -95,4 +98,4 @@ if grep -Eq 'ServiceRecord\{.*ProjectionService' <<< "$services"; then
   echo 'The projection service started without consent.' >&2
   exit 1
 fi
-echo 'A7 opened without a projection, a screen service or access to the sensors.'
+echo 'A8 opened without a projection, a screen service or access to the sensors.'

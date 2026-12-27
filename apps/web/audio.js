@@ -7,7 +7,7 @@ export function constraints(id) {
 }
 
 export function sendEnabled(c) {
-  return !c.abort.signal.aborted && !c.swapping && !c.muted && (!c.ptt || c.holding)
+  return !c.abort.signal.aborted && !c.swapping && !c.changingInput && !c.muted && (!c.ptt || c.holding)
 }
 
 // Keep both tracks silent until all current senders accept the new track.
@@ -136,6 +136,9 @@ export function bindTalk(c, refresh) {
     if (!e.isTrusted || !e.isPrimary || e.button !== 0 || owner !== null) return
     button.setPointerCapture(e.pointerId)
     begin(e.pointerId)
+  }
+  button.onpointermove = e => {
+    if (owner === e.pointerId && !(e.buttons & 1)) release()
   }
   button.onpointerup = button.onpointercancel = button.onlostpointercapture = e => {
     if (owner === e.pointerId) release()
@@ -292,6 +295,7 @@ export function audioPanel({root, call, state, changeInput, notify, explain}) {
   let revision=0, failure=false, busy=false, checkRoute=false
   const inputList = input && picker(box,'Microfone','audioinput', async id => {
     stop()
+    if (call) status.textContent = 'Envio de voz pausado durante a troca de microfone.'
     try {
       if (!call || await changeInput(call,id)) {
         state.input = id

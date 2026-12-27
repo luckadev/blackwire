@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.1.0-alpha.8
+
+* Corrigimos uma falha que podia reabrir o microfone ao manter Enter pressionado nos controles de voz ou ao voltar ao botão de fala com Espaço ainda pressionado.
+* Escolha **Microfone ao entrar** antes da chamada. **Aberto** continua sendo o padrão. **Silenciado** envia silêncio até você ativar o microfone. **Apertar para falar** envia voz só enquanto você segura o botão ou a tecla escolhida. O sistema pode indicar que o microfone está em uso nos três modos.
+* F8 e F9 são atalhos opcionais dentro do BLACKWIRE. Escolha **Só o botão** para desativá-los. A preferência vale entre salas até recarregar o aplicativo ou sair da conta.
+* O APK aparece como BLACKWIRE A8. As contas de convidado permanecem nas instalações anteriores. O EXE usa a mesma pasta no Windows. Esta avaliação ainda depende de testes com pessoas em aparelhos físicos.
+
 ## 0.1.0-alpha.7
 
 * Você pode compartilhar a tela no Android em caráter experimental. Confirme o pedido no BLACKWIRE e escolha a área no Android. A tela inteira pode incluir notificações. Mantenha o aplicativo visível e use a barra de parada quando terminar. O microfone mantém o estado da chamada. Não há transmissão do áudio do sistema.

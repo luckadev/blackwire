@@ -1,4 +1,4 @@
-"""Prepare the test manifest or inspect a non-lab BLACKWIRE A7 package."""
+"""Prepare the test manifest or inspect a non-lab BLACKWIRE A8 package."""
 from hashlib import sha256
 from os import environ
 from pathlib import Path
@@ -11,7 +11,7 @@ ANDROID = "http://schemas.android.com/apk/res/android"
 A = "{" + ANDROID + "}"
 DIR = Path(__file__).resolve().parent
 PACKAGE = "io.github.luckadev.blackwire"
-LABEL = "BLACKWIRE A7"
+LABEL = "BLACKWIRE A8"
 
 
 def require(condition, problem):
@@ -38,7 +38,7 @@ def check_manifest(path):
     # Read the final binary manifest after aapt2 renamed the package.
     analyzer = Path(environ["ANDROID_HOME"]) / "cmdline-tools/latest/bin/apkanalyzer"
     root = ET.fromstring(check_output([analyzer, "manifest", "print", path]))
-    require(root.get("package") == PACKAGE + ".alpha7.test", "Unexpected screen package")
+    require(root.get("package") == PACKAGE + ".alpha8.test", "Unexpected screen package")
     expected = {"android.permission." + name for name in (
         "INTERNET", "CAMERA", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS",
         "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PROJECTION",
@@ -105,6 +105,6 @@ if __name__ == "__main__":
     elif command == "verify":
         check_manifest(Path(file_name))
         check_contents(Path(file_name))
-        print("Verified BLACKWIRE A7 evaluation package and private projection components.")
+        print("Verified BLACKWIRE A8 evaluation package and private projection components.")
     else:
         raise SystemExit("Expected prepare or verify")
