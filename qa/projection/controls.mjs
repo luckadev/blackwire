@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {chromium} from 'playwright'
 
 const origin='https://appassets.androidplatform.net'
-const modules=['media','camera','quality','projection','audio']
+const modules=['media','receive','camera','quality','projection','audio']
 const browser=await chromium.launch({headless:true,args:[
   '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'
 ]})
