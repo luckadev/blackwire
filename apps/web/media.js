@@ -56,55 +56,93 @@ function mediaError(err) {
   }
 }
 
-// Capture inbound counters on the receiving peer. Signaling alone never marks media received.
+// Only these aggregate counters and labels leave the RTCStatsReport. Candidate
+// addresses, track identifiers, SDP and device details must stay out of diagnostics.
+const CODEC = /^(audio|video)\/(opus|G722|PCMU|PCMA|iLBC|iSAC|VP8|VP9|H264|H265|AV1|AV1X)$/i
+const DIRECT = new Set(['host', 'srflx', 'prflx'])
+const valid = n => Number.isFinite(n) && n >= 0
+const count = n => valid(n) ? n : 0
+
+export function summarizeRtp(stats, now, previous, showVideo = true) {
+  const codecs = new Set()
+  const metrics = []
+  let pair, jitter, remoteJitter, fps, size, level
+  let lost, remoteLost, receiving = false, sending = false
+  let audioBytes = 0, videoBytes = 0, frames = 0, samples = 0, sent = 0
+  for (const r of stats.values()) {
+    if (r.type === 'transport' && r.selectedCandidatePairId) pair = stats.get(r.selectedCandidatePairId)
+    if (r.type === 'remote-inbound-rtp') {
+      if (valid(r.packetsLost)) remoteLost = (remoteLost ?? 0) + r.packetsLost
+      if (r.kind === 'audio' && valid(r.jitter)) remoteJitter = r.jitter
+      continue
+    }
+    if (r.type !== 'inbound-rtp' && r.type !== 'outbound-rtp') continue
+    const codec = CODEC.exec(stats.get(r.codecId)?.mimeType || '')
+    if (codec) codecs.add(codec[2])
+    if (r.type === 'outbound-rtp') {
+      sending ||= valid(r.bytesSent)
+      sent += count(r.bytesSent)
+      continue
+    }
+    receiving ||= valid(r.bytesReceived)
+    if (valid(r.packetsLost)) lost = (lost ?? 0) + r.packetsLost
+    if (r.kind === 'audio') {
+      audioBytes += count(r.bytesReceived)
+      samples += count(r.totalSamplesReceived)
+      jitter = r.jitter
+      level = r.audioLevel
+    } else if (r.kind === 'video') {
+      videoBytes += count(r.bytesReceived)
+      frames += count(r.framesDecoded)
+      fps = r.framesPerSecond
+      if (count(r.frameWidth) && count(r.frameHeight)) size = r.frameWidth + '×' + r.frameHeight
+    }
+  }
+  if (pair) {
+    if (valid(pair.currentRoundTripTime)) metrics.push('RTT ' + Math.round(pair.currentRoundTripTime * 1000) + ' ms')
+    const local = stats.get(pair.localCandidateId)?.candidateType
+    const remote = stats.get(pair.remoteCandidateId)?.candidateType
+    if (local === 'relay' || remote === 'relay') metrics.push('TURN')
+    else if (DIRECT.has(local) && DIRECT.has(remote)) metrics.push('P2P')
+  }
+  const bytes = audioBytes + videoBytes
+  const next = { now, bytes: receiving ? bytes : undefined, sent: sending ? sent : undefined }
+  if (previous && now > previous.now) {
+    for (const [key, arrow] of [['bytes', '↓'], ['sent', '↑']]) {
+      // Reset the baseline when a browser replaces a stream or clears counters.
+      if (!valid(next[key]) || !valid(previous[key]) || next[key] < previous[key]) continue
+      const rate = (next[key] - previous[key]) * 8 / (now - previous.now)
+      metrics.push(arrow + ' ' + Math.round(rate) + ' kb/s')
+    }
+  }
+  if (lost != null) metrics.push('Pacotes perdidos ' + lost)
+  if (remoteLost != null) metrics.push('Perda no destino ' + remoteLost + ' pacotes')
+  if (valid(jitter)) metrics.push('Jitter de voz ' + Math.round(jitter * 1000) + ' ms')
+  if (valid(remoteJitter)) metrics.push('Jitter de voz no destino ' + Math.round(remoteJitter * 1000) + ' ms')
+  if (showVideo && size) metrics.push(size)
+  if (showVideo && valid(fps)) metrics.push(Math.round(fps) + ' fps')
+  if (codecs.size) metrics.push([...codecs].join('/'))
+  return {
+    text: metrics.join(' · '), next, speaking: valid(level) && level > 0.04,
+    counters: { bytes, audioBytes, videoBytes, samples, frames, sent }
+  }
+}
+
 async function sample(p) {
   if (p.sampling || p.pc.connectionState === 'closed') return
   p.sampling = true
   try {
     const stats = await p.pc.getStats()
-    let pair, audioBytes = 0, videoBytes = 0, frames = 0, samples = 0, sent = 0
-    let lost = 0, jitter, fps, size, level
-    const codecs = new Set()
-    for (const r of stats.values()) {
-      if (r.type === 'transport' && r.selectedCandidatePairId) pair = stats.get(r.selectedCandidatePairId)
-      if (r.type === 'outbound-rtp') sent += r.bytesSent || 0
-      if (r.type !== 'inbound-rtp') continue
-      const codec = stats.get(r.codecId)?.mimeType?.split('/')[1]
-      if (codec) codecs.add(codec)
-      lost += r.packetsLost || 0
-      if (r.kind === 'audio') {
-        audioBytes += r.bytesReceived || 0
-        samples += r.totalSamplesReceived || 0
-        jitter = r.jitter
-        level = r.audioLevel
-      } else if (r.kind === 'video') {
-        videoBytes += r.bytesReceived || 0
-        frames += r.framesDecoded || 0
-        fps = r.framesPerSecond
-        if (r.frameWidth && r.frameHeight) size = r.frameWidth + '×' + r.frameHeight
-      }
-    }
-    const now = performance.now()
-    const bytes = audioBytes + videoBytes
-    const metrics = ['ICE ' + p.pc.iceConnectionState]
-    if (pair?.currentRoundTripTime != null) metrics.push('RTT ' + Math.round(pair.currentRoundTripTime * 1000) + ' ms')
-    const path = pair && stats.get(pair.localCandidateId)?.candidateType
-    if (path) metrics.push(path === 'relay' ? 'TURN' : 'P2P')
-    if (p.last && now > p.last.now) {
-      const rate = n => Math.round(Math.max(0, n) * 8 / (now - p.last.now))
-      metrics.push('↓ ' + rate(bytes - p.last.bytes) + ' ↑ ' + rate(sent - p.last.sent) + ' kb/s')
-    }
-    p.last = { now, bytes, sent }
-    if (audioBytes || videoBytes) metrics.push('Pacotes perdidos ' + lost)
-    if (jitter != null) metrics.push('Jitter de voz ' + Math.round(jitter * 1000) + ' ms')
-    if (size && p.source !== 'none') metrics.push(size)
-    if (fps != null && p.source !== 'none') metrics.push(Math.round(fps) + ' fps')
-    if (codecs.size) metrics.push([...codecs].join('/'))
-    p.stats.textContent = metrics.join(' · ')
-    Object.assign(p.stats.dataset, { bytes, audioBytes, videoBytes, samples, frames, sent })
-    p.speaking.hidden = !(level > 0.04)
+    if (p.pc.connectionState === 'closed') return
+    const result = summarizeRtp(stats, performance.now(), p.last, p.source !== 'none')
+    p.last = result.next
+    p.stats.textContent = ['ICE ' + p.pc.iceConnectionState, result.text].filter(Boolean).join(' · ')
+    Object.assign(p.stats.dataset, result.counters)
+    p.speaking.hidden = !result.speaking
   } catch {
     p.stats.textContent = 'Diagnóstico indisponível'
+    p.last = null
+    p.speaking.hidden = true
   } finally {
     p.sampling = false
   }
@@ -136,21 +174,64 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     return send(to, { type, mode: c.mode, session: c.session, source: c.source, ...data })
   }
 
-  async function announce(c) {
-    if (current !== c || c.starting || !c.registered) return
+  function active(c) {
+    if (!c || current !== c || !c.registered || destroyed) return false
+    // A suspended WebView can wake up after its lease has already elapsed.
+    if (Date.now() - c.confirmed < EXPIRE) return true
+    notify('A sessão expirou. Entre novamente na chamada.')
+    leave()
+    return false
+  }
+
+  function announce(c, resumed = false) {
+    if (!active(c)) return Promise.resolve(false)
+    // Coalesce duplicate online events, but never discard a newer camera state.
+    if (c.pendingHello) {
+      if (resumed && !c.resuming) c.repeatResume = true
+      return c.pendingHello
+    }
+    const source = c.source
+    c.resuming = resumed
+    c.pendingHello = renew(c, resumed).finally(() => {
+      c.pendingHello = null
+      if (current !== c) return
+      const repeat = c.repeatResume
+      c.repeatResume = false
+      if (repeat || c.source !== source) announce(c, repeat)
+    })
+    return c.pendingHello
+  }
+
+  async function renew(c, resumed) {
     try {
-      await signal(c, null, 'hello')
+      await signal(c, null, 'hello', resumed ? { resumed: true } : {})
+      if (!active(c)) return false
       c.confirmed = Date.now()
       c.failures = 0
+      if (resumed) {
+        // Let a returning network retry failed pairs without replacing healthy ones.
+        for (const p of c.peers.values()) {
+          if (p.down) p.attempts = 0
+        }
+        scan(c)
+      }
+      return true
     } catch (error) {
-      if (current !== c) return
-      if (error?.code==='42501'||++c.failures >= 2) {
+      if (current !== c) return false
+      if (error?.code === '42501' || ++c.failures >= 2) {
         notify('A conexão com a sala expirou. Entre de novo para continuar.')
-        await leave()
+        leave()
       } else {
         notify('Sem confirmação da sala. Tentando reconectar.')
       }
+      return false
     }
+  }
+
+  // The room controller calls this after revalidating membership and signaling.
+  // It never enters a room or reopens a capture device.
+  function resume() {
+    return announce(current, true)
   }
 
   function waiting(c) {
@@ -269,11 +350,11 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     p.pending.length = 0
   }
 
-  function peer(c, id, msg, exchange, attempts = 0) {
+  function peer(c, id, msg, exchange, attempts = 0, seen = Date.now()) {
     const p = {
       id, session: msg.session, exchange, attempts, pc: new RTCPeerConnection(RTC_CONFIG),
       stream: new MediaStream(), pending: [], senders: {}, outgoing: Promise.resolve(),
-      seen: attempts && msg.seen || Date.now(), down: Date.now()
+      seen, down: Date.now()
     }
     c.peers.set(id, p)
     renderPeer(c, p, msg.source)
@@ -298,8 +379,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     return p
   }
 
-  async function startOffer(c, id, msg, attempts = 0) {
-    const p = peer(c, id, msg, crypto.randomUUID(), attempts)
+  async function startOffer(c, id, msg, attempts = 0, seen = Date.now()) {
+    const p = peer(c, id, msg, crypto.randomUUID(), attempts, seen)
     try {
       await describe(c, p)
     } catch {
@@ -308,7 +389,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
   }
 
   async function handle(c, id, msg) {
-    if (c !== current || id === userId || !id || !msg || !msg.session || c.blocked.has(id)) return
+    if (!active(c) || id === userId || !id || !msg || !msg.session || c.blocked.has(id)) return
     let p = c.peers.get(id)
     if (msg.type === 'bye') {
       if (p?.session === msg.session) drop(c, p)
@@ -326,12 +407,20 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       if (p) {
         p.seen = Date.now()
         setSource(p, msg.source)
-        if (!owner || msg.type !== 'welcome' || !msg.retry) return
+        if (msg.type === 'hello' && msg.resumed) {
+          transmit(c, p, 'welcome', { resumed: true })
+          return
+        }
+        if (!owner || msg.type !== 'welcome' || !msg.retry || msg.exchange !== p.exchange) return
         if (p.down && Date.now() - p.down < 8000) return
         drop(c, p)
       }
       if (owner) await startOffer(c, id, msg, p ? p.attempts + 1 : 0)
       else if (msg.type === 'hello') await signal(c, id, 'welcome', { target: msg.session })
+      else if (msg.resumed && msg.exchange) {
+        // The offerer retained its connection while this endpoint lost the pair.
+        await signal(c, id, 'welcome', { target: msg.session, exchange: msg.exchange, retry: true })
+      }
       return
     }
     if (!msg.exchange) return
@@ -371,12 +460,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
   }
 
   function scan(c) {
+    if (!active(c)) return
     const now = Date.now()
-    if (now - c.confirmed > EXPIRE) {
-      notify('A sessão expirou. Entre novamente na chamada.')
-      leave()
-      return
-    }
     for (const p of [...c.peers.values()]) {
       if (now - p.seen > EXPIRE) {
         drop(c, p)
@@ -390,7 +475,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       }
       if (ownsOffer(c, p.id)) {
         drop(c, p)
-        startOffer(c, p.id, p, p.attempts + 1).catch(() => notify('Falha ao reconectar.'))
+        startOffer(c, p.id, p, p.attempts + 1, p.seen).catch(() => notify('Falha ao reconectar.'))
       } else {
         p.down = now
         p.attempts++
@@ -585,7 +670,6 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     c.early.length = 0
     c.heartbeat = setInterval(() => announce(c), HEARTBEAT)
     c.monitor = setInterval(() => scan(c), 2000)
-    window.addEventListener('online', () => announce(c), { signal: c.abort.signal })
   }
 
   async function leave() {
@@ -622,5 +706,5 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
   }
 
   idle()
-  return { join, leave, receive, disconnect, destroy }
+  return { join, leave, receive, resume, disconnect, destroy }
 }
