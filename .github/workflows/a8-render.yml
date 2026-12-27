@@ -1,0 +1,9 @@
+name: Android A8 receiver diagnostics compact
+on:
+  push:
+    branches: [qa/a8-render-compact]
+permissions:
+  contents: read
+jobs:
+  lab:
+    uses: ./.github/workflows/android-call.yml

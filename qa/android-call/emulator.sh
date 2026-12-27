@@ -13,6 +13,11 @@ avdmanager create avd -n bwr -k "$image" -d pixel_6 --force -p "$ANDROID_AVD_HOM
 emulator -version | sed -n '1,4p'
 sed -i '/^hw.audioInput[ =]/d' "$ANDROID_AVD_HOME/bwr.avd/config.ini"
 echo 'hw.audioInput=yes' >> "$ANDROID_AVD_HOME/bwr.avd/config.ini"
+# Keep the same logical phone viewport with fewer software-rendered pixels.
+# This changes the emulator panel only, never the camera, encoder or test criteria.
+ini="$ANDROID_AVD_HOME/bwr.avd/config.ini"
+sed -i -E '/^hw\.lcd\.(density|width|height)[ =]/d' "$ini"
+printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=280 >> "$ini"
 # No hardware devices, no loop from the output back to the microphone.
 pulseaudio --start --exit-idle-time=-1
 pactl load-module module-null-sink sink_name=bw_in rate=48000
@@ -74,6 +79,8 @@ done
 [[ "$boot" = 1 && "$(adb -e shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]]
 adb -e shell input keyevent KEYCODE_WAKEUP
 adb -e shell wm dismiss-keyguard
+adb -e shell wm size
+adb -e shell wm density
 adb -e shell settings put secure show_ime_with_hard_keyboard 0
 adb -e emu avd hostmicon
 adb -e reverse tcp:4443 tcp:4443
