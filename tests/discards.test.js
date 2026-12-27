@@ -28,3 +28,11 @@ test('discard readings require two recent integer counts for the same stream',()
   }
   assert.equal(measure(reading(10500,10,'new')),'1 pacote de voz descartado no intervalo')
 })
+
+test('ignore out-of-order reports instead of counting the same discards twice',()=>{
+  const measure=voiceWindow()
+  assert.equal(measure(reading(2000,100)),'')
+  assert.equal(measure(reading(4000,110)),'10 pacotes de voz descartados no intervalo')
+  assert.equal(measure(reading(2000,100)),'')
+  assert.equal(measure(reading(6000,120)),'10 pacotes de voz descartados no intervalo')
+})

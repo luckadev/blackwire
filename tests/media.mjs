@@ -180,6 +180,11 @@ async function longInterruption(pages, configure) {
     r.active[0].signaling === 'stable' && ['offer','answer'].includes(r.active[0].local) &&
     ['offer','answer'].includes(r.active[0].remote) && r.active[0].local !== r.active[0].remote
   assert.ok(initial.every(connected), 'No established pair before extended loss')
+  // Keep the two local mixes distinct across real ICE replacement.
+  const volume = p => p.locator(peer+' input[type=range]')
+  await volume(pages[0]).press('Home')
+  await volume(pages[1]).press('Home')
+  for (let i=0;i<5;i++) await volume(pages[1]).press('ArrowRight')
   const start = performance.now()
   const elapsed = () => Math.round(performance.now() - start)
   let interruptedAt, negotiatedAt
@@ -220,13 +225,30 @@ async function longInterruption(pages, configure) {
   const restoredAt = elapsed()
   const first = await Promise.all(pages.map(p => progress(p, 'camera')))
   const receiveMs = elapsed() - restoredAt
+  const beforeMix = await audio()
+  await delay(1300)
+  const afterMix = await audio()
+  for (const [i,p] of pages.entries()) {
+    const expected = [0,0.25][i]
+    assert.equal(Number(await volume(p).inputValue()),expected)
+    assert.equal(await p.locator(peer+' audio').evaluate(el=>el.volume),expected)
+    const packets = afterMix[i].packets - beforeMix[i].packets
+    const energy = afterMix[i].energy - beforeMix[i].energy
+    const duration = afterMix[i].duration - beforeMix[i].duration
+    console.log('After peer replacement and before raising volume',{expected,packets,energy,duration})
+    assert.ok(packets>0)
+    await volume(p).press('End')
+    assert.equal(await p.locator(peer+' audio').evaluate(el=>el.volume),1)
+  }
+  // Require positive audio energy at both receivers after the listener restores volume.
   const levels = await Promise.all(pages.map(p => level(p)))
   const last = await Promise.all(pages.map((p,i) => progress(p, 'camera', first[i].frames)))
   const restored = await probe()
   assert.ok(restored.every(connected) && restored.every(negotiated))
   for (const [i,r] of restored.entries()) {
     assert.ok(r.history.at(-1).ice.includes('checking'), 'No ICE checks on replacement pair')
-    assert.ok(levels[i] > 0.0001 && last[i].samples > first[i].samples && last[i].audio > first[i].audio)
+    assert.ok(levels[i] > 0.0001, 'Expected non-silent sound after raising volume on receiver '+i)
+    assert.ok(last[i].samples > first[i].samples && last[i].audio > first[i].audio)
     assert.ok(last[i].videoBytes > first[i].videoBytes && last[i].frames > first[i].frames)
   }
   console.log('Extended loss recovery on both receivers', JSON.stringify({
@@ -386,19 +408,7 @@ export async function verifyMedia({ a, b }) {
     const cams = await Promise.all([progress(a, 'camera'), progress(b, 'camera')])
     console.log('Bidirectional video RTP, synthetic cameras', cams)
 
-    // Replacing the connection must preserve both independent local mixes.
-    const volume = p => p.locator(peer+' input[type=range]')
-    await volume(a).press('Home')
-    await volume(b).press('Home')
-    for (let i=0;i<5;i++) await volume(b).press('ArrowRight')
     const recovered = await interruptVideo(true)
-    for (const [p,expected] of [[a,0],[b,0.25]]) {
-      assert.equal(Number(await volume(p).inputValue()),expected)
-      assert.equal(await p.locator(peer+' audio').evaluate(el=>el.volume),expected)
-      await volume(p).press('End')
-      assert.equal(await p.locator(peer+' audio').evaluate(el=>el.volume),1)
-    }
-    console.log('Automatic peer replacement preserved volumes of 0 and 0.25')
     await a.bringToFront()
     await control(a, 'screen').click()
     await a.locator(root + ' strong[data-source="screen"]').waitFor({ timeout: 15000 })
