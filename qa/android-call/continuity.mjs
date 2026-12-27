@@ -99,7 +99,7 @@ async function measure() {
       playoutMs:ms(p('totalSamplesDuration')),synthesizedMs:ms(synthesized),
       synthesizedEvents:p('synthesizedSamplesEvents'),
       width:y.v.frameWidth ?? null,height:y.v.frameHeight ?? null,
-      videoPackets:v('packetsReceived'),decoded:v('framesDecoded'),dropped:v('framesDropped'),
+      videoBytes:v('bytesReceived'),videoPackets:v('packetsReceived'),decoded:v('framesDecoded'),dropped:v('framesDropped'),
       freezes:v('freezeCount'),frozenMs:ms(v('totalFreezesDuration')),videoJitterBufferMs:jitterMs(v)
     }
   }
@@ -108,9 +108,18 @@ async function measure() {
     const first = await snapshot()
     let prior = first, count = 0, maxCost = first.cost, maxInterval = 0
     const worst = []
+    // Track changes during a window. Keep no peer identifiers or content.
+    const sizes = []
+    function recordSize(s){
+      const size = [s.v.frameWidth ?? null, s.v.frameHeight ?? null]
+      if (!sizes.length || size.some((v,i)=>v!==sizes.at(-1)[i]))
+        sizes.push([...size,round(s.now-first.now)])
+    }
+    recordSize(first)
     do {
       await new Promise(resolve => setTimeout(resolve,400))
       const current = await snapshot()
+      recordSize(current)
       const diff = between(prior,current)
       count++
       maxCost = Math.max(maxCost,current.cost)
@@ -122,7 +131,7 @@ async function measure() {
     } while (prior.now-first.now < 12000)
     if (last) compositor.tailMs = round(performance.now()-last.now)
     return {
-      total:between(first,prior),worst,intervals:count,
+      total:between(first,prior),sizes,worst,intervals:count,
       maxIntervalMs:maxInterval,maxStatsCallMs:round(maxCost),transitions,compositor
     }
   } finally {

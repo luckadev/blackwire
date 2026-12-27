@@ -33,6 +33,7 @@ window.lab = {
     const track = video?.srcObject?.getVideoTracks()[0]
     if (track && !firstVideo) { firstVideo = track; firstPeer = peer }
     const state = {
+      rate:root.querySelector('[data-peer] [data-action=limit-video]')?.dataset.rate,
       receive:root.querySelector('[data-peer] [data-action=receive-video]')?.dataset.receive,
       samePeer:!!firstPeer && firstPeer === peer,
       full:!!video && document.fullscreenElement === video,
