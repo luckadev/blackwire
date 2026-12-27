@@ -1,4 +1,4 @@
-name: Windows offline consent
+name: Windows published EXE guest acceptance
 
 on:
   push:
@@ -9,20 +9,22 @@ permissions:
 
 jobs:
   guest:
-    if: github.repository == 'luckadev/blackwire'
-    name: Installed EXE, accessible guest consent and dismissal
+    if: >-
+      github.repository == 'luckadev/blackwire' &&
+      github.ref == 'refs/heads/qa/windows-offline' &&
+      github.actor == 'luckadev' &&
+      github.actor == github.repository_owner &&
+      github.event.before == 'bb94b6dd8fbf21d58c2bdb4163f2e31f2236f821' &&
+      github.run_attempt == 1
+    name: Published EXE, one guest, restoration and logout
     runs-on: windows-2025
     timeout-minutes: 15
     env:
-      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      PREVIOUS_COMMIT: ${{ github.event.before }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: '24'
-          package-manager-cache: false
       - name: Compile the isolated .NET UI Automation test
         shell: pwsh
         run: |
@@ -37,22 +39,27 @@ jobs:
             if (-not (Test-Path -LiteralPath $file)) { throw "Missing .NET assembly $name" }
             "/reference:$file"
           }
-          & "$framework\csc.exe" /nologo /codepage:65001 /target:exe "/out:$env:RUNNER_TEMP\Consent.exe" @refs tests\windows-offline.cs
-      - name: Build the packaged web client
-        shell: bash
-        run: npm ci --ignore-scripts && npm run build
-      - name: Build the real installer and run existing launch checks
+          & "$framework\csc.exe" /nologo /codepage:65001 /target:exe "/out:$env:RUNNER_TEMP\Consent.exe" @refs tests\windows-published.cs
+      - name: Download the public installer and verify the pinned release digest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.1/Blackwire-Windows-x64.exe'
+          $exe = Join-Path $env:RUNNER_TEMP 'Blackwire-Windows-x64.exe'
+          Invoke-WebRequest -Uri $url -OutFile $exe -TimeoutSec 180
+          if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne '48c22b4b92f0b97c348548bb5cd7ef2d9c33d27110e6b45d71527d143244984d') {
+            throw 'Release SHA-256 mismatch. Installer will not run.'
+          }
+          Write-Host 'PASS: SHA-256 matches the pinned Windows v0.1.0-alpha.1 release.'
+          ./apps/desktop/smoke.ps1 -Installer $exe
+      - name: Install, cancel, accept once, reopen, sign out and uninstall
+        timeout-minutes: 6
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
-          $version = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
-          ./apps/desktop/build.ps1 -Version $version
-      - name: Install, check consent, cancel and remove without an account
-        timeout-minutes: 4
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          & "$env:RUNNER_TEMP\Consent.exe" artifacts\Blackwire-Windows-x64.exe
+          $exe = Join-Path $env:RUNNER_TEMP 'Blackwire-Windows-x64.exe'
+          if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne '48c22b4b92f0b97c348548bb5cd7ef2d9c33d27110e6b45d71527d143244984d') {
+            throw 'Release SHA-256 mismatch. Installer will not run.'
+          }
+          & "$env:RUNNER_TEMP\Consent.exe" $exe
