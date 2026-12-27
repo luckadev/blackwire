@@ -61,3 +61,7 @@ A [verificação REA](https://github.com/luckadev/blackwire/actions/runs/5216887
 O [ensaio de encerramento de vídeo](../../benchmarks/remote-video-stop.md) cobre a reprodução no Chromium e no WebView2. O verificador de sintaxe não testa a aplicação em execução nem os componentes Java, o manifesto ou a assinatura do APK. Consulte [o escopo do pacote Android](../../docs/ANDROID-SCREEN.md).
 
 A [cópia instalada no Windows](https://github.com/luckadev/blackwire/actions/runs/52168878231/job/161319016921) e a [variante de desenvolvimento no Android](https://github.com/luckadev/blackwire/actions/runs/52168878231/job/161319017164) apresentaram esse mesmo SHA-256. A identidade de teste usada nessa etapa foi substituída pela A7.
+
+## Publicação da alpha.7
+
+A [verificação da versão distribuída](https://github.com/luckadev/blackwire/actions/runs/52170688006/job/161326312420) encontrou o mesmo SHA-256 `11a7ba4b658ba9b28f525a2cad125f3c21325674afc135d66b691912ccdbe300` na [revisão publicada](https://github.com/luckadev/blackwire/tree/17c50e060f1064e12613a8ffcd84a0e8922ebc5f). O [verificador do APK](https://github.com/luckadev/blackwire/actions/runs/52172100459/job/161329356486) e o [teste do EXE instalado](https://github.com/luckadev/blackwire/actions/runs/52172138169/job/161329480100) confirmaram esse hash nos downloads públicos. Foram 292.483 bytes, 79.127 nós de sintaxe, um arquivo processado, zero ignorados e zero falhas de leitura.

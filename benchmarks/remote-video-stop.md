@@ -38,6 +38,8 @@ A reação local do reprodutor não revoga uma autorização do sistema e não i
 No [ensaio do Android 15](https://github.com/luckadev/blackwire/actions/runs/52166116091/job/161310096097), a projeção da tela do emulador chegou ao Chromium. O teste abriu o vídeo recebido em tela cheia. Encontrou a interface do sistema, mas nenhum dos controles de parada esperados na barra de status. Parou nessa verificação, sem tentar coordenadas arbitrárias. O número da API não identifica sozinho a atualização trimestral da imagem. O [indicador de projeção do Android](https://developer.android.com/media/grow/media-projection#status-bar-chip-and-auto-stop) está documentado a partir da versão 15 QPR1.
 
 
+No [Android 16 emulado](https://github.com/luckadev/blackwire/actions/runs/52169420128/job/161320780819), a parada pelo próprio sistema encerrou a apresentação em tela cheia no Chromium e o serviço de projeção no emissor. O áudio continuou nos dois sentidos. Veja as [condições da captura](android-projection.md), incluindo a diferença entre o cliente de laboratório e o APK publicado.
+
 ## Imagem estática e segunda chamada
 
 No [Android 15 com uma superfície sintética](https://github.com/luckadev/blackwire/actions/runs/52166745194/job/161312130086), o aplicativo recebeu a última mudança para azul e ficou 11 segundos sem atualizar o desenho de origem. Entre a leitura do vermelho e a do azul, o receptor registrou mais nove quadros e 955 bytes. O vídeo continuava disponível ao fim da espera. A interrupção pelo controle do aplicativo deixou o reprodutor sem imagem e manteve a voz. Esse cenário não lê a tela do Android.

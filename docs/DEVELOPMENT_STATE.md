@@ -1,18 +1,26 @@
 # Estado de BLACKWIRE Rooms
 
-A [alpha.6](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.6) é a avaliação atual. O [código publicado](https://github.com/luckadev/blackwire/tree/440de43f050970e12e8f3bd1ddaa312f43e78e40) tem tag própria. O desenvolvimento continua na fase 02. Falta confirmar a comunicação entre duas pessoas em Windows 11 e Android ARM64. As fases de comunicação social, vídeo, live, Sessions, aplicativos nativos e distribuição ainda têm cobertura parcial.
+A [alpha.7](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.7) é a avaliação atual. O [código publicado](https://github.com/luckadev/blackwire/tree/17c50e060f1064e12613a8ffcd84a0e8922ebc5f) tem tag própria. O desenvolvimento continua na fase 02. Falta confirmar a comunicação entre duas pessoas em Windows 11 e Android ARM64. As fases de comunicação social, vídeo, live, Sessions, aplicativos nativos e distribuição ainda têm cobertura parcial.
 
-[Resultados e downloads](../benchmarks/alpha-6.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
+[Resultados e downloads](../benchmarks/alpha-7.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
+
+## Avaliação 0.1.0-alpha.7
+
+* **TESTED** · [Resultados, hashes e limites da publicação](../benchmarks/alpha-7.md). O EXE usa o diretório anterior e o APK tem uma chave de teste própria. O código de distribuição permanente continua separado.
+* **IN DEVELOPMENT** · [Contadores de vídeo depois da recusa](https://github.com/luckadev/blackwire/actions/runs/52171244894/job/161326619733). A verificação composta não passou em todas as execuções do laboratório. A medição do receptor em questão mostrou zero bytes de imagem e zero quadros.
+* **EXPERIMENTAL** · Envio de tela em primeiro plano no Android. A área projetada pode incluir notificações. Cada nova transmissão requer consentimento no aplicativo e no Android.
+* **IN DEVELOPMENT** · Escuta humana, reconexão por troca de rede, interrupção pelo sistema em aparelhos reais e escolha de janela no Windows 11. O [roteiro manual](QA.md) continua pendente.
+* **BLOCKED** · Provisionamento da identidade de assinatura Android permanente e assinatura reconhecida do EXE. A cota gratuita de email limita o acesso por cadastro. Não há relay de produção para redes restritivas.
 
 ## Encerramento do vídeo no receptor
 
 **TESTED** · O [reprodutor remoto](../benchmarks/remote-video-stop.md) agora sai da tela cheia e desconecta o vídeo ao receber a parada. O teste reproduziu também a perda do aviso. O [WebView2](WINDOWS-AUDIO.md) passou na parada com aviso. No cenário de aviso perdido, o Chromium verificou a falta de quadros, fechou a janela flutuante e conseguiu exibir a câmera de novo na mesma chamada.
 
-**EXPERIMENTAL** · A [candidata BLACKWIRE A7](ANDROID-SCREEN.md) inclui o serviço de projeção sem os endereços, os certificados e os controles do laboratório. A chave de teste é descartável. A identidade de desenvolvimento Tela 1 não é necessária para instalar a A7.
+**EXPERIMENTAL** · A [avaliação BLACKWIRE A7](ANDROID-SCREEN.md) inclui o serviço de projeção sem os endereços, os certificados e os controles do laboratório. A chave de teste é descartável. A identidade de desenvolvimento Tela 1 não é necessária para instalar a A7.
 
 ## Tela no Android após a alpha.6
 
-**EXPERIMENTAL** · O [relatório do laboratório](../benchmarks/android-projection.md) separa a entrega de vídeo, a recusa da permissão e a captura de uma superfície autorizada. A implementação usa uma porta restrita à página interna e um serviço nativo com ação de parada. O manifesto da alpha.6 não habilita o serviço. Falta verificar a revogação pelo próprio sistema e o desempenho no aparelho. A avaliação publicada continua sem envio de tela no Android.
+**EXPERIMENTAL** · O [relatório do laboratório](../benchmarks/android-projection.md) separa a entrega de vídeo, a recusa da permissão e a captura de uma superfície autorizada. A implementação usa uma porta restrita à página interna e um serviço nativo com ação de parada. O manifesto da alpha.6 não habilita o serviço. A [interrupção pelo Android 16](https://github.com/luckadev/blackwire/actions/runs/52169420128/job/161320780819) passou no emulador. A [confirmação automática foi retirada](https://github.com/luckadev/blackwire/commit/546f3a5eed2715a70bee6456d916ff2b2da43718). Falta medir o desempenho no aparelho. A alpha.7 permite experimentar o envio de tela.
 
 **TESTED** · No [ensaio com o seletor oficial](https://github.com/luckadev/blackwire/actions/runs/52164561582/job/161305078655), o Chromium recebeu a mudança de cor projetada pela tela inteira do Android 15 emulado. O botão nativo encerrou a projeção. A mesma chamada continuou com voz nos dois sentidos. O [acionamento do teste foi retirado](https://github.com/luckadev/blackwire/commit/cb53a462914035bd3b13799d9c257bc38e013e43). O serviço público e os instaladores da alpha.6 não foram alterados.
 

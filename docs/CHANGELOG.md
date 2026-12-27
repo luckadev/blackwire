@@ -1,5 +1,9 @@
 # Histórico de engenharia
 
+## Avaliação 0.1.0-alpha.7
+
+A [alpha.7](../benchmarks/alpha-7.md) reúne a parada do vídeo recebido e a projeção experimental no Android. O sistema pode incluir notificações na tela inteira. A [parada pelo Android 16](https://github.com/luckadev/blackwire/actions/runs/52169420128/job/161320780819) encerrou o serviço e a tela cheia do outro cliente no laboratório. O [acionamento de teste foi retirado](https://github.com/luckadev/blackwire/commit/546f3a5eed2715a70bee6456d916ff2b2da43718). A instalação de teste usa o nome BLACKWIRE A7 e um perfil separado. O diretório no Windows permanece o mesmo.
+
 ## Parada de vídeo e APK de teste
 
 O [receptor](../benchmarks/remote-video-stop.md) encerra a apresentação quando a outra pessoa desliga a imagem. Na ausência do aviso, verifica se ainda chegam quadros. O [APK A7](ANDROID-SCREEN.md) substitui a variante de desenvolvimento Tela 1. O pacote da A7 usa o serviço de projeção fora da configuração do laboratório, em perfil separado do APK da alpha.6. As duas compilações passaram pelo teste de instalação no mesmo emulador. O [WebView2 no Windows](WINDOWS-AUDIO.md) retomou o vídeo usando a mesma faixa do receptor. No [Android 15](ANDROID-CALL.md), o teste exige o encerramento das faixas anteriores antes da segunda chamada.

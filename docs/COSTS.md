@@ -64,3 +64,7 @@ Em 27/12/2026 às 19h45 UTC, o projeto dedicado registrou 18 novos convidados de
 ## Encerramento remoto e avaliação do compartilhamento
 
 Em 27/12/2026 às 20h25 UTC, a leitura agregada do piloto indicou 18 de 24 convidados no dia, 13.244.083 bytes no banco e RLS nas dez tabelas públicas. A consulta não mede a franquia mensal de tráfego. Os testes de comunicação usaram instâncias descartáveis e runners públicos padrão. A instalação do APK separado conferiu o login sem criar conta. O pacote usado durante o desenvolvimento deu lugar à [alpha.7](ANDROID-SCREEN.md). A publicação usa artefatos temporários com retenção de um dia. Custo adicional obrigatório de R$ 0.
+
+## Publicação da alpha.7
+
+Em 27/12/2026 às 21h13 UTC, após a [conferência dos sete downloads](https://github.com/luckadev/blackwire/actions/runs/52172100459/job/161329356486) e a [instalação dos pacotes públicos](https://github.com/luckadev/blackwire/actions/runs/52172138169), o banco ocupava 13.252.275 bytes. O contador continuava em 18 de 24 novos convidados no dia. As dez tabelas públicas estavam com RLS habilitado. O laboratório usa serviços temporários em runners padrão. Os artefatos intermediários de publicação têm retenção de um dia. Não foram contratados serviços, planos pagos ou certificados. Custo adicional obrigatório de R$ 0. A leitura não informa consumo mensal de tráfego, Realtime, armazenamento, minutos ou cotas da organização.

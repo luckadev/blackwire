@@ -4,15 +4,15 @@
 
 Conversas privadas, salas por convite e chamadas WebRTC para grupos pequenos. O projeto é independente, está em avaliação e usa licença MIT para o código próprio. O nome é provisório.
 
-[Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Medições e hashes](benchmarks/alpha-6.md) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
+[Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Medições e hashes](benchmarks/alpha-7.md) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
 
 > [!IMPORTANT]
-> Use a [alpha.6](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.6) nos dois aparelhos. Se a reprodução parar, retome o som ou a imagem junto ao nome da pessoa. Veja o [diagnóstico de voz](docs/AUDIO.md).
+> Use a [alpha.7](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.7) nos dois aparelhos. Se a reprodução parar, retome o som ou a imagem junto ao nome da pessoa. Veja o [diagnóstico de voz](docs/AUDIO.md).
 
 > [!WARNING]
-> **Encerre a live antes de mudar o cargo do apresentador.** Na alpha.6, o cliente interrompe a live quando a leitura de acesso falha ou fica pendente por dez segundos. O aviso de mudança ainda pode atrasar. Leia sobre [acesso à live](benchmarks/live-access.md) e [privacidade](SECURITY.md).
+> **Encerre a live antes de mudar o cargo do apresentador.** Na alpha.7, o cliente interrompe a live quando a leitura de acesso falha ou fica pendente por dez segundos. O aviso de mudança ainda pode atrasar. Leia sobre [acesso à live](benchmarks/live-access.md) e [privacidade](SECURITY.md).
 
-Na alpha.6, saia da tela cheia e feche a janela flutuante quando a outra pessoa parar de compartilhar. Veja a [correção em desenvolvimento](benchmarks/remote-video-stop.md).
+A alpha.7 encerra a tela cheia ao receber o aviso de parada. Na alpha.6, feche a tela cheia e a janela flutuante manualmente. Consulte o [teste de interrupção do vídeo](benchmarks/remote-video-stop.md).
 
 Se abrir o seletor de tela com a câmera ligada, a outra pessoa ainda poderá ver sua imagem. **Desligar câmera** interrompe o vídeo e cancela o pedido. **Cancelar pedido de tela** mantém a câmera ligada. Se o seletor bloquear o aplicativo, feche-o pelo sistema. [Entenda os controles](docs/CAMERA.md). Na alpha.5, desligue a câmera antes de pedir a tela se precisar interromper a imagem.
 
@@ -27,14 +27,14 @@ O convidado pode criar uma sala privada e um grupo, entrar em salas por convite 
 
 ## Instalação e integridade
 
-Baixe o [instalador Windows x64](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.6/Blackwire-Windows-x64.exe) ou o [APK de teste](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.6/Blackwire-Android-universal-test.apk). Confira o [SHA256SUMS da alpha.6](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.6/SHA256SUMS). Os hashes ajudam a detectar arquivos alterados. Não substituem uma assinatura reconhecida.
+Baixe o [instalador Windows x64](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.7/Blackwire-Windows-x64.exe) ou o [APK de teste](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.7/Blackwire-Android-universal-test.apk). Confira o [SHA256SUMS da alpha.7](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.7/SHA256SUMS). Os hashes ajudam a detectar arquivos alterados. Não substituem uma assinatura reconhecida.
 
 * **Windows x64** usa instalador por usuário e requer WebView2. Feche o aplicativo antes de instalar. O instalador usa a mesma pasta das avaliações anteriores. O EXE não tem assinatura Authenticode. O sistema pode exibir avisos. [Detalhes do cliente](apps/desktop/README.md).
-* **Android 11 ou superior** usa APK universal com código DEX, compatível com ARM64. O ícone **BLACKWIRE A6** identifica a nova instalação. Ela usa uma chave de teste descartável e um pacote separado das cinco avaliações anteriores. As sessões antigas continuam nos aplicativos anteriores. Se precisar dessas contas de convidado, preserve as instalações, os dados e as sessões. [Detalhes do APK](apps/android/README.md).
+* **Android 11 ou superior** usa APK universal com código DEX, compatível com ARM64. O ícone **BLACKWIRE A7** identifica a nova instalação. Ela usa uma chave de teste descartável e um pacote separado das seis avaliações anteriores. As sessões antigas continuam nos aplicativos anteriores. Se precisar dessas contas de convidado, preserve as instalações, os dados e as sessões. [Detalhes do APK](apps/android/README.md).
 
 Antes de testar a chamada, consulte o [roteiro para duas pessoas](docs/QA.md).
 
-Não use o piloto para dados confidenciais. O servidor consegue acessar o histórico. O [envio de tela pelo Android](benchmarks/android-projection.md) funcionou no emulador e está disponível para testes na [candidata A7](docs/ANDROID-SCREEN.md). A alpha.6 também não oferece áudio do sistema, serviço TURN nem notificações em segundo plano. Não há atualização silenciosa.
+Não use o piloto para dados confidenciais. O servidor consegue acessar o histórico. Na [projeção experimental do Android](docs/ANDROID-SCREEN.md), cada transmissão exige confirmação no aplicativo e no seletor do sistema. A tela inteira pode mostrar notificações. Mantenha o BLACKWIRE visível e use a barra de parada quando terminar. Não há envio de áudio do sistema, relay TURN de produção, notificações em segundo plano ou atualização silenciosa.
 
 ## Engenharia
 
