@@ -6,14 +6,14 @@ import sys
 import wave
 
 assert os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
-period = 44100
+period = 48000
 data = array("h")
 for i in range(period):
     t = i / period
-    gain = min(1, i / 441, max(0, (38000 - i) / 882))
+    gain = min(1, i / 480, max(0, (41000 - i) / 960))
     sample = int(10500 * gain * sin(2 * pi * t * (245 + 570 * t)))
-    data.extend([sample, sample])
+    data.append(sample)
 with wave.open(sys.argv[1], "wb") as file:
-    file.setparams((2, 2, period, 0, "NONE", "not compressed"))
+    file.setparams((1, 2, period, 0, "NONE", "not compressed"))
     file.writeframes(data.tobytes() * 10)
-assert os.stat(sys.argv[1]).st_size == 44 + 40 * period
+assert os.stat(sys.argv[1]).st_size == 44 + 20 * period

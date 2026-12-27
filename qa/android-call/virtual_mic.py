@@ -24,11 +24,11 @@ auth = (("authorization", "Bearer " + meta["grpc.token"]),)
 
 def frames():
     with wave.open(os.environ["BW_LAB"] + "/in.wav", "rb") as data:
-        assert data.getparams()[:3] == (2, 2, 44100)
-        fmt = proto.AudioFormat(samplingRate=44100, channels=proto.AudioFormat.Stereo,
+        assert data.getparams()[:3] == (1, 2, 48000)
+        fmt = proto.AudioFormat(samplingRate=48000, channels=proto.AudioFormat.Mono,
                                 format=proto.AudioFormat.AUD_FMT_S16)
         while True:
-            packet = data.readframes(882)
+            packet = data.readframes(960)
             if packet:
                 yield proto.AudioPacket(format=fmt, audio=packet)
             else:
