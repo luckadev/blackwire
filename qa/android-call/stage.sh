@@ -41,7 +41,13 @@ import {readFileSync,writeFileSync} from 'node:fs'
 const pass=readFileSync(process.env.RUNNER_TEMP+'/voice-relay/pass','utf8').trim()
 const config={iceTransportPolicy:'relay',iceServers:[{urls:'turn:127.0.0.1:3478?transport=tcp',username:'client',credential:pass}]}
 const file='apps/web/media.js'
-writeFileSync(file,readFileSync(file,'utf8').replace('iceServers: []','...'+JSON.stringify(config)))
+// The camera limit is applied only to the two disposable clients in this lab.
+const source=readFileSync(file,'utf8')
+const baseline="const CAMERA = { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24 } }"
+const limit='const CAMERA = { width: { ideal: 480, max: 480 }, height: { ideal: 270, max: 270 }, frameRate: { ideal: 12, max: 12 } }'
+if(source.split(baseline).length !== 2) throw Error('Unexpected camera constraints')
+writeFileSync(file,source.replace(baseline,limit).replace('iceServers: []','...'+JSON.stringify(config)))
+console.log('Camera budget applied in lab only: 480x270, 12 fps')
 NODE
 
 # Desktop uses loopback. Android uses TLS over adb reverse to the very same stack.

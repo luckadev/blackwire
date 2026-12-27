@@ -13,6 +13,15 @@ async function measure() {
   const ratio = (x,y) => number(x) && number(y) && y > 0 ? x / y : null
   const ms = x => number(x) ? round(x * 1000) : null
   const start = performance.now()
+  // Keep only sizes and frequencies. No raw settings or frame data leave the page.
+  const dimensions = {capture:{},received:{},element:{},presented:{}}
+  function addSize(key,width,height) {
+    if (!number(width) || !number(height) || width<=0 || height<=0) return
+    const size = width+'x'+height
+    dimensions[key][size]=(dimensions[key][size] || 0)+1
+  }
+  const sender = pc.getSenders().find(s=>s.track?.kind==='video')
+  const {frameRate} = sender?.track?.getSettings?.() || {}
   const transitions = {waiting:0,playing:0,stalled:0,pause:0}
   const observer = new AbortController()
   for (const event of Object.keys(transitions)) {
@@ -33,6 +42,7 @@ async function measure() {
   let handle, last
   function frame(now,m) {
     compositor.callbacks++
+    addSize('presented',m.width,m.height)
     if (!last) compositor.firstCallbackMs = round(now-start)
     else {
       max('maxCallbackGapMs',now-last.now)
@@ -62,6 +72,10 @@ async function measure() {
     const inbound = kind => rows.find(r => r.type === 'inbound-rtp' && r.kind === kind)
     const a = inbound('audio'), v = inbound('video')
     if (!a || !v) throw Error('Missing inbound audio or video')
+    const settings = sender?.track?.getSettings?.() || {}
+    addSize('capture',settings.width,settings.height)
+    addSize('received',v.frameWidth,v.frameHeight)
+    addSize('element',video.videoWidth,video.videoHeight)
     const playoutRows = rows.filter(r => r.type === 'media-playout' && r.kind === 'audio')
     const playout = a.playoutId ? report.get(a.playoutId) :
       playoutRows.length === 1 ? playoutRows[0] : undefined
@@ -98,7 +112,7 @@ async function measure() {
       removed:a('removedSamplesForAcceleration'),audioJitterBufferMs:jitterMs(a),
       playoutMs:ms(p('totalSamplesDuration')),synthesizedMs:ms(synthesized),
       synthesizedEvents:p('synthesizedSamplesEvents'),
-      videoPackets:v('packetsReceived'),decoded:v('framesDecoded'),dropped:v('framesDropped'),
+      videoPackets:v('packetsReceived'),videoBytes:v('bytesReceived'),framesReceived:v('framesReceived'),decoded:v('framesDecoded'),dropped:v('framesDropped'),
       freezes:v('freezeCount'),frozenMs:ms(v('totalFreezesDuration')),videoJitterBufferMs:jitterMs(v)
     }
   }
@@ -121,7 +135,7 @@ async function measure() {
     } while (prior.now-first.now < 12000)
     if (last) compositor.tailMs = round(performance.now()-last.now)
     return {
-      total:between(first,prior),worst,intervals:count,
+      total:between(first,prior),dimensions,captureFps:round(frameRate),worst,intervals:count,
       maxIntervalMs:maxInterval,maxStatsCallMs:round(maxCost),transitions,compositor
     }
   } finally {
@@ -136,7 +150,8 @@ export async function observeContinuity(pages) {
   for (const [index,result] of results.entries()) {
     console.log('Post-switch continuity',index === 0 ? 'Chromium' : 'Android',JSON.stringify(result))
   }
-  for (const {total,compositor} of results) {
+  for (const {total,compositor,dimensions} of results) {
+    assert.ok(Object.keys(dimensions.element).length>0)
     assert.ok(total.wallMs >= 12000 && total.clockMs > 1400 && total.playing && total.videoReady)
     assert.ok(total.audioPackets > 0 && total.videoPackets > 0)
     if (total.samples !== null) assert.ok(total.samples > 0)

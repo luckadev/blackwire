@@ -1,9 +1,7 @@
-name: Bidirectional Android clock and presentation checks
+name: Two Android camera switches at 480 by 270 and 12 fps
 on:
-  workflow_call:
   push:
-    branches: [qa/av-continuity]
-  workflow_dispatch:
+    branches: [qa/av-budget]
 permissions:
   contents: read
 concurrency:
