@@ -32,7 +32,7 @@ cat > apps/android/res/xml/lab.xml <<'END'
 </network-security-config>
 END
 sed -i 's/<application /<application android:networkSecurityConfig="@xml\/lab" /' apps/android/AndroidManifest.xml
-sed -i 's/package+=.alpha2.test/package+=.medialab.test/' apps/android/build.sh
+sed -Ei 's/package\+=\.alpha[0-9]+\.test/package+=.medialab.test/' apps/android/build.sh
 sed -i '/web = new WebView(this);/a\        if (getPackageName().endsWith(".medialab.test")) WebView.setWebContentsDebuggingEnabled(true);' apps/android/MainActivity.java
 sed -i "s|\[{ urls: 'stun:stun.cloudflare.com:3478' }\]|[]|" apps/web/media.js
 grep -Fq 'iceServers: []' apps/web/media.js

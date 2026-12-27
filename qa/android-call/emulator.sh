@@ -11,16 +11,11 @@ image='system-images;android-35;google_apis;x86_64'
 sdkmanager --install 'emulator' "$image" > "$BW_LAB/sdk.log" 2>&1
 avdmanager create avd -n bwr -k "$image" -d pixel_6 --force -p "$ANDROID_AVD_HOME/bwr.avd"
 emulator -version | sed -n '1,4p'
-# No hardware devices, no loop from the output back to the microphone.
-pulseaudio --start --exit-idle-time=-1
-pactl load-module module-null-sink sink_name=bw_in rate=48000
-pactl load-module module-null-sink sink_name=bw_out rate=48000
-pactl set-default-sink bw_out
-pactl set-default-source bw_in.monitor
-export PULSE_SINK=bw_out PULSE_SOURCE=bw_in.monitor
-[[ "$(pactl get-default-source)" = bw_in.monitor ]]
-python3 qa/android-call/signal.py | pacat --playback --raw --format=s16le --channels=1 --rate=48000 --device=bw_in &
-signal_pid=$!
+# Feed a diagnostic sweep to the emulator input and discard output.
+sed -i '/^hw.audioInput[ =]/d' "$ANDROID_AVD_HOME/bwr.avd/config.ini"
+echo 'hw.audioInput=yes' >> "$ANDROID_AVD_HOME/bwr.avd/config.ini"
+export QEMU_AUDIO_DRV=wav QEMU_WAV_IN_PATH="$BW_LAB/in.wav" QEMU_WAV_PATH=/dev/null
+python3 qa/android-call/signal.py "$QEMU_WAV_IN_PATH"
 adb start-server
 # The Linux headless binary may stub audio input. Use a private X display.
 export QT_QPA_PLATFORM=xcb
@@ -36,7 +31,6 @@ cleanup() {
   fi
   timeout 10s adb -e emu avd hostmicoff >/dev/null 2>&1 || true
   timeout 10s adb -e emu kill >/dev/null 2>&1 || true
-  kill "$signal_pid" 2>/dev/null || true
   exit "$status"
 }
 trap cleanup EXIT
@@ -44,7 +38,7 @@ sleep 4
 kill -0 "$emulator_pid"
 timeout 120s adb -e wait-for-device
 for attempt in {1..90}; do
-  kill -0 "$emulator_pid" "$signal_pid"
+  kill -0 "$emulator_pid"
   boot="$(adb -e shell getprop sys.boot_completed | tr -d '\r')"
   if [[ "$boot" == 1 ]]; then break; fi
   sleep 2
@@ -58,5 +52,10 @@ adb -e reverse tcp:4443 tcp:4443
 adb -e reverse tcp:3478 tcp:3478
 adb -e install "$BW_LAB/lab.apk"
 adb -e shell dumpsys webviewupdate | grep 'Current WebView package' || true
-kill -0 "$signal_pid"
+if grep -Eqi "unknown audio driver|invalid audio driver|failed to open wave file|could not init.*audio|failed to initialize.*audio" "$BW_LAB/emulator.log"; then
+  echo 'Emulator reported an audio driver issue'
+fi
+if find "/proc" -maxdepth 3 -path '*/fd/*' -lname "$BW_LAB/in.wav" -print -quit 2>/dev/null | grep -q .; then
+  echo 'The emulator opened the diagnostic input'
+fi
 timeout 330s node qa/android-call/run.mjs
