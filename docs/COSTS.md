@@ -1,0 +1,31 @@
+# Orçamento de operação
+
+Revisão em 27 de dezembro de 2026. O BLACKWIRE tem teto adicional de R$ 0. As cotas abaixo pertencem aos provedores. Não representam capacidade testada nem consumo medido do aplicativo. Antes de cada implantação, conferir plano e saldo real. Se o recurso exigir faturamento, interromper a ativação. Não depender de períodos de teste.
+
+## Serviços de dados
+
+| Serviço | Franquia e consequência para o projeto |
+| --- | --- |
+| [Supabase Free](https://supabase.com/pricing) | Até dois projetos ativos. Após uma semana de inatividade o serviço pode pausar. Banco de 500 MB por projeto. A organização compartilha 50 mil usuários ativos/mês, 1 GB em arquivos, saída mensal de 5 GB sem cache e outros 5 GB com cache. |
+| [Realtime](https://supabase.com/docs/guides/realtime/limits) e [Edge Functions](https://supabase.com/docs/guides/platform/billing-on-supabase) | 200 conexões simultâneas, 100 mensagens por segundo e 20 eventos de presença por segundo. Por mês, 2 milhões de mensagens e 500 mil invocações de funções. Cada [alteração do banco](https://supabase.com/docs/guides/platform/manage-your-usage/realtime-messages) conta uma vez por destinatário. Usar o canal para sinalização e dados da sala. Um [worker Edge Free](https://supabase.com/docs/guides/functions/limits) dura até 150 s, com 2 s de CPU e 256 MB. |
+| [Supabase Auth](https://supabase.com/docs/guides/auth/auth-smtp) | SMTP padrão só atende a equipe, até 2 emails/h. Para verificar emails e recuperar contas fora da equipe, configurar um remetente gratuito autorizado. |
+| [Firebase Spark](https://firebase.google.com/pricing) | Alternativa com 100 conexões simultâneas no Realtime Database, 1 GB armazenado e 10 GB/mês de download. FCM gratuito. [Auth](https://firebase.google.com/docs/auth/limits) permite 1.000 emails de verificação e 150 de recuperação por dia. [Cloud Storage exige Blaze](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024), fora do orçamento. |
+| [Cloudflare Workers Free](https://developers.cloudflare.com/workers/platform/pricing/) | Alternativa com 100 mil requisições/dia e 10 ms de CPU/invocação. [Durable Objects SQLite](https://developers.cloudflare.com/durable-objects/platform/pricing/) para WebSockets com hibernação tem cotas próprias de 100 mil requisições e 13 mil GB·s/dia. [D1](https://developers.cloudflare.com/d1/platform/pricing/) permite 5 milhões de linhas lidas e 100 mil escritas por dia, 5 GB no total. Essa opção exigiria adaptar a camada de identidade e autorização. |
+
+O banco limita cada conta a 60 mensagens e 240 sinais de mídia por minuto. Cada sala aceita até 32 membros, contando convites. Esses limites reduzem abuso individual. Uma combinação de várias contas ou muitas entregas pode esgotar a franquia bem antes do limite de conexões. Por exemplo, 1.000 inserções entregues a dez assinantes geram 10 mil eventos, além do tráfego de presença e negociação de mídia.
+
+## Mídia
+
+Começar com chamadas WebRTC entre duas pessoas. Só trocar ICE após aceite, pois os participantes [podem conhecer o IP](https://www.w3.org/TR/webrtc/#revealing-ip-addresses) um do outro. O [STUN público gratuito](https://developers.cloudflare.com/realtime/turn/faq/) usa [stun.cloudflare.com na porta 3478](https://developers.cloudflare.com/realtime/turn/). Sem TURN algumas redes restritivas impedem chamadas. Preservar o chat e avisar sobre essa falha.
+
+[TURN e SFU da Cloudflare](https://developers.cloudflare.com/realtime/sfu/platform/pricing/) dividem 1.000 GB/mês e cobram US$ 0,05/GB excedente. Manter desligados. [Open Relay](https://www.metered.ca/tools/openrelay/) oferece 20 GB/mês com conta. [LiveKit Build](https://docs.livekit.io/deploy/admin/quotas-and-limits/) bloqueia novas solicitações ao esgotar 5.000 minutos de participante ou 50 GB de saída mensais. Ambos exigem autorização, verificação do plano e credenciais protegidas.
+
+O servidor limita a mídia a quatro participantes ativos por sala, incluindo espectadores. É uma precaução inicial. A 1 Mbit/s de vídeo por destinatário, uma live P2P para três espectadores exigiria cerca de 3 Mbit/s de upload do apresentador, antes de somar áudio e protocolos. Essa estimativa precisa de validação em redes reais.
+
+## Compilação e distribuição
+
+Usar apenas [runners padrão de repositório público](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), com aceleração Android no Linux e Windows x64. O [limite por job](https://docs.github.com/en/actions/reference/limits) é de seis horas. Evitar retenção de artefatos e não ampliar [cotas de cache](https://docs.github.com/en/billing/concepts/product-billing/github-actions). [Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) aceitam até 1.000 arquivos por versão, cada um abaixo de 2 GiB. Nunca hospedar o serviço em Actions.
+
+## Controle de uso
+
+Acompanhar no painel da organização o tamanho do banco, o tráfego, as conexões e as mensagens. Quando uma cota chegar a 70%, revisar retenção e volume de eventos. A 90%, restringir novos ingressos e uploads. Esses procedimentos são manuais até que haja monitoramento automatizado. Registrar no checkpoint apenas totais agregados e manter os serviços fora de planos cobrados por uso.
