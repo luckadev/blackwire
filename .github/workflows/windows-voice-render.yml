@@ -3,7 +3,7 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-    branches: [qa/windows-voice-render]
+    branches: [qa/windows-voice-render, qa/windows-screen-deny]
 permissions:
   contents: read
 concurrency:
@@ -51,6 +51,6 @@ jobs:
             if (-not $runtime.WaitForExit(120000) -or $runtime.ExitCode -ne 0) { throw 'Runtime unavailable.' }
           }
           dotnet publish "$env:BW_RENDER_LAB\apps\desktop\Blackwire.csproj" -c Release -r win-x64 --self-contained true -o "$env:BW_RENDER_LAB\receiver"
-      - name: Measure synthetic audio received from an independent Edge process
+      - name: Measure two-way synthetic voice and native screen denial without opening the picker
         shell: pwsh
         run: node qa/windows-voice-render/run.mjs

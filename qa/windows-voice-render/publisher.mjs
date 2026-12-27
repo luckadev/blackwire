@@ -12,11 +12,20 @@ export function publish() {
     osc.start()
     const pc = new RTCPeerConnection({iceServers:[],bundlePolicy:'max-bundle'})
     const input = audio.stream.getAudioTracks()[0]
-    pc.addTransceiver(input,{direction:'sendonly'})
+    const voice = pc.addTransceiver(input,{direction:'sendonly'})
     const video = pc.addTransceiver('video',{direction:'sendonly'})
-    let tick, track
+    let tick, track, monitor
     window.publisher = {
-      offer:async () => {
+      offer:async (duplex = false) => {
+        if (duplex) {
+          voice.direction = video.direction = 'sendrecv'
+          pc.ontrack = ({track}) => {
+            if (track.kind !== 'audio') return
+            monitor = document.createElement('audio')
+            monitor.autoplay = monitor.muted = true
+            monitor.srcObject = new MediaStream([track])
+          }
+        }
         await pc.setLocalDescription(await pc.createOffer())
         if (pc.iceGatheringState !== 'complete') {
           await new Promise(resolve => {
@@ -32,6 +41,17 @@ export function publish() {
           if (message.type === 'description') await pc.setRemoteDescription(message.description)
           if (message.type === 'candidate') await pc.addIceCandidate(message.candidate)
         }
+      },
+      received:async () => {
+        const counts = {videoBytes:0}
+        for (const r of (await pc.getStats()).values()) {
+          if (r.type !== 'inbound-rtp') continue
+          if (r.kind === 'video') counts.videoBytes += r.bytesReceived || 0
+          if (r.kind === 'audio') Object.assign(counts, {
+            energy:r.totalAudioEnergy, seconds:r.totalSamplesDuration, samples:r.totalSamplesReceived
+          })
+        }
+        return counts
       },
       mute:value => { input.enabled = !value },
       video:async enabled => {
@@ -58,6 +78,7 @@ export function publish() {
       state:() => ({context:ctx.state,ice:pc.iceConnectionState,ready:input.readyState}),
       close:async () => {
         pc.close()
+        if (monitor) { monitor.pause(); monitor.srcObject = null }
         clearInterval(tick)
         track?.stop()
         input.stop()

@@ -1,4 +1,5 @@
 import { createMedia } from '../../apps/web/media.js'
+import { screenDenial } from './screen-denial.js'
 
 // Observe the browser's peer. All signaling stays in memory.
 const Native = window.RTCPeerConnection
@@ -11,6 +12,7 @@ window.RTCPeerConnection = class extends Native {
 }
 const queue = []
 const root = document.getElementById('media')
+const screen = screenDenial(root)
 root.addEventListener('playing', e => {
   if (e.target.matches('[data-peer] audio')) played = true
 }, true)
@@ -18,7 +20,7 @@ const room = createMedia({
   root, userId:'receiver', label:() => 'Teste',
   // This isolated room has exactly one authorized sender.
   canPresent:id => id === 'publisher',
-  notify:() => { errors++ },
+  notify:message => { if (!screen.notify(message)) errors++ },
   send:async (_,message) => { queue.push(message) }
 })
 window.lab = {
@@ -29,6 +31,7 @@ window.lab = {
     const video = root.querySelector('[data-peer] video')
     const state = {
       errors, played, ice:peer?.iceConnectionState, mode:root.dataset.mode,
+      screen:screen.status(),
       tracks:player?.srcObject?.getTracks().length, audio:player?.srcObject?.getAudioTracks().length,
       ready:player?.readyState, time:player?.currentTime, muted:player?.muted, paused:player?.paused,
       source:video?.dataset.source, visual:!!video && video.readyState >= 2 && !video.paused && video.videoWidth > 0,
@@ -49,9 +52,9 @@ window.lab = {
 }
 
 window.pointFor = op => {
-  const selector = op === 'watch' ? '[data-join=watch]' : '[data-action='+op+']'
+  const selector = op === 'watch' || op === 'voice' ? '[data-join='+op+']' : '[data-action='+op+']'
   const item = root.querySelector(selector)
-  if (!item || !item.getClientRects().length) return null
+  if (!item || item.disabled || !item.getClientRects().length) return null
   item.scrollIntoView({block:'center'})
   const box = item.getBoundingClientRect()
   return {x:box.x+box.width/2,y:box.y+box.height/2}
