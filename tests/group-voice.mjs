@@ -227,11 +227,23 @@ async function revokeLive() {
     await presenter.click('#media [data-join=live]')
     await presenter.locator('#media[data-mode=live]').waitFor()
   }
-  const demote = async () => {
+  const presencePath = '**/rest/v1/presence*'
+  const ownerStatus = viewer.locator('#inbox .person').filter({hasText:labels[0]}).locator('small')
+  const unavailable = route => route.request().method() !== 'GET' ? route.continue() :
+    route.fulfill({status:503, headers:{'access-control-allow-origin':'*'}, json:{message:'Fixture unavailable'}})
+  const demote = async (failPresence = false) => {
     // Keep the roster open to observe the viewer's own Realtime refresh.
     await viewer.click('#members')
     await row(viewer).locator('small').filter({hasText:'Moderação'}).waitFor()
-    await role('Tornar membro')
+    if (failPresence) {
+      phase = 'verify successful membership read and isolated viewer presence 503'
+      await viewer.route(presencePath, unavailable)
+      const response = (path, status) => viewer.waitForResponse(r =>
+        new URL(r.url()).pathname === '/rest/v1/' + path && r.request().method() === 'GET' && r.status() === status)
+      await Promise.all([response('members', 200), response('presence', 503), role('Tornar membro')])
+      console.log('Viewer roster returned 200 while the optional presence request returned 503')
+      phase = 'viewer must process demotion despite the isolated presence 503'
+    } else await role('Tornar membro')
     await row(viewer).locator('small').filter({hasText:'Membro'}).waitFor()
     await viewer.click('#close')
   }
@@ -259,7 +271,8 @@ async function revokeLive() {
   await presenter.route(path, hold)
   try {
     phase = 'viewer observes demotion before the presenter'
-    await demote()
+    await ownerStatus.filter({hasText:'Online'}).waitFor({state:'attached'})
+    await demote(true)
     phase = 'viewer must detach both players and close the revoked live peer'
     await viewer.waitForFunction(() => window.liveClosed(),null,{timeout:6000})
     await delay(500)
@@ -267,13 +280,19 @@ async function revokeLive() {
     check(await viewer.evaluate(() => window.liveClosed()))
     check(await viewer.locator('#media[data-mode=watch]').count() === 1)
     console.log('Viewer closed the revoked live peer before presenter roster refresh')
+    phase = 'unavailable presence must not claim a friend is online or away'
+    await ownerStatus.filter({hasText:'Status desconhecido'}).waitFor({state:'attached'})
+    console.log('Unknown presence displayed independently of the applied role change')
   } finally {
     release()
     await presenter.unroute(path,hold)
+    await viewer.unroute(presencePath, unavailable)
   }
   phase = 'presenter loses live access and is subsequently promoted again'
   await lostAccess()
   await startLive()
+  phase = 'a successful refresh restores the friend status'
+  await ownerStatus.filter({hasText:'Online'}).waitFor({state:'attached'})
   phase = 'the same viewer session receives the newly authorized broadcast'
   await viewer.waitForFunction(() => window.pinLive())
   console.log('New promotion restored live audio and video without rejoining watch')
