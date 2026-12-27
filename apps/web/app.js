@@ -245,7 +245,13 @@ async function refresh() {
             closeRoom()
             openRoom(s.id)
             notify('Seu cargo mudou. Entre novamente na chamada se desejar.')
-          } else drawMessages(s)
+          } else {
+            drawMessages(s)
+            if (panel.open&&$('panelTitle').textContent==='Pessoas da sala') {
+              const prev=previous.members.filter(m=>m.room_id===s.id)
+              if (JSON.stringify(prev)!==JSON.stringify(members(s.id))) showMembers().catch(handleError)
+            }
+          }
         }
       }
       drawPeople()
@@ -367,13 +373,19 @@ on('newRoom',()=>{
   name.focus()
 })
 on('members',async()=>{
+  await refresh()
+  await showMembers()
+})
+async function showMembers() {
   const s=scope
   if (!s) return
+  const draft=$('inviteHandle')?.value
   show('Pessoas da sala')
   const manager=s.role!=='member'&&s.room.kind!=='dm'
   if (manager) {
     const form=node(details,'form',null,'stack')
     const input=field(form,'Convidar um amigo','inviteHandle','@identificador')
+    input.value=draft||''
     node(form,'button','Enviar convite','primary')
     action(form,'submit',async()=>{
       await change('invite_member',{p_room:s.id,p_handle:input.value.trim()})
@@ -410,7 +422,7 @@ on('members',async()=>{
       node(target,'p',label(e.actor)+' '+verb+' '+label(e.target))
     }
   }
-})
+}
 
 function closeRoom() {
   const old=scope

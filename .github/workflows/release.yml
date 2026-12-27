@@ -1,0 +1,339 @@
+name: Publish verified prerelease
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: I reviewed the report and authorize a public prerelease
+        required: true
+        default: false
+        type: boolean
+
+permissions: {}
+
+concurrency:
+  group: blackwire-prerelease
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    if: github.repository == 'luckadev/blackwire' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.confirm && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tested: ${{ steps.check.outputs.tested }}
+      version: ${{ steps.check.outputs.version }}
+      native: ${{ steps.check.outputs.native }}
+      communication: ${{ steps.check.outputs.communication }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require current main, successful CI and a maintainer report
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re, subprocess
+          def require(ok, reason):
+              if not ok:
+                  raise SystemExit(reason)
+          repo = os.environ["GITHUB_REPOSITORY"]
+          commit = os.environ["GITHUB_SHA"]
+          def get(path):
+              return json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/{path}"]))
+          def maintainer(login):
+              role = get(f"collaborators/{login}/permission")["role_name"]
+              require(role in {"maintain","admin"}, "Maintainer access required")
+          for who in {os.environ["GITHUB_ACTOR"], os.environ["GITHUB_TRIGGERING_ACTOR"]}:
+              maintainer(who)
+          require(get("git/ref/heads/main")["object"]["sha"] == commit, "main advanced")
+          version = json.loads(pathlib.Path("package.json").read_text())["version"]
+          require(re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-(alpha|beta|rc)\.[1-9]\d*",version), "Expected a numbered prerelease")
+          tag = "v"+version
+          require(not any(x["ref"]=="refs/tags/"+tag for x in get("git/matching-refs/tags/"+tag)), "Tag already exists")
+          require(not any(x["tag_name"]==tag for x in get("releases?per_page=100")), "Release or draft exists")
+          require(pathlib.Path("LICENSE").is_file(), "Review and add LICENSE first")
+          logs = [pathlib.Path("CHANGELOG.md")]
+          require(any(p.is_file() and version in p.read_text() for p in logs), "Add a changelog entry for the version")
+          lines = set(pathlib.Path("docs/QA.md").read_text().splitlines())
+          require({x for x in lines if x.startswith(("TAG ","RESULT "))} == {f"TAG {tag}", "RESULT PASS"}, "QA version or result mismatch")
+          tested = [x[11:] for x in lines if x.startswith("TESTED_SHA ")]
+          require(len(tested)==1 and re.fullmatch("[0-9a-f]{40}",tested[0]), "Expected one full TESTED_SHA")
+          subprocess.run(["git","merge-base","--is-ancestor",tested[0],commit],check=True)
+          files = subprocess.check_output(["git","diff","--no-renames","--name-only","-z",tested[0],commit]).decode().split("\0")
+          require(all(not f or f=="CHANGELOG.md" or (f.startswith("docs/") and f.endswith(".md")) for f in files),
+              "A non-documentation change invalidated manual QA")
+          checks = ("WINDOWS","ANDROID","MESSAGES","VOICE","VIDEO","SCREEN","RECONNECT","ACCESS","LIVE","SESSIONS")
+          for check in checks:
+              prefix = f"- [x] {check} "
+              require(any(x.startswith(prefix) and len(x[len(prefix):].strip())>=12 for x in lines), "Missing evidence for "+check)
+          outputs = dict(version=version, tested=tested[0])
+          for key, workflow, expected in [("native","native.yml",["Windows","Android"]),("communication","verify.yml",["contracts","backend"])]:
+              candidates = get(f"actions/workflows/{workflow}/runs?branch=main&head_sha={tested[0]}&per_page=100")["workflow_runs"]
+              eligible = [r for r in candidates if r["event"] in ("push","workflow_dispatch")
+                  and r["head_sha"]==tested[0] and r["head_branch"]=="main"
+                  and (r.get("head_repository") or {}).get("full_name")==repo
+                  and r["path"]==".github/workflows/"+workflow]
+              require(eligible, "Run "+workflow+" on the tested main commit")
+              run = max(eligible,key=lambda r:r["run_number"])
+              require(run["conclusion"]=="success", workflow+" is not green")
+              result = get(f"actions/runs/{run['id']}/jobs?filter=latest&per_page=100")
+              jobs = result["jobs"]
+              require(len(jobs)==result["total_count"] and all(j["conclusion"]=="success" for j in jobs), workflow+" has skipped or failed jobs")
+              require(all(any(j["name"].split()[0]==name for j in jobs) for name in expected), "Missing job in "+workflow)
+              outputs[key] = run["id"]
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              for key,value in outputs.items():
+                  print(f"{key}={value}",file=out)
+          PY
+
+  web:
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Bundle one production client for both platforms
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
+          npm run build
+          test -s dist/app.js
+          test -s dist/index.html
+          mkdir audit
+          npm sbom --omit=dev --sbom-format=cyclonedx > audit/web.json
+          cp LICENSE audit/LICENSE.txt
+          grep -Fq "$VERSION" CHANGELOG.md
+          cp CHANGELOG.md audit/CHANGELOG.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: web-${{ github.run_attempt }}
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: audit-${{ github.run_attempt }}
+          path: audit/
+          retention-days: 1
+          if-no-files-found: error
+
+  windows:
+    needs: [gate, web]
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: web-${{ github.run_attempt }}
+          path: dist
+          digest-mismatch: error
+      - name: Inno Setup, installation, startup and removal
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+          ./apps/desktop/build.ps1 -Version $env:VERSION
+          Copy-Item -LiteralPath apps/desktop/bin/package/Blackwire.deps.json -Destination artifacts/Windows.deps.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-${{ github.run_attempt }}
+          path: |
+            artifacts/Blackwire-Windows-x64.exe
+            artifacts/Windows.deps.json
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+
+  android:
+    if: github.run_attempt == 1
+    needs: [gate, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment: android-release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: web-${{ github.run_attempt }}
+          path: dist
+          digest-mismatch: error
+      - name: Sign release APK and verify package, version and certificate
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          for key in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_CERT_SHA256; do
+            [[ -n "${!key}" ]] || { echo "Missing $key" >&2; exit 1; }
+          done
+          bash apps/android/build.sh release "$VERSION" "$GITHUB_RUN_NUMBER"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: android-${{ github.run_attempt }}
+          path: artifacts/Blackwire-Android-universal.apk
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    if: github.run_attempt == 1
+    needs: [gate, windows, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      VERSION: ${{ needs.gate.outputs.version }}
+      TESTED: ${{ needs.gate.outputs.tested }}
+      NATIVE: ${{ needs.gate.outputs.native }}
+      COMMUNICATION: ${{ needs.gate.outputs.communication }}
+    steps:
+      # No repository checkout and no execution of downloaded binaries in this job.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: audit-${{ github.run_attempt }}
+          path: metadata
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-${{ github.run_attempt }}
+          path: windows
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: android-${{ github.run_attempt }}
+          path: android
+          digest-mismatch: error
+      - name: Inventory packaged dependencies and verify the exact file set
+        run: |
+          set -euo pipefail
+          mkdir release
+          cp windows/Blackwire-Windows-x64.exe android/Blackwire-Android-universal.apk metadata/CHANGELOG.md metadata/LICENSE.txt release/
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, zipfile
+          from urllib.parse import quote
+          P = pathlib.Path
+          out = P("release")
+          exe = out/"Blackwire-Windows-x64.exe"
+          apk = out/"Blackwire-Android-universal.apk"
+          with exe.open("rb") as f:
+              if f.read(2)!=b"MZ":
+                  raise SystemExit("Invalid Windows installer")
+          with zipfile.ZipFile(apk) as z:
+              if z.testzip() or not {"AndroidManifest.xml","classes.dex","assets/index.html","assets/app.js"} <= set(z.namelist()):
+                  raise SystemExit("Invalid Android package")
+          sbom = json.loads(P("metadata/web.json").read_text())
+          root = sbom["metadata"]["component"]
+          if sbom["bomFormat"]!="CycloneDX" or root["version"]!=os.environ["VERSION"] or not sbom["components"]:
+              raise SystemExit("Unexpected npm inventory")
+          libraries = json.loads(P("windows/Windows.deps.json").read_text(encoding="utf-8-sig"))["libraries"]
+          native = []
+          for key,data in sorted(libraries.items()):
+              if data["type"]=="project":
+                  continue
+              name,ver = key.rsplit("/",1)
+              ref = "pkg:nuget/"+quote(name,safe="")+"@"+quote(ver,safe="")
+              sbom["components"].append({"type":"library","name":name,"version":ver,"purl":ref,"bom-ref":ref})
+              native.append(ref)
+          if not any("Microsoft.Web.WebView2@" in p for p in native):
+              raise SystemExit("Missing WebView2 dependency")
+          for file, deps in [(exe,native),(apk,[])]:
+              digest = hashlib.sha256(file.read_bytes()).hexdigest()
+              ref = "urn:sha256:"+digest
+              sbom["components"].append({"name":file.name,"type":"application","version":os.environ["VERSION"],
+                  "bom-ref":ref,"hashes":[{"alg":"SHA-256","content":digest}]})
+              sbom.setdefault("dependencies",[]).append({"ref":ref,"dependsOn":[root["bom-ref"], *deps]})
+          (out/"SBOM.cdx.json").write_text(json.dumps(sbom,indent=2)+"\n")
+          PY
+          cd release
+          sha256sum Blackwire-Android-universal.apk Blackwire-Windows-x64.exe CHANGELOG.md LICENSE.txt SBOM.cdx.json > SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+      - name: Stage a draft, compare GitHub digests and publish a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          def require(ok, message):
+              if not ok:
+                  raise SystemExit(message)
+          env = os.environ
+          repo, commit, tested = env["GH_REPO"],env["GITHUB_SHA"],env["TESTED"]
+          tag = "v"+env["VERSION"]
+          code = int(env["GITHUB_RUN_NUMBER"])
+          base = f"https://github.com/{repo}"
+          def api(path,*args):
+              return json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/{path}",*args]))
+          def check_refs():
+              require(api("git/ref/heads/main")["object"]["sha"]==commit, "main moved. Review before retrying.")
+              require(not any(x["ref"]=="refs/tags/"+tag for x in api("git/matching-refs/tags/"+tag)), "Existing tag")
+              for key in ("NATIVE","COMMUNICATION"):
+                  run = api("actions/runs/"+env[key])
+                  require(run["head_sha"]==tested and run["conclusion"]=="success", "CI status changed")
+          check_refs()
+          entries = sorted(pathlib.Path("release").iterdir())
+          allowed = {"Blackwire-Windows-x64.exe","Blackwire-Android-universal.apk","LICENSE.txt","CHANGELOG.md","SHA256SUMS","SBOM.cdx.json"}
+          require({x.name for x in entries}==allowed, "Unexpected release contents")
+          require(all(x.is_file() and not x.is_symlink() and 0<x.stat().st_size<2**31 for x in entries), "Invalid asset")
+          expected = {x.name:("sha256:"+hashlib.sha256(x.read_bytes()).hexdigest(),x.stat().st_size) for x in entries}
+          def verify(release,draft):
+              require(release["draft"]==draft and release["prerelease"] and release["tag_name"]==tag, "Unexpected release state")
+              assets = release["assets"]
+              actual = {x["name"]:(x.get("digest"),x["size"]) for x in assets if x["state"]=="uploaded"}
+              require(len(assets)==len(expected) and actual==expected, "Asset or SHA-256 mismatch")
+          notes = (
+              f"Compilação de pré-lançamento para avaliação. [Mudanças]({base}/blob/{commit}/CHANGELOG.md).\n\n"
+              "Windows x64 sem assinatura Authenticode. O Windows pode exibir um aviso. Confira SHA256SUMS antes de instalar.\n\n"
+              f"Android 11 ou posterior, APK universal assinado. versionCode {code}. Atualização manual com a mesma chave.\n\n"
+              f"[Código]({base}/tree/{commit}) · [Testes manuais]({base}/blob/{commit}/docs/QA.md) · "
+              f"[Clientes nativos]({base}/actions/runs/{env['NATIVE']}) · [Comunicação]({base}/actions/runs/{env['COMMUNICATION']})"
+          )
+          subprocess.run(["gh","release","create",tag,"--target",commit,"--draft","--prerelease",
+              "--title","BLACKWIRE Rooms "+tag,"--notes",notes,*map(str,entries)],check=True)
+          drafts = [r for r in api("releases?per_page=100") if r["tag_name"]==tag]
+          require(len(drafts)==1 and drafts[0]["target_commitish"]==commit, "Inspect draft target before publishing")
+          endpoint = "releases/"+str(drafts[0]["id"])
+          check_refs()
+          verify(api(endpoint), True)
+          final = api(endpoint,"-X","PATCH","-F","draft=false","-F","prerelease=true","-f","make_latest=false")
+          verify(api(endpoint),False)
+          require(api("git/ref/tags/"+tag)["object"]["sha"]==commit,"Verify published tag immediately")
+          print(final["html_url"])
+          PY
