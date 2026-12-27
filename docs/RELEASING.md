@@ -1,4 +1,12 @@
-# Publicar uma prévia
+# Publicações do BLACKWIRE
+
+## Pacotes para avaliação manual
+
+A prévia v0.1.0-alpha.1 usa [evaluation.yml](../.github/workflows/evaluation.yml). Só o proprietário pode iniciar a publicação na ponta de main. A confirmação explícita dispara a auditoria, a inspeção REA, os testes do servidor e dos dois processos de comunicação, a compilação e os testes nativos. O job que publica não compila código. Ele recupera os artefatos da mesma execução, compara os tamanhos e hashes com a API do GitHub e verifica a tag. Os artefatos temporários expiram em um dia. Confira a aba Releases e o log final de publicação. Se houver um rascunho ou uma tag existente, pare e confira o destino e os hashes. Não substitua binários publicados.
+
+A identidade Android de teste é separada. A chave só existe no runner temporário. O instalador Windows não é assinado. Antes de instalar consulte a [matriz manual](QA.md) e os [limites](BLOCKERS.md). Ao detectar problema grave, interrompa a distribuição, comunique o problema e publique a correção em uma nova versão. A desinstalação pode apagar o acesso de convidados.
+
+## Distribuição com identidade Android permanente
 
 O [workflow de publicação](../.github/workflows/release.yml) roda apenas por solicitação manual na branch `main` de `luckadev/blackwire`. Um push não publica binários. Somente o último job recebe permissão de escrita no conteúdo do repositório.
 

@@ -1,0 +1,32 @@
+# Estado de BLACKWIRE Rooms
+
+Projeto em avaliação. O objetivo persistente é comunicação verificável entre duas pessoas em clientes independentes. A linha de base é o [código 7072a80](https://github.com/luckadev/blackwire/tree/7072a806ecdb6c250f7500a00e74b5121a057148). As fases 01 a 04 têm cobertura parcial. A validação humana da primeira chamada continua aberta.
+
+[Repositório](https://github.com/luckadev/blackwire) · [Releases](https://github.com/luckadev/blackwire/releases) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
+
+## Evidências
+
+| Estado | Parte | Alcance verificado |
+|---|---|---|
+| VALIDATED | Dois convidados no servidor hospedado | [Piloto](https://github.com/luckadev/blackwire/actions/runs/52060586902/job/160972444314) em dois processos Chromium. Amizade, mensagens nos dois sentidos, áudio e vídeo com entradas sintéticas, remoção da amizade, revogação e saída. |
+| TESTED | Contas, conversa e salas | [Servidor descartável e dois navegadores](https://github.com/luckadev/blackwire/actions/runs/52061283067/job/160974649929). Cadastro e login com senha, amizade, mensagens, histórico após interrupção, salas, grupo, comunidade, convites, cargos e bloqueio. |
+| TESTED | Mídia entre navegadores | Transporte WebRTC real. Áudio recebido nos dois lados, transição de voz para câmera, vídeo decodificado nos dois lados, troca para tela sintética. A origem da mídia é virtual. Escuta humana pendente. |
+| EXPERIMENTAL | Live e Sessions | Um apresentador e um espectador em CI com envio de mídia em uma direção. Fila compartilhada de links YouTube e Spotify. Não há reprodução sincronizada. |
+| TESTED | Windows | [Instalar, abrir e remover](https://github.com/luckadev/blackwire/actions/runs/52061282897/job/160974648462) em windows-2025 x64, WebView2. Sem Authenticode. |
+| TESTED | Android | [Verificação de assinatura de teste e abertura](https://github.com/luckadev/blackwire/actions/runs/52061282897/job/160974648728) em emulador Android 15 x86_64. APK DEX universal. ARM64 físico pendente. |
+| IMPLEMENTED | Identidade e interface | [Marca](../branding/GUIDE.md), navegação responsiva, estados de captura e falha. Nome provisório, sem liberação comercial de marca. |
+| IN DEVELOPMENT | Avaliação pública | Pacotes com identidade de teste e hashes. Consultar a execução de publicação antes de instalar. |
+| BLOCKED | Distribuição Android atualizável | Sem chave permanente. O ambiente android-release aguarda provisionamento pelo proprietário. |
+| PLANNED | Evolução | Tela no Android, seleção de dispositivos, relay, gestão de contas, expansão da moderação e integrações autorizadas. |
+
+## Medições e validade
+
+Na execução 52061283067, oito envios pela interface levaram de 142 a 852 ms até aparecerem na outra ponta, no mesmo runner. O teste de voz registrou 25.440 e 28.800 amostras recebidas, em 2.185 ms incluindo inicialização e coleta. Na troca para tela, o teste observou 30 quadros decodificados após a mudança de fonte. No piloto hospedado anterior, dois envios levaram 1.545 e 817 ms. São amostras pequenas em ambientes diferentes. Não estimam de forma confiável a latência de chamadas na internet, qualidade percebida, capacidade, consumo de bateria ou disponibilidade.
+
+## Operação
+
+GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. O piloto usou dois cadastros de convidado da cota interna de 24 por dia UTC. A maior parte dos testes usa infraestrutura descartável dentro do Actions. Sem Codespace ativo criado pelo projeto. Consumo mensal de tráfego, minutos e armazenamento não aferido neste relatório. Conferir os painéis e [limites](COSTS.md) antes de ampliar o uso. Nenhuma contratação automática.
+
+A coordenação integrou frentes paralelas de infraestrutura e testes nativos, pesquisa de mídia, inspeção REA e revisão de acesso. As revisões foram feitas por agentes de software. Recursos usados incluem REA, Supabase, TDD, CI/CD, diagnóstico, revisão de código, design de interfaces, humanizer e a [skill de retomada](../.agents/skills/blackwire/SKILL.md). Consulte a [comparação técnica](../research/alternatives.md), [análise inicial](../research/reverse-engineering/001-rea.md) e [inspeção estática do pacote próprio](../research/reverse-engineering/002-bundle.md). Nenhuma inspeção de serviço privado de terceiros.
+
+O [roteiro manual](QA.md) continua pendente. Atualize este relatório com evidências agregadas. Não registre credenciais, conteúdo de conversas, dados de cadastro nem gravações.

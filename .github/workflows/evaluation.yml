@@ -1,0 +1,196 @@
+name: Evaluate Windows and Android test packages
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Publish only the tested evaluation packages after every check
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: blackwire-evaluation
+  cancel-in-progress: false
+jobs:
+  scope:
+    if: github.repository == 'luckadev/blackwire' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.confirm && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - id: version
+        name: Lock this evaluation to the owner's reviewed pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$GITHUB_ACTOR" = "luckadev"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(node -p "require('./package.json').version")" = "0.1.0-alpha.1"
+          test -s LICENSE
+          grep -Fq '0.1.0-alpha.1' CHANGELOG.md
+          echo 'version=0.1.0-alpha.1' >> "$GITHUB_OUTPUT"
+      - name: Collect the dependency manifest and notices
+        run: |
+          set -eu
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
+          npm run build
+          mkdir audit
+          npm sbom --omit=dev --sbom-format=cyclonedx > audit/web.json
+          cp LICENSE audit/LICENSE.txt
+          cp CHANGELOG.md dist/NOTICES.txt audit/
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: audit-${{ github.run_attempt }}
+          path: audit/
+          retention-days: 1
+          if-no-files-found: error
+  communication:
+    needs: scope
+    uses: ./.github/workflows/verify.yml
+  inspection:
+    needs: scope
+    uses: ./.github/workflows/inspection.yml
+  clients:
+    needs: scope
+    uses: ./.github/workflows/native.yml
+    with:
+      evaluation: true
+  publish:
+    if: success() && github.run_attempt == 1 && needs.scope.result == 'success' && needs.communication.result == 'success' && needs.inspection.result == 'success' && needs.clients.result == 'success'
+    needs: [scope, communication, inspection, clients]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      VERSION: ${{ needs.scope.outputs.version }}
+    steps:
+      # No repository checkout and no execution of downloaded binaries in this job.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: audit-${{ github.run_attempt }}
+          path: metadata
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-${{ github.run_attempt }}
+          path: windows
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: android-${{ github.run_attempt }}
+          path: android
+          digest-mismatch: error
+      - name: Inventory packaged dependencies and verify the exact file set
+        run: |
+          set -euo pipefail
+          mkdir release
+          cp windows/Blackwire-Windows-x64.exe android/Blackwire-Android-universal-test.apk metadata/CHANGELOG.md metadata/LICENSE.txt metadata/NOTICES.txt release/
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, zipfile
+          from urllib.parse import quote
+          P = pathlib.Path
+          out = P("release")
+          exe = out/"Blackwire-Windows-x64.exe"
+          apk = out/"Blackwire-Android-universal-test.apk"
+          with exe.open("rb") as f:
+              if f.read(2)!=b"MZ":
+                  raise SystemExit("Invalid Windows installer")
+          with zipfile.ZipFile(apk) as z:
+              if z.testzip() or not {"AndroidManifest.xml","classes.dex","assets/index.html","assets/app.js","assets/NOTICES.txt"} <= set(z.namelist()):
+                  raise SystemExit("Invalid Android package")
+          sbom = json.loads(P("metadata/web.json").read_text())
+          root = sbom["metadata"]["component"]
+          if sbom["bomFormat"]!="CycloneDX" or root["version"]!=os.environ["VERSION"] or not sbom["components"]:
+              raise SystemExit("Unexpected npm inventory")
+          libraries = json.loads(P("windows/Windows.deps.json").read_text(encoding="utf-8-sig"))["libraries"]
+          native = []
+          for key,data in sorted(libraries.items()):
+              if data["type"]=="project":
+                  continue
+              name,ver = key.rsplit("/",1)
+              ref = "pkg:nuget/"+quote(name,safe="")+"@"+quote(ver,safe="")
+              sbom["components"].append({"type":"library","name":name,"version":ver,"purl":ref,"bom-ref":ref})
+              native.append(ref)
+          if not any("Microsoft.Web.WebView2@" in p for p in native):
+              raise SystemExit("Missing WebView2 dependency")
+          for file, deps in [(exe,native),(apk,[])]:
+              digest = hashlib.sha256(file.read_bytes()).hexdigest()
+              ref = "urn:sha256:"+digest
+              sbom["components"].append({"name":file.name,"type":"application","version":os.environ["VERSION"],
+                  "bom-ref":ref,"hashes":[{"alg":"SHA-256","content":digest}]})
+              sbom.setdefault("dependencies",[]).append({"ref":ref,"dependsOn":[root["bom-ref"], *deps]})
+          (out/"SBOM.cdx.json").write_text(json.dumps(sbom,indent=2)+"\n")
+          PY
+          cd release
+          sha256sum Blackwire-Android-universal-test.apk Blackwire-Windows-x64.exe CHANGELOG.md LICENSE.txt NOTICES.txt SBOM.cdx.json > SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+      - name: Stage a draft, compare GitHub digests and publish a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          def require(ok, message):
+              if not ok:
+                  raise SystemExit(message)
+          env = os.environ
+          repo, commit = env["GH_REPO"],env["GITHUB_SHA"]
+          tag = "v"+env["VERSION"]
+          code = int(env["GITHUB_RUN_NUMBER"])
+          base = f"https://github.com/{repo}"
+          def api(path,*args):
+              return json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/{path}",*args]))
+          def check_refs():
+              require(api("git/ref/heads/main")["object"]["sha"]==commit, "main moved. Review before retrying.")
+              require(not any(x["ref"]=="refs/tags/"+tag for x in api("git/matching-refs/tags/"+tag)), "Existing tag")
+          check_refs()
+          entries = sorted(pathlib.Path("release").iterdir())
+          allowed = {"Blackwire-Windows-x64.exe","Blackwire-Android-universal-test.apk","LICENSE.txt","NOTICES.txt","CHANGELOG.md","SHA256SUMS","SBOM.cdx.json"}
+          require({x.name for x in entries}==allowed, "Unexpected release contents")
+          require(all(x.is_file() and not x.is_symlink() and 0<x.stat().st_size<2**31 for x in entries), "Invalid asset")
+          expected = {x.name:("sha256:"+hashlib.sha256(x.read_bytes()).hexdigest(),x.stat().st_size) for x in entries}
+          def verify(release,draft):
+              require(release["draft"]==draft and release["prerelease"] and release["tag_name"]==tag, "Unexpected release state")
+              assets = release["assets"]
+              actual = {x["name"]:(x.get("digest"),x["size"]) for x in assets if x["state"]=="uploaded"}
+              require(len(assets)==len(expected) and actual==expected, "Asset or SHA-256 mismatch")
+          notes = (
+              "Versão de avaliação para testes manuais. Não use para conversas confidenciais.\n\n"
+              "Windows x64 requer WebView2. O EXE não tem assinatura Authenticode. O Windows pode mostrar um aviso.\n\n"
+              f"Android 11 ou posterior. APK de teste universal para ARM64 e x86_64, versionCode {code}. "
+              "Chave efêmera e identificador .test. Outras builds não poderão atualizar este APK no lugar. "
+              "Desinstalar apaga o acesso de convidado.\n\n"
+              "Escolha Entrar como convidado. Há 24 novas contas por dia UTC. Contas por email são restritas. "
+              "WebRTC direto sem TURN pode falhar em redes restritivas. A tela no Android não está disponível. "
+              "Sessions compartilha referências. Cada pessoa abre o conteúdo no provedor.\n\n"
+              "Testes automatizados usam captura sintética e transporte WebRTC real. Falta validar escuta humana "
+              "e hardware físico. Confira o SHA-256 antes de instalar.\n\n"
+              f"[Testes e builds]({base}/actions/runs/{env['GITHUB_RUN_ID']}) · [Código]({base}/tree/{commit}) · "
+              f"[Roteiro de avaliação]({base}/blob/{commit}/docs/QA.md)"
+          )
+          subprocess.run(["gh","release","create",tag,"--target",commit,"--draft","--prerelease",
+              "--title","BLACKWIRE Rooms "+tag+" · Avaliação","--notes",notes,*map(str,entries)],check=True)
+          drafts = [r for r in api("releases?per_page=100") if r["tag_name"]==tag]
+          require(len(drafts)==1 and drafts[0]["target_commitish"]==commit, "Inspect draft target before publishing")
+          endpoint = "releases/"+str(drafts[0]["id"])
+          check_refs()
+          verify(api(endpoint), True)
+          final = api(endpoint,"-X","PATCH","-F","draft=false","-F","prerelease=true","-f","make_latest=false")
+          verify(api(endpoint),False)
+          require(api("git/ref/tags/"+tag)["object"]["sha"]==commit,"Verify published tag immediately")
+          print(final["html_url"])
+          PY

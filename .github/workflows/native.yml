@@ -1,19 +1,25 @@
 name: Native clients
 
 on:
+  workflow_call:
+    inputs:
+      evaluation:
+        type: boolean
+        default: false
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'apps/**'
       - 'scripts/**'
+      - 'package*.json'
       - '.github/workflows/native.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: native-${{ github.ref }}
+  group: native-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -42,6 +48,17 @@ jobs:
           dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
           $version = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
           ./apps/desktop/build.ps1 -Version $version
+          Copy-Item -LiteralPath apps/desktop/bin/package/Blackwire.deps.json -Destination artifacts/Windows.deps.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: inputs.evaluation && github.ref == 'refs/heads/main'
+        with:
+          name: windows-${{ github.run_attempt }}
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            artifacts/Blackwire-Windows-x64.exe
+            artifacts/Windows.deps.json
 
   android:
     name: Android · ephemeral signing and emulator launch
@@ -103,3 +120,12 @@ jobs:
           adb -e shell input keyevent KEYCODE_WAKEUP
           adb -e shell wm dismiss-keyguard
           bash apps/android/smoke.sh artifacts/Blackwire-Android-universal-test.apk
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: inputs.evaluation && github.ref == 'refs/heads/main'
+        with:
+          name: android-${{ github.run_attempt }}
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+          path: artifacts/Blackwire-Android-universal-test.apk
