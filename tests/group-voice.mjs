@@ -303,6 +303,58 @@ async function revokeLive() {
   phase = 'presenter explicitly loses live access and all users return to voice'
   await lostAccess()
   await stopWatching()
+
+  phase = 'establish fresh live before interrupting both membership reads'
+  await startLive()
+  await viewer.click('#media [data-join=watch]')
+  await viewer.waitForFunction(()=>window.pinLive())
+  await presenter.evaluate(()=>{
+    // Capture only the lifetimes of this participant's outgoing tracks.
+    const track=document.querySelector('#media video[aria-label="Prévia local"]').srcObject.getVideoTracks()[0]
+    window.stoppedCamera=()=>track.readyState==='ended'
+  })
+  let resumeRead, stalled=false
+  const paused=new Promise(resolve=>{resumeRead=resolve})
+  const stall=async route=>{
+    if (route.request().method()!=='GET') return route.continue()
+    stalled=true
+    await paused
+    await route.continue().catch(()=>{})
+  }
+  await presenter.route(path,stall)
+  await viewer.route(path,unavailable)
+  try {
+    phase = 'viewer sees a failed membership read on demotion while presenter read hangs'
+    await Promise.all([viewer.waitForResponse(r=>
+      new URL(r.url()).pathname==='/rest/v1/members' && r.status()===503),role('Tornar membro')])
+    phase = 'viewer must close the live connection on an essential read failure'
+    await viewer.waitForFunction(()=>window.liveClosed(),null,{timeout:7500})
+    await viewer.locator('#media[data-mode=idle]').waitFor({timeout:2000})
+    check(stalled && !await presenter.evaluate(()=>window.stoppedCamera()))
+    phase = 'a retry cannot start watching from stale membership data'
+    const before=await viewer.evaluate(()=>window.peerCount())
+    await viewer.click('#media [data-join=watch]')
+    await viewer.locator('#media[data-mode=idle]').waitFor({timeout:7500})
+    check(await viewer.evaluate(()=>window.peerCount())===before)
+    phase = 'presenter must release the camera when the essential read times out'
+    await presenter.waitForFunction(()=>window.stoppedCamera(),null,{timeout:15000})
+    await presenter.locator('#media[data-mode=idle]').waitFor()
+    console.log('Viewer stopped on failed membership read, stale retry blocked, presenter camera stopped on timeout')
+  } finally {
+    resumeRead()
+    await viewer.unroute(path,unavailable)
+    await presenter.unroute(path,stall)
+  }
+  phase = 'refresh access after interruption without reopening either live endpoint'
+  for (const page of [viewer,presenter]) {
+    await page.click('#members')
+    await row(page).locator('small').filter({hasText:'Membro'}).waitFor()
+    await page.click('#close')
+    await page.locator('#media[data-mode=idle]').waitFor()
+  }
+  await lostAccess()
+  check(await presenter.evaluate(()=>window.stoppedCamera()))
+  console.log('Recovered room access without resuming capture after demotion')
 }
 
 async function setup() {
