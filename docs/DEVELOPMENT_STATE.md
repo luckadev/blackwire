@@ -15,11 +15,15 @@ Projeto em avaliação. O objetivo persistente é comunicação verificável ent
 | TESTED | Windows | [Instalar, abrir e remover](https://github.com/luckadev/blackwire/actions/runs/52061282897/job/160974648462) em windows-2025 x64, WebView2. Sem Authenticode. |
 | TESTED | Android | [Verificação de assinatura de teste e abertura](https://github.com/luckadev/blackwire/actions/runs/52061282897/job/160974648728) em emulador Android 15 x86_64. APK DEX universal. ARM64 físico pendente. |
 | IMPLEMENTED | Identidade e interface | [Marca](../branding/GUIDE.md), navegação responsiva, estados de captura e falha. Nome provisório, sem liberação comercial de marca. |
-| IN DEVELOPMENT | Avaliação pública | Pacotes com identidade de teste e hashes. Consultar a execução de publicação antes de instalar. |
+| VALIDATED | [Avaliação v0.1.0-alpha.1](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.1) | Os sete jobs da [execução de publicação](https://github.com/luckadev/blackwire/actions/runs/52061899815) passaram no [commit 1d247e0](https://github.com/luckadev/blackwire/tree/1d247e090bef7096b9d13b78590879e0d1621c8d). Sete arquivos publicados, incluindo o EXE sem assinatura, o APK de teste, hashes, SBOM e avisos. Tag, tamanhos e hashes confirmados pela API do GitHub. |
 | BLOCKED | Distribuição Android atualizável | Sem chave permanente. O ambiente android-release aguarda provisionamento pelo proprietário. |
 | PLANNED | Evolução | Tela no Android, seleção de dispositivos, relay, gestão de contas, expansão da moderação e integrações autorizadas. |
 
+A inspeção REA da [versão publicada](https://github.com/luckadev/blackwire/actions/runs/52061899815/job/160976708252) analisou o arquivo JavaScript de 262.286 bytes e 70.221 nós de sintaxe sem erro de análise. Isso não certifica a ausência de falhas de segurança. O [teste adicional de Windows](https://github.com/luckadev/blackwire/actions/runs/52062110504/job/160977300028) abriu o consentimento de convidado no cliente instalado, fechou sem criar conta e confirmou a desinstalação.
+
 ## Medições e validade
+
+Na [execução de publicação](https://github.com/luckadev/blackwire/actions/runs/52061899815/job/160976708666), a entrega de oito mensagens variou de 72 a 849 ms. Os receptores registraram 25.440 e 29.760 amostras em 2.143 ms incluindo inicialização e coleta. O servidor recusou sinalização após revogação de permissão.
 
 Na execução 52061283067, oito envios pela interface levaram de 142 a 852 ms até aparecerem na outra ponta, no mesmo runner. O teste de voz registrou 25.440 e 28.800 amostras recebidas, em 2.185 ms incluindo inicialização e coleta. Na troca para tela, o teste observou 30 quadros decodificados após a mudança de fonte. No piloto hospedado anterior, dois envios levaram 1.545 e 817 ms. São amostras pequenas em ambientes diferentes. Não estimam de forma confiável a latência de chamadas na internet, qualidade percebida, capacidade, consumo de bateria ou disponibilidade.
 

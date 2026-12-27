@@ -37,6 +37,32 @@ async function pageFor(width) {
   page.on('response',res=>{
     if (res.status()>=400&&res.url().includes('/rest/v1/')) console.log('REST',new URL(res.url()).pathname,res.status())
   })
+  // Observe real Chromium peer connections in this test process only.
+  // Do not store SDP, ICE, addresses, track data, IDs or media.
+  await page.addInitScript(() => {
+    const peers = new Set()
+    const Native = window.RTCPeerConnection
+    window.RTCPeerConnection = class extends Native {
+      constructor(...args) {
+        super(...args)
+        peers.add(this)
+      }
+      close() {
+        peers.delete(this)
+        super.close()
+      }
+    }
+    window.inboundAudio = async () => {
+      const live = [...peers].filter(pc => pc.connectionState === 'connected')
+      if (live.length !== 1) return null
+      for (const r of (await live[0].getStats()).values()) {
+        if (r.type !== 'inbound-rtp' || r.kind !== 'audio') continue
+        const { totalAudioEnergy: energy, totalSamplesDuration: duration } = r
+        if (Number.isFinite(energy) && Number.isFinite(duration)) return { energy, duration }
+      }
+      return null
+    }
+  })
   await page.goto(host)
   return page
 }

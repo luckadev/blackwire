@@ -17,7 +17,7 @@ O convidado pode criar uma sala privada e um grupo, entrar em salas por convite 
 
 ## Instalação e integridade
 
-Use os arquivos da prévia de avaliação quando publicados em Releases. Confira o hash de cada download com SHA256SUMS e descarte arquivos que não coincidam. Os hashes ajudam a detectar arquivos alterados. Não substituem uma assinatura reconhecida.
+A [prévia de avaliação v0.1.0-alpha.1](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.1) está disponível para [Windows x64](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.1/Blackwire-Windows-x64.exe) e [Android de teste](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.1/Blackwire-Android-universal-test.apk). Confira o hash de cada download com [SHA256SUMS](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.1/SHA256SUMS) e descarte arquivos que não coincidam. Os hashes ajudam a detectar arquivos alterados. Não substituem uma assinatura reconhecida.
 
 * **Windows x64** usa instalador por usuário e requer WebView2. O EXE não tem assinatura Authenticode. O sistema pode exibir avisos. [Detalhes do cliente](apps/desktop/README.md).
 * **Android 11 ou superior** usa APK universal com código DEX, compatível com ARM64. O pacote de avaliação termina em .test e usa uma chave efêmera. Outras compilações poderão exigir desinstalação. A conta de convidado se perde nesse processo. [Detalhes do APK](apps/android/README.md).

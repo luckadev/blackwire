@@ -52,6 +52,25 @@ async function press(page, action, expected) {
   assert.equal(await button.getAttribute('aria-pressed'), String(expected))
 }
 
+// https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-totalaudioenergy
+// Integrate over received sample time. A stalled stream must never count as mute.
+async function level(page) {
+  const start = await page.evaluate(() => window.inboundAudio())
+  assert.ok(start, 'Missing remote audio energy or duration')
+  const read = await page.waitForFunction(async previous => {
+    const end = await window.inboundAudio()
+    if (!end || end.duration - previous.duration < 2.2) return false
+    return { energy: end.energy - previous.energy, duration: end.duration - previous.duration }
+  }, start, { timeout: 12000, polling: 120 })
+  try {
+    const sample = await read.jsonValue()
+    assert.ok(sample.energy >= 0)
+    return Math.sqrt(sample.energy / sample.duration)
+  } finally {
+    await read.dispose()
+  }
+}
+
 export async function verifyMedia({ a, b }) {
   try {
     const started = performance.now()
@@ -62,8 +81,33 @@ export async function verifyMedia({ a, b }) {
     console.log('Voice RTP in both directions, synthetic input', voice,
       'elapsed ms including startup and stats interval', Math.round(performance.now() - started))
 
+    const baseline = await Promise.all([level(a), level(b)])
+    assert.ok(baseline.every(n => n > 0.0001), 'Synthetic input must have measurable remote energy on both sides')
     await press(a, 'mic', true)
+    // Allow queued packets and the decoder tail to clear before sampling.
+    await b.waitForFunction(async t => {
+      const v = await window.inboundAudio()
+      return v && v.duration - t.duration > 0.8
+    }, await b.evaluate(() => window.inboundAudio()), {timeout: 7000})
+    const muted = await level(b)
     await press(a, 'mic', false)
+    const restored = await level(b)
+    console.log('Synthetic audio RMS at receivers, remote mute and unmute', {baseline, muted, restored})
+    assert.ok(muted < Math.min(baseline[1], restored) * 0.05, 'Audio must be attenuated by at least 95% on mute')
+    assert.ok(restored > 0.0001, 'Expected non-silent audio after unmute')
+
+    // The browser offline switch interrupts the app network, not necessarily UDP.
+    // Verify signaling UI recovery plus new, non-silent audio after that window.
+    await b.context().setOffline(true)
+    try {
+      await b.locator('#network[data-ok=false]').waitFor({timeout: 8000})
+    } finally {
+      await b.context().setOffline(false)
+    }
+    await b.locator('#network[data-ok=true]').waitFor({timeout: 22000})
+    assert.ok((await level(a)) > 0.0001)
+    console.log('Audio active after application offline/online transition')
+
     await press(b, 'deafen', true)
     assert.ok(await b.locator(peer + ' video').evaluate(el => el.muted))
     await press(b, 'deafen', false)
