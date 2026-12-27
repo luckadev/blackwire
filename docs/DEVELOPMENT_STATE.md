@@ -1,5 +1,13 @@
 # Estado de BLACKWIRE Rooms
 
+## Candidata alpha.3 em verificação
+
+**IN DEVELOPMENT** · A [candidata](https://github.com/luckadev/blackwire/tree/b5f417bfd5d1ee1205085797078a4860dd2237ff) ainda não foi publicada. [Comunicação](https://github.com/luckadev/blackwire/actions/runs/52140407182) e [pacotes nativos](https://github.com/luckadev/blackwire/actions/runs/52140407126) passaram, incluindo a coexistência dos três APKs. A [reprodução no WebView2](WINDOWS-AUDIO.md) avançou antes do início do vídeo. A [investigação de voz](../research/reverse-engineering/003-voice-playback.md) explica a falha das duas versões anteriores. Não dependa delas para chamadas.
+
+**BLOCKED** · No [ensaio Android 15](https://github.com/luckadev/blackwire/actions/runs/52140480545/job/161228023323), os reprodutores avançaram, mas a entrada do emulador apresentou energia zero. Verificar o sinal antes da WebView e repetir o teste com os dois sentidos ativos, mudo e retomada.
+
+## Última avaliação pública
+
 A [alpha.2](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.2) está disponível para avaliação. Ela corresponde ao [código 050e6a4](https://github.com/luckadev/blackwire/tree/050e6a4d19933bcbe30f0c3f6fc1f2f30a70e449). O objetivo persistente é validar a conversa completa entre duas pessoas. A fase 02 continua aberta, com cobertura parcial das fases 01, 03, 04, 05, 06 e 08. O teste de escuta humana é a próxima verificação central.
 
 [Repositório](https://github.com/luckadev/blackwire) · [Releases](https://github.com/luckadev/blackwire/releases) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)

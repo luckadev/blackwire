@@ -2,6 +2,8 @@
 
 ## Candidata a 0.1.0-alpha.3
 
+* O [teste de reprodução no Windows](WINDOWS-AUDIO.md) verifica a recepção independente da câmera, a chegada de vídeo, o mudo e a recuperação do áudio com o componente WebView2 em um ambiente temporário. O emissor é um processo Edge separado.
+
 * A correção de [reprodução de voz](../research/reverse-engineering/003-voice-playback.md) passou pelo ensaio em navegadores. Há testes de [troca de câmera](CAMERA.md) e de chamada entre três participantes com saída de um deles. A avaliação do pacote novo ainda depende dos testes de mídia e da verificação dos dois instaladores.
 * O APK de avaliação usa o identificador com final .alpha3.test e nome BLACKWIRE A3. O teste instala as duas prévias anteriores junto com ele para comprovar que o sistema preserva as três instalações.
 

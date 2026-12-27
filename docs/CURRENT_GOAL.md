@@ -1,6 +1,6 @@
 # Próximo ciclo
 
-A [alpha.2](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.2) passou pelos sete jobs de [publicação](https://github.com/luckadev/blackwire/actions/runs/52065129340) no [commit 050e6a4](https://github.com/luckadev/blackwire/tree/050e6a4d19933bcbe30f0c3f6fc1f2f30a70e449). Os [resultados](../benchmarks/alpha-2.md) distinguem o que foi medido em CI do que depende de teste em equipamento físico. A evolução em main não muda os instaladores dessa tag.
+Verificar a entrada virtual no Android 15 e no Android 16, com [testes independentes](https://github.com/luckadev/blackwire/actions). A [candidata alpha.3](https://github.com/luckadev/blackwire/tree/b5f417bfd5d1ee1205085797078a4860dd2237ff) passou nos testes do instalador, do APK e de três navegadores. A [reprodução no Windows](WINDOWS-AUDIO.md) passou no host de teste. A publicação depende da verificação de áudio nos dois sentidos no Android, da inspeção REA e da repetição de todos os testes no mesmo commit.
 
 ## Prioridade da fase 02
 
