@@ -18,4 +18,10 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="[1.0.4402.50]" />
     <Content Include="../../dist/**/*" Link="web/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="Always" />
   </ItemGroup>
+  <!-- WebView2 also adds a WPF wrapper that requires a different WindowsBase. -->
+  <Target Name="RemoveUnusedWebView2Wpf" BeforeTargets="ResolveAssemblyReferences" Condition="'$(UseWPF)' != 'true'">
+    <ItemGroup>
+      <Reference Remove="@(Reference->WithMetadataValue('Filename', 'Microsoft.Web.WebView2.Wpf'))" />
+    </ItemGroup>
+  </Target>
 </Project>
