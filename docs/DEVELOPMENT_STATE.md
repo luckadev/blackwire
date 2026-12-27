@@ -27,6 +27,7 @@ A inspeção REA da [versão publicada](https://github.com/luckadev/blackwire/ac
 * **TESTED** · [Áudio e retorno da rede](https://github.com/luckadev/blackwire/actions/runs/52062727096/job/160979271315). Em dois navegadores, a energia recebida caiu a zero quando o emissor silenciou o microfone e voltou após a reativação. A conexão da aplicação voltou ao estado online e o áudio estava ativo. Não houve mudança física de rede.
 * **VALIDATED** · [Integridade pública](https://github.com/luckadev/blackwire/actions/runs/52062660967/job/160979052559). O runner sem credenciais baixou os sete arquivos e verificou hashes, SBOM, assinatura APK v3, versão, avisos e correspondência com o JavaScript analisado.
 * **TESTED** · [EXE baixado de Releases](https://github.com/luckadev/blackwire/actions/runs/52062950536/job/160980007868). Testado no runner Windows Server 2025. Hash confirmado antes da instalação, consentimento cancelado e aceito, conta de teste criada, indicador Online, mesmo identificador após fechar e reabrir, saída e desinstalação. Não houve chamada com o Android neste teste.
+* **TESTED** · [Perda temporária do transporte de voz](https://github.com/luckadev/blackwire/actions/runs/52063295673/job/160981063876). Sem avanço de pacotes e bytes por 2,5 segundos com perda emulada de 100%. Após a restauração do tráfego, os dois lados voltaram a receber pacotes e sinal de áudio. Consulte as [medições](../benchmarks/alpha-1.md) para os limites do ensaio.
 
 ## Medições e validade
 

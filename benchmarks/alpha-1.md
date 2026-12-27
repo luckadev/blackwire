@@ -24,3 +24,11 @@ O pacote Android é `io.github.luckadev.blackwire.test`, versionCode 1. A impres
 * **TESTED** · [EXE baixado de Releases](https://github.com/luckadev/blackwire/actions/runs/52062950536/job/160980007868). Testado no runner Windows Server 2025. Hash confirmado antes da instalação, consentimento cancelado e aceito, conta de teste criada, indicador Online, mesmo identificador após fechar e reabrir, saída e desinstalação. Não houve chamada com o Android neste teste.
 
 A interrupção de rede do navegador testa a reação da aplicação. Não garante queda de UDP ou troca de interface celular. Ainda não há números confiáveis de CPU, GPU, memória, bateria, temperatura, latência fim a fim de voz e vídeo, recuperação entre redes, capacidade simultânea ou desempenho no Galaxy S24 FE. Ver [roteiro em aparelhos reais](../docs/QA.md).
+
+## Interrupção de RTP em duas direções
+
+No [ensaio posterior à publicação](https://github.com/luckadev/blackwire/actions/runs/52063295673/job/160981063876), dois processos independentes rodaram [o teste de mídia](../tests/media.mjs) em um runner descartável. A [regra global de emulação de rede do Chromium](https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/Network.pdl) configurou 100% de perda de pacotes WebRTC em ambas as páginas, mantendo o estado online do aplicativo. Não foi feita alteração na rede do usuário.
+
+Após 1,2 s para drenar pacotes em trânsito, o teste comparou dois instantes separados por 2,5 s. Em cada ponta o contador permaneceu em 215 pacotes. O primeiro receptor manteve 12.104 bytes e o segundo, 12.281. A duração das amostras continuou avançando apesar da ausência de pacotes. Por isso a medição exige o retorno dos contadores de pacotes e bytes e um novo sinal de áudio com energia positiva.
+
+Ao restaurar o tráfego, o primeiro avanço foi observado aos 84 e 83 ms, com consultas a cada 80 ms. Os níveis RMS posteriores foram 0,504 e 0,550. Os valores são tempos de observação em um único ensaio, medidos após o retorno do comando de rede. Não representam a latência da voz, uma garantia de tempo de recuperação, troca de rede física ou renegociação completa de ICE.
