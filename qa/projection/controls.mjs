@@ -28,6 +28,7 @@ try {
     const {createMedia}=await import('/media.js')
     const ready=new Promise(resolve=>window.addEventListener('blackwire-projection-ready',resolve,{once:true}))
     const {port1,port2}=new MessageChannel()
+    window.stopAndroid=()=>port2.postMessage('ended:'+window.session)
     window.commands=[]
     window.sendFrame=()=>{
       const picture=document.createElement('canvas')
@@ -73,6 +74,64 @@ try {
   await page.locator('[data-action=leave]').click()
   assert.deepEqual(errors,[])
   console.log('Screen buttons in a local voice session: rejection, synthetic frame, no preview, stop')
+  // Two local peer connections with in-page signaling, real tracks and an
+  // emulated Android port. A native stop must clear more than the source label.
+  await page.evaluate(async()=>{
+    const {createMedia}=await import('/media.js')
+    const Peer=window.RTCPeerConnection
+    window.RTCPeerConnection=class extends Peer {
+      constructor(options){super({...options,iceServers:[]})}
+    }
+    const calls={}
+    for(const id of ['a','b']){
+      const root=document.createElement('section')
+      root.id=id
+      document.body.append(root)
+      const other=id==='a'?'b':'a'
+      calls[id]=createMedia({root,userId:id,notify:()=>{},label:()=>other,
+        send:async(to,message)=>{setTimeout(()=>calls[other].receive(id,message),0)}})
+    }
+    await calls.a.join('voice')
+    await calls.b.join('voice')
+  })
+  const remote='#b [data-peer] video'
+  await page.waitForFunction(()=>document.querySelector('#b [data-peer]')?.dataset.state==='connected')
+  await page.locator('#a [data-action=screen]').click()
+  await page.waitForFunction(()=>document.querySelector('#a [data-source=screen]'))
+  await page.evaluate(()=>{window.framesTimer=setInterval(window.sendFrame,260)})
+  await page.waitForFunction(sel=>{
+    const el=document.querySelector(sel)
+    return el.dataset.source==='screen'&&!el.hidden&&!el.paused&&el.readyState>=2&&el.videoWidth>0
+  },remote)
+  await page.evaluate(sel=>{
+    const v=document.querySelector(sel)
+    window.remoteTrack=v.srcObject.getVideoTracks()[0]
+    window.audioMix=document.querySelector('#b [data-peer] audio').srcObject
+  },remote)
+  await page.locator('#b [data-action=fullscreen]').click()
+  await page.waitForFunction(sel=>document.fullscreenElement===document.querySelector(sel),remote)
+  await page.evaluate(()=>{clearInterval(window.framesTimer);window.stopAndroid()})
+  await page.waitForFunction(sel=>document.querySelector(sel)?.dataset.source==='none',remote)
+  await page.waitForTimeout(500)
+  const detached=await page.evaluate(sel=>{
+    const v=document.querySelector(sel)
+    return {hidden:v.hidden,visible:v.getClientRects().length>0,linked:!!v.srcObject,
+      playing:!v.paused,ready:v.readyState,full:document.fullscreenElement===v,
+      pip:document.pictureInPictureElement===v,track:window.remoteTrack.readyState}
+  },remote)
+  console.log('Remote video after native stop',detached)
+  assert.deepEqual(detached,{hidden:true,visible:false,linked:false,playing:false,ready:0,full:false,pip:false,track:'live'})
+  await page.locator('#a [data-action=camera]').click()
+  await page.waitForFunction(sel=>{
+    const video=document.querySelector(sel)
+    const audio=document.querySelector('#b [data-peer] audio')
+    return video.dataset.source==='camera'&&!video.paused&&video.readyState>=2&&video.videoWidth>0&&
+      video.srcObject?.getVideoTracks()[0]===window.remoteTrack&&audio.srcObject===window.audioMix&&!audio.paused
+  },remote)
+  await page.locator('#a [data-action=leave]').click()
+  await page.locator('#b [data-action=leave]').click()
+  assert.deepEqual(errors,[])
+  console.log('The same receiver resumed with camera and the original audio stream')
 } finally {
   await browser.close()
 }
