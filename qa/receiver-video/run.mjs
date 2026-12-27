@@ -73,6 +73,7 @@ try{
           if(msg.type==='description' && (id==='c'||to==='c'))delete msg.videoControl
           if(msg.videoReceipt && window.loseResume && !msg.videoReceipt.pause)return
           if(msg.videoView)window.requests.push({from:id,to,msg:structuredClone(msg)})
+          if(msg.videoView && window.holdPreference)await new Promise(resolve=>setTimeout(resolve,1500))
           for(const [other,receiver] of Object.entries(calls)){
             if(other===id||to&&other!==to)continue
             queueMicrotask(()=>receiver.receive(id,structuredClone(msg)))
@@ -98,6 +99,43 @@ try{
   await page.evaluate(()=>window.record())
   const baseline=await measure('All enabled')
   assert.ok(Object.values(baseline).every(r=>r.every(n=>n>0)))
+  // A returning sender gets a new transport. Hold back the follow-up
+  // preference by 1.5 s to detect video sent before it arrives.
+  const bursts=[]
+  for(const [from,to] of [['a','b'],['b','a']]){
+    const pair=from+to
+    const toggle=control(to,from)
+    await toggle.click()
+    await peer(to,from).locator('[data-receive=paused]').waitFor()
+    await page.evaluate(async id=>{window.holdPreference=true;await window.calls[id].leave()},from)
+    await peer(to,from).waitFor({state:'detached'})
+    await page.evaluate(id=>window.calls[id].join('video'),from)
+    await peer(to,from).locator('[data-receive=paused]').waitFor()
+    await page.waitForFunction(()=>[...document.querySelectorAll('[data-peer] audio')].filter(a=>
+      a.srcObject && a.currentTime>0.2 && !a.paused).length===6)
+    const total=await page.evaluate(async pair=>{
+      const old=window.paths[pair]
+      window.record()
+      if(old===window.paths[pair]||old.connectionState!=='closed')throw Error('Original peer survived')
+      const pc=window.paths[pair[1]+pair[0]]
+      const sender=pc.getSenders().find(s=>s.track?.kind==='video')
+      const stats=[...(await sender.getStats()).values()]
+      if(sender.getParameters().encodings.some(e=>e.active!==false))throw Error('Sender still active')
+      if(window.card(pair).querySelector('video').srcObject)throw Error('Hidden video attached')
+      const sent=stats.filter(r=>r.type==='outbound-rtp'&&r.kind==='video')
+      const sum=k=>sent.reduce((n,r)=>n+(r[k]??0),0)
+      window.holdPreference=false
+      return {pair,frames:sum('framesEncoded'),bytes:sum('bytesSent')}
+    },pair)
+    bursts.push(total)
+    await toggle.click()
+    await peer(to,from).locator('[data-receive=active]').waitFor()
+    await page.waitForFunction(()=>[...document.querySelectorAll('[data-peer] video')].filter(v=>
+      v.readyState>=2 && v.videoWidth>0 && !v.paused).length===6)
+  }
+  console.log('First video on replacement while paused',JSON.stringify(bursts))
+  assert.ok(bursts.every(r=>r.frames===0&&r.bytes===0),'A returning sender published before applying the pause')
+  await page.evaluate(()=>{window.requests=[]})
   const pause=control('b','a')
   const older=control('b','c')
   await older.click()
