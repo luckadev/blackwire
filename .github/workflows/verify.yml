@@ -1,7 +1,7 @@
 name: Communication
 on:
   push:
-    branches: [main]
+    branches: [main, fix/live-revocation]
     paths-ignore: ['**.md', 'branding/**']
   pull_request:
   workflow_call:

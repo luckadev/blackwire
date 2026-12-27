@@ -44,6 +44,21 @@ function observe() {
       all.add(this)
     }
   }
+  window.pinLive = () => {
+    const card = document.querySelector('#media [data-peer][data-state=connected]')
+    const audio = card?.querySelector('audio'), video = card?.querySelector('video')
+    if (!audio || audio.paused || audio.muted || audio.readyState < 2 ||
+        !video || video.paused || video.videoWidth === 0 || video.readyState < 2) return false
+    const active = [...all].filter(pc => pc.connectionState !== 'closed')
+    if (active.length !== 1) return false
+    const [pc] = active
+    const tracks = [audio.srcObject.getAudioTracks()[0],video.srcObject.getVideoTracks()[0]]
+    if (!tracks.every(t => t.readyState === 'live' && pc.getReceivers().some(r => r.track === t))) return false
+    window.liveClosed = () => pc.connectionState === 'closed' && !card.isConnected &&
+      !document.querySelector('#media [data-peer]') && tracks.every(t => t.readyState === 'ended') &&
+      [audio,video].every(p => p.paused && p.muted && !p.srcObject)
+    return true
+  }
   window.groupSample = async ({ expected, pin }) => {
     const players = [...document.querySelectorAll('#media [data-peer]')]
     const active = [...all].filter(pc => pc.connectionState !== 'closed')
@@ -129,6 +144,63 @@ async function signup(page, i) {
   await page.locator('#me').filter({ hasText: labels[i] }).waitFor()
 }
 
+
+// Delay only the presenter's roster response. Its live connection cannot rely
+// on a successful bye after a demotion, so the viewer must enforce the change.
+async function revokeLive() {
+  const [owner, presenter, viewer] = clients
+  const row = page => page.locator('#details .person').filter({hasText:labels[1]})
+  const role = async value => {
+    await owner.click('#members')
+    await button(row(owner),value).click()
+    await owner.locator('#panel').waitFor({state:'hidden'})
+  }
+  phase = 'promote a member for a live broadcast'
+  await role('Promover')
+  await presenter.locator('#media [data-join=live]').waitFor()
+  await viewer.click('#members')
+  await row(viewer).locator('small').filter({hasText:'Moderação'}).waitFor()
+  await viewer.click('#close')
+  phase = 'receive live audio and video before revocation'
+  await presenter.click('#media [data-join=live]')
+  await presenter.locator('#media[data-mode=live]').waitFor()
+  await viewer.click('#media [data-join=watch]')
+  await viewer.waitForFunction(() => window.pinLive())
+  // Keep the roster open to observe the viewer's own Realtime refresh.
+  await viewer.click('#members')
+  await row(viewer).locator('small').filter({hasText:'Moderação'}).waitFor()
+  const path = '**/rest/v1/members*'
+  let release, delayed = false
+  const gate = new Promise(resolve => { release = resolve })
+  const hold = async route => {
+    delayed = true
+    await gate
+    await route.continue()
+  }
+  await presenter.route(path, hold)
+  try {
+    phase = 'viewer observes demotion before the presenter'
+    await role('Tornar membro')
+    await row(viewer).locator('small').filter({hasText:'Membro'}).waitFor()
+    phase = 'viewer must detach both players and close the revoked live peer'
+    await viewer.waitForFunction(() => window.liveClosed(),null,{timeout:6000})
+    await delay(500)
+    check(delayed && await presenter.locator('#media[data-mode=live]').count() === 1)
+    check(await viewer.evaluate(() => window.liveClosed()))
+    check(await viewer.locator('#media[data-mode=watch]').count() === 1)
+    console.log('Viewer closed the revoked live peer before presenter roster refresh')
+  } finally {
+    release()
+    await presenter.unroute(path,hold)
+  }
+  phase = 'presenter explicitly loses live access and all users return to voice'
+  await presenter.locator('#media[data-mode=idle]').waitFor()
+  check(await presenter.locator('#media [data-join=live]').count() === 0)
+  await viewer.click('#close')
+  await viewer.click('#media [data-action=leave]')
+  await viewer.locator('#media[data-mode=idle]').waitFor()
+}
+
 async function setup() {
   phase = 'three independent signups'
   await Promise.all(clients.map(signup))
@@ -167,6 +239,7 @@ async function setup() {
     await page.click('#close')
     await ready(page)
   }
+  await revokeLive()
   phase = 'enter group voice'
   for (const page of clients) {
     await page.click('#media [data-join=voice]')
