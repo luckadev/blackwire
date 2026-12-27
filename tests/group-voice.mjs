@@ -90,6 +90,11 @@ async function openClient(origin) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   page.setDefaultTimeout(18000)
   page.on('pageerror', () => { browserErrors++ })
+  page.on('response', res => {
+    const url = new URL(res.url())
+    if (url.pathname.startsWith('/rest/v1/rpc/') && res.status() >= 400)
+      console.error('RPC error status', res.status())
+  })
   await page.route('**/*', route => {
     const url = new URL(route.request().url())
     if ([origin, 'http://127.0.0.1:54321'].includes(url.origin)) return route.continue()
@@ -105,12 +110,21 @@ const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const ready = page => page.locator('#network[data-ok=true]').waitFor()
 
 async function signup(page, i) {
-  await page.fill('#email', labels[i] + '@example.org')
-  await page.fill('#password', randomUUID() + '!aA')
+  const email = labels[i] + '@example.org'
+  const password = randomUUID() + '!aA'
+  await page.fill('#email', email)
+  await page.fill('#password', password)
   await page.click('#signup')
   await page.fill('#display', labels[i])
   await page.fill('#handle', labels[i])
   await button(page, 'Salvar perfil').click()
+  await ready(page)
+  // Match the two-party suite: start the room with independent password logins.
+  await page.click('#logout')
+  await page.locator('#email').waitFor()
+  await page.fill('#email', email)
+  await page.fill('#password', password)
+  await page.click('#login')
   await ready(page)
   await page.locator('#me').filter({ hasText: labels[i] }).waitFor()
 }
@@ -119,11 +133,14 @@ async function setup() {
   phase = 'three independent signups'
   await Promise.all(clients.map(signup))
   const owner = clients[0]
-  phase = 'friendship requests and acceptance'
   for (const i of [1, 2]) {
+    phase = 'submit friend request ' + i
     await owner.fill('#friendHandle', labels[i])
     await button(owner, 'Adicionar').click()
+    phase = 'await acceptance control ' + i
     await button(clients[i], 'Aceitar').click()
+    phase = 'await accepted friendship on both sides ' + i
+    await button(clients[i], 'Conversar').waitFor()
     await button(owner, 'Conversar').nth(i-1).waitFor()
   }
   phase = 'create group'
@@ -134,10 +151,12 @@ async function setup() {
   await owner.locator('#media [data-join=voice]').waitFor()
   phase = 'send and accept both invitations'
   for (const i of [1, 2]) {
+    phase = 'invite member ' + i
     await owner.click('#members')
     await owner.fill('#inviteHandle', labels[i])
     await button(owner.locator('#details'), 'Enviar convite').click()
     await owner.locator('#panel').waitFor({ state: 'hidden' })
+    phase = 'accept group invitation ' + i
     await button(clients[i], 'Entrar na sala').click()
     await clients[i].locator('#media [data-join=voice]').waitFor()
   }
@@ -247,6 +266,8 @@ try {
     const counts = await page.evaluate(() => ({
       online: !!document.querySelector('#network[data-ok=true]'),
       inVoice: !!document.querySelector('#media[data-mode=voice]'),
+      contacts: document.querySelectorAll('#inbox .person').length,
+      rooms: document.querySelectorAll('#rooms button').length,
       peers: document.querySelectorAll('#media [data-peer]').length,
       connected: document.querySelectorAll('#media [data-peer][data-state=connected]').length,
       received: [...document.querySelectorAll('#media output[data-audio-bytes]')].map(el => Number(el.dataset.audioBytes))
