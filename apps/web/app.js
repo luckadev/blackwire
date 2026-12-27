@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { createMedia } from './media.js'
-import { mergeHistory, reference } from './core.js'
+import { mergeHistory, reference, sessionQueue } from './core.js'
 
 const $ = id => document.getElementById(id)
 const api = createClient(BW_URL, BW_PUBLIC, {
@@ -214,11 +214,29 @@ function schedule() {
   clearTimeout(refreshJob)
   refreshJob=setTimeout(()=>refresh().catch(handleError),150)
 }
+function recordPresence(snapshot,row) {
+  const seen=Date.parse(row?.last_seen)
+  if (!row?.id||!Number.isFinite(seen)) return false
+  const prior=snapshot.presence[row.id]
+  if (prior&&Date.parse(prior.last_seen)>=seen) return false
+  snapshot.presence[row.id]=row
+  return true
+}
+async function refreshPresence(snapshot) {
+  // Optional status must never delay a membership change. A newer roster
+  // supersedes this request, and Realtime may already have fresher timestamps.
+  let rows
+  try { rows=await listing('presence') } catch { return }
+  if (data!==snapshot) return
+  let changed=false
+  for (const row of rows) if (recordPresence(snapshot,row)) changed=true
+  if (changed) drawPeople()
+}
 function connect() {
   api.channel('people:'+user.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'changes',filter:'user_id=eq.'+user.id},schedule)
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'presence'},e=>{
-      if (data && e.new.id) { data.presence[e.new.id]=e.new;drawPeople() }
+      if (data&&recordPresence(data,e.new)) drawPeople()
     })
     .subscribe(status=>{
       peopleReady=status==='SUBSCRIBED'
@@ -231,10 +249,10 @@ async function refresh() {
   inFlight=(async()=>{
     do {
       syncAgain=false
-      const [profiles,friends,rooms,memberRows,blocks,presence]=await Promise.all(
-        ['profiles','friends','rooms','members','blocks','presence'].map(listing))
+      const [profiles,friends,rooms,memberRows,blocks]=await Promise.all(
+        ['profiles','friends','rooms','members','blocks'].map(listing))
       const previous=data
-      data={profiles:index(profiles),friends,rooms,members:memberRows,blocks,presence:index(presence)}
+      data={profiles:index(profiles),friends,rooms,members:memberRows,blocks,presence:Object.create(null)}
       if (scope) {
         const s=scope
         const role=mine(s.id)
@@ -271,6 +289,7 @@ async function refresh() {
       }
       drawPeople()
       drawRooms()
+      refreshPresence(data).catch(handleError)
     } while (syncAgain)
   })()
   try { await inFlight } finally { inFlight=null }
@@ -344,8 +363,9 @@ function drawPeople() {
     for (const f of list) {
       const outgoing=f.sender===user.id
       const id=outgoing?f.recipient:f.sender
-      const online=Date.now()-Date.parse(data.presence[id]?.last_seen)<130000
-      const item=line(root,label(id),'@'+(person(id)?.handle||'…')+' · '+(accepted?(online?'Online':'Ausente'):(outgoing?'Enviado':'Recebido')))
+      const seen=data.presence[id]?.last_seen
+      const status=!seen?'Status desconhecido':Date.now()-Date.parse(seen)<130000?'Online':'Ausente'
+      const item=line(root,label(id),'@'+(person(id)?.handle||'…')+' · '+(accepted?status:(outgoing?'Enviado':'Recebido')))
       if (accepted) button(item,'Conversar',async()=>openRoom(await change('open_dm',{p_user:id})))
       if (!accepted&&!outgoing) {
         const reply=ok=>change('answer_friend',{p_sender:id,p_accept:ok})
@@ -475,7 +495,6 @@ function openRoom(id) {
       if (scope!==s||row.room_id!==id) return
       s.rows=mergeHistory(s.rows,[row])
       drawMessages(s)
-      if (panel.open&&$('panelTitle').textContent==='Sessions') drawQueue(s)
     })
     .on('postgres_changes',{...subscription,table:'signals'},({new:event})=>{
       if (scope!==s||event.sender===user.id||!person(event.sender)) return
@@ -551,6 +570,7 @@ function drawMessages(s,end=false) {
     else link(body,row)
   }
   root.scrollTop=atEnd||end?root.scrollHeight:y
+  if (panel.open&&$('queue')) drawQueue(s)
 }
 
 async function send(s,body,kind='text') {
@@ -589,28 +609,95 @@ $('body').onkeydown=e=>{
     $('write').requestSubmit()
   }
 }
+function suggestions(s) {
+  return sessionQueue(s.rows.filter(row=>row.kind!=='text'&&person(row.author)))
+}
+
+async function suggest(s,ref,close) {
+  const queue=$('queue'), status=$('queueStatus')
+  if (!queue||!panel.open||s!==scope||s.suggesting) return
+  if (suggestions(s).some(item=>item.first.body===ref.body&&item.authors.has(user.id))) {
+    status.textContent='Você já sugeriu este link no histórico carregado.'
+    return
+  }
+  s.suggesting=true
+  status.textContent='Publicando no chat…'
+  queue.setAttribute('aria-busy','true')
+  try {
+    await send(s,ref.body,ref.kind)
+    if (scope!==s||!panel.open||$('queue')!==queue) return
+    if (close) panel.close()
+    else {
+      status.textContent='Sugestão publicada no chat.'
+      if (document.activeElement===document.body||document.activeElement===panel||
+        document.activeElement?.dataset.suggest!=null) {
+        Array.from(queue.querySelectorAll('a')).find(a=>a.href===ref.body)?.focus()
+      }
+    }
+  } catch (error) {
+    status.textContent='Não foi possível publicar. Tente outra vez.'
+    throw error
+  } finally {
+    s.suggesting=false
+    queue.removeAttribute('aria-busy')
+  }
+}
+
 function drawQueue(s) {
   const queue=$('queue')
   if (!queue||s!==scope) return
-  queue.replaceChildren()
-  const rows=s.rows.filter(r=>r.kind!=='text')
-  node(queue,'h3','Fila compartilhada / '+rows.length)
-  for (const row of rows) {
-    const item=line(queue,label(row.author),new Date(row.created_at).toLocaleTimeString('pt-BR'))
-    link(item,row)
+  const focus=document.activeElement
+  const selected=queue.contains(focus)&&focus.closest('[data-suggestion]')?.querySelector('a')?.href
+  const groups=suggestions(s)
+  const view=document.createDocumentFragment()
+  node(view,'h3','Mais sugeridos · '+groups.length)
+  if (!groups.length) node(view,'p','Compartilhe o primeiro link no chat da sala.')
+  let restore
+  for (const {first,authors} of groups) {
+    const item=node(view,'article')
+    item.dataset.suggestion=''
+    const count=authors.size
+    const title=node(item,'div',null,'session-title')
+    const who=count===1?'1 pessoa sugeriu':count+' pessoas sugeriram'
+    node(title,'strong',who).dataset.supporters=String(count)
+    if (authors.has(user.id)) node(title,'small','Sua sugestão')
+    const target=node(item,'div',null,'session-link')
+    link(target,first)
+    node(item,'small','Primeira sugestão de '+label(first.author))
+    let add
+    if (!authors.has(user.id)) {
+      add=button(item,'Também sugerir no chat',()=>suggest(s,first,false))
+      add.dataset.suggest=''
+      add.setAttribute('aria-label','Também sugerir no chat · '+first.body.split(/[=/]/).at(-1))
+    }
+    if (selected===first.body) restore=focus.matches('button')&&add ? add : target.querySelector('a')
   }
+  queue.replaceChildren(view)
+  restore?.focus({preventScroll:true})
 }
 on('sessions',()=>{
   const s=scope
-  const form=formIn('Sessions','Adicionar à fila',async()=>{
-    const ref=reference(input.value)
-    if (!ref) throw new Error('Invalid reference')
-    await send(s,ref.body,ref.kind)
-  })
+  show('Sessions')
+  const form=node(details,'form',null,'stack')
   const input=field(form,'Link do YouTube ou Spotify','reference','https://')
   input.type='url'
-  input.oninput=()=>input.setCustomValidity(!input.value||reference(input.value)?'':'Use o link de um vídeo, faixa, artista, álbum ou playlist.')
-  node(details,'p','A fila reúne os links do histórico carregado. Cada pessoa abre o conteúdo no serviço original. Nenhum áudio é retransmitido.')
+  const submit=node(form,'button','Adicionar à fila','primary')
+  submit.type='submit'
+  action(form,'submit',async()=>{
+    const ref=reference(input.value)
+    if (!ref) throw new Error('Invalid reference')
+    await suggest(s,ref,true)
+  })
+  node(details,'p','Cada sugestão publica um link no chat. A fila conta cada pessoa uma vez por link nas mensagens carregadas.')
+  if (location.hostname==='appassets.androidplatform.net')
+    node(details,'p','Abrir outro aplicativo no Android pode encerrar sua chamada.')
+  const status=node(details,'p')
+  status.id='queueStatus'
+  status.setAttribute('role','status')
+  input.oninput=()=>{
+    status.textContent=''
+    input.setCustomValidity(!input.value||reference(input.value)?'':'Use o link de um vídeo, faixa, artista, álbum ou playlist.')
+  }
   node(details,'div').id='queue'
   drawQueue(s)
   input.focus()

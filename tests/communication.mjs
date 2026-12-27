@@ -1,3 +1,4 @@
+import {checkSuggestions} from './sessions.mjs'
 import { strict as assert } from 'node:assert'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
@@ -79,7 +80,7 @@ async function pageFor(width) {
       for (const r of (await live[0].getStats()).values()) {
         if (r.type !== 'inbound-rtp' || r.kind !== 'audio') continue
         const { totalAudioEnergy: energy, totalSamplesDuration: duration } = r
-        if (Number.isFinite(energy) && Number.isFinite(duration)) return { energy, duration, packets:r.packetsReceived, bytes:r.bytesReceived }
+        if (Number.isFinite(energy) && Number.isFinite(duration)) return { energy, duration, packets:r.packetsReceived, bytes:r.bytesReceived, discards:r.packetsDiscarded }
       }
       return null
     }
@@ -181,6 +182,7 @@ async function test() {
   await b.fill('#reference','https://open.spotify.com/album/1234567890123456789012')
   await button(b,'Adicionar à fila').click()
   await visible(a.getByText('Abrir no Spotify'))
+  await checkSuggestions(a,b)
   console.log('Group, community, invitation, role revocation and collaborative link queue')
   for (const width of [1440,1024,768,390]) {
     await b.setViewportSize({width,height:844})

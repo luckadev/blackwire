@@ -16,7 +16,7 @@ WebRTC negocia chaves de transporte entre pares. Use apenas salas confiáveis. U
 
 Nas avaliações até a alpha.3, um espectador que já recebeu a mudança de cargo pode continuar conectado enquanto o aplicativo do apresentador ainda não recebeu a atualização. O teste reproduziu o caso em uma sala isolada. Encerre a transmissão e confirme a saída dos espectadores antes de retirar o cargo de moderação. Uma atualização de código no repositório não altera os instaladores publicados.
 
-A alpha.4 verifica o cargo no cliente espectador ao receber a lista de participantes e ao processar sinais pendentes. Em uma conversa direta, os dois contatos ativos continuam elegíveis conforme as regras do servidor. Em salas coletivas, apenas o proprietário e a moderação podem apresentar. Até que um cliente receba a atualização, a conexão direta pode continuar.
+A alpha.4 pode deixar de processar a lista de participantes quando a consulta de presença falha. O [teste com três clientes](https://github.com/luckadev/blackwire/actions/runs/52152097551/job/161265168111) reproduziu essa condição no código da avaliação. Na [correção da alpha.5](https://github.com/luckadev/blackwire/actions/runs/52152381042/job/161266065386), a presença é opcional. O espectador valida o cargo quando recebe a lista de participantes e quando processa sinais pendentes. Falhas nas leituras essenciais ou na entrega dos eventos ainda podem atrasar o encerramento. Em uma conversa direta, os dois contatos ativos continuam elegíveis conforme as regras do servidor. Em salas coletivas, apenas o proprietário e a moderação podem apresentar. Até que um cliente receba a atualização, a conexão direta pode continuar.
 
 ## Armazenamento
 

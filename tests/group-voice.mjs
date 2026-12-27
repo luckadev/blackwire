@@ -36,6 +36,15 @@ function check(condition) {
 // held by each participant's player. Pin the exact connection objects to check
 // which paths were closed and that the surviving pair was never replaced.
 function observe() {
+  // Observe the actual value at the first play request, before a later UI
+  // update could hide a brief return to full volume.
+  const firstVolume = new WeakMap()
+  const play = HTMLMediaElement.prototype.play
+  HTMLMediaElement.prototype.play = function (...args) {
+    if (this.tagName === 'AUDIO' && !firstVolume.has(this)) firstVolume.set(this, this.volume)
+    return play.apply(this, args)
+  }
+  window.firstVolume = player => firstVolume.get(player)
   const Native = window.RTCPeerConnection
   const all = new Set()
   const pinned = new Map()
@@ -218,11 +227,23 @@ async function revokeLive() {
     await presenter.click('#media [data-join=live]')
     await presenter.locator('#media[data-mode=live]').waitFor()
   }
-  const demote = async () => {
+  const presencePath = '**/rest/v1/presence*'
+  const ownerStatus = viewer.locator('#inbox .person').filter({hasText:labels[0]}).locator('small')
+  const unavailable = route => route.request().method() !== 'GET' ? route.continue() :
+    route.fulfill({status:503, headers:{'access-control-allow-origin':'*'}, json:{message:'Fixture unavailable'}})
+  const demote = async (failPresence = false) => {
     // Keep the roster open to observe the viewer's own Realtime refresh.
     await viewer.click('#members')
     await row(viewer).locator('small').filter({hasText:'Moderação'}).waitFor()
-    await role('Tornar membro')
+    if (failPresence) {
+      phase = 'verify successful membership read and isolated viewer presence 503'
+      await viewer.route(presencePath, unavailable)
+      const response = (path, status) => viewer.waitForResponse(r =>
+        new URL(r.url()).pathname === '/rest/v1/' + path && r.request().method() === 'GET' && r.status() === status)
+      await Promise.all([response('members', 200), response('presence', 503), role('Tornar membro')])
+      console.log('Viewer roster returned 200 while the optional presence request returned 503')
+      phase = 'viewer must process demotion despite the isolated presence 503'
+    } else await role('Tornar membro')
     await row(viewer).locator('small').filter({hasText:'Membro'}).waitFor()
     await viewer.click('#close')
   }
@@ -250,7 +271,8 @@ async function revokeLive() {
   await presenter.route(path, hold)
   try {
     phase = 'viewer observes demotion before the presenter'
-    await demote()
+    await ownerStatus.filter({hasText:'Online'}).waitFor({state:'attached'})
+    await demote(true)
     phase = 'viewer must detach both players and close the revoked live peer'
     await viewer.waitForFunction(() => window.liveClosed(),null,{timeout:6000})
     await delay(500)
@@ -258,13 +280,19 @@ async function revokeLive() {
     check(await viewer.evaluate(() => window.liveClosed()))
     check(await viewer.locator('#media[data-mode=watch]').count() === 1)
     console.log('Viewer closed the revoked live peer before presenter roster refresh')
+    phase = 'unavailable presence must not claim a friend is online or away'
+    await ownerStatus.filter({hasText:'Status desconhecido'}).waitFor({state:'attached'})
+    console.log('Unknown presence displayed independently of the applied role change')
   } finally {
     release()
     await presenter.unroute(path,hold)
+    await viewer.unroute(presencePath, unavailable)
   }
   phase = 'presenter loses live access and is subsequently promoted again'
   await lostAccess()
   await startLive()
+  phase = 'a successful refresh restores the friend status'
+  await ownerStatus.filter({hasText:'Online'}).waitFor({state:'attached'})
   phase = 'the same viewer session receives the newly authorized broadcast'
   await viewer.waitForFunction(() => window.pinLive())
   console.log('New promotion restored live audio and video without rejoining watch')
@@ -389,6 +417,57 @@ async function directLive() {
   console.log('DM recipient with member role presented live audio and video')
 }
 
+// Each listener owns their mix until they leave. A returning speaker gets
+// a new RTCPeerConnection and a new player, not a new volume preference.
+async function peerVolume() {
+  const [a, b, c] = clients
+  const card = (page, i) => page.locator('#media [data-peer]').filter({hasText:labels[i]})
+  const slider = (page, i) => card(page, i).locator('input[type=range]')
+  const verify = async (page, i, volume, initial = volume) => {
+    const levels = await card(page, i).evaluate(el => {
+      const audio = el.querySelector('audio')
+      return [Number(el.querySelector('input[type=range]').value), audio.volume, window.firstVolume(audio)]
+    })
+    check(levels[0] === volume && levels[1] === volume && levels[2] === initial)
+  }
+  const rejoin = async i => {
+    const page = clients[i]
+    await page.click('#media [data-action=leave]')
+    await page.locator('#media[data-mode=idle]').waitFor()
+    for (const other of clients) {
+      if (other !== page) await card(other, i).waitFor({state:'detached'})
+    }
+    await page.click('#media [data-join=voice]')
+    await waitForPaths(3, 48000)
+  }
+
+  phase = 'set independent listener levels for the same speaker'
+  await slider(a, 1).press('Home')
+  await slider(c, 1).press('Home')
+  for (let i = 0; i < 5; i++) await slider(c, 1).press('ArrowRight')
+  await verify(a, 1, 0, 1)
+  await verify(c, 1, 0.25, 1)
+  await verify(b, 0, 1)
+  await verify(a, 2, 1)
+
+  phase = 'rejoin the speaker and observe all six new or retained audio paths'
+  await rejoin(1)
+  phase = 'a returning speaker must stay silent from the first play request'
+  await verify(a, 1, 0)
+  await verify(c, 1, 0.25)
+  await verify(a, 2, 1)
+  console.log('Returning speaker retained independent listener volumes of zero and one quarter before playback')
+
+  phase = 'leaving resets only the departing listener volume preferences'
+  await rejoin(0)
+  await verify(a, 1, 1)
+  await verify(a, 2, 1)
+  await verify(c, 1, 0.25)
+  await slider(c, 1).press('End')
+  await verify(c, 1, 1, 0.25)
+  console.log('Rejoining listener returned to full volume while the other listener kept the same mix')
+}
+
 async function run() {
   check(process.env.BW_FIXTURES === '1' && process.env.GITHUB_ACTIONS === 'true')
   const html = await readFile('dist/index.html', 'utf8')
@@ -402,6 +481,7 @@ async function run() {
   await setup()
   phase = 'six connected voice directions'
   await waitForPaths(3, 48000)
+  await peerVolume()
   phase = 'six active inbound audio streams'
   await measure(3)
 

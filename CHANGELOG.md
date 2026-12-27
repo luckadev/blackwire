@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.1.0-alpha.5
+
+* Ao assistir a uma live, o aplicativo aplica a perda de permissão do apresentador mesmo se não conseguir consultar quem está online. A lista de membros ainda precisa chegar. Encerre a transmissão antes de mudar cargos.
+* O volume de cada pessoa permanece como você escolheu se ela sair e voltar ou a conexão for refeita. A escolha dura até você sair da chamada. Em aparelhos compatíveis, o diagnóstico mostra os pacotes de voz descartados pelo receptor.
+* Escolha a qualidade da câmera e da tela antes ou durante uma chamada. **Ocultar prévia** mantém a câmera ligada e a outra pessoa continua vendo você. Use **Desligar câmera** para parar o envio. A captura de tela está disponível apenas nas plataformas compatíveis.
+* Sessions agrupa links de YouTube e Spotify por número de pessoas que os sugeriram nas mensagens carregadas. **Também sugerir no chat** envia uma referência visível na conversa. A reprodução continua no serviço original. Abrir outro aplicativo no Android pode encerrar a chamada.
+* Para avaliar no Android, procure **BLACKWIRE A5**. A chave de teste é descartável. Esta instalação não migra contas das anteriores. No Windows, feche o aplicativo antes de instalar na mesma pasta. O EXE não tem assinatura Authenticode reconhecida e o sistema pode mostrar um alerta.
+
 ## 0.1.0-alpha.4
 
 * Quem assiste a uma live encerra a conexão com o apresentador quando o aplicativo recebe a perda de permissão. Encerre a transmissão antes de mudar cargos. A entrega da atualização depende da rede.

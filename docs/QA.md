@@ -1,12 +1,12 @@
 # Avaliação manual
 
-TAG v0.1.0-alpha.4
+TAG v0.1.0-alpha.5
 
 RESULT PENDING
 
 O fluxo evaluation.yml requer testes automatizados verdes e destina-se à avaliação. A publicação com identidade Android permanente continua separada. Não há evidência de escuta humana ou de teste nos aparelhos de referência. Ao validar outra versão, atualize a tag e registre TESTED_SHA conforme [RELEASING.md](RELEASING.md).
 
-No Android, **BLACKWIRE A4** usa o pacote com final .alpha4.test e tem sessão própria. As três instalações anteriores mantêm seus perfis. No Windows, feche o cliente antes de instalar na mesma pasta.
+No Android, **BLACKWIRE A5** usa o pacote com final .alpha5.test e tem sessão própria. As quatro instalações anteriores mantêm seus perfis. No Windows, feche o cliente antes de instalar na mesma pasta.
 
 Use duas contas de teste e autorização explícita dos participantes. Não grave áudio, vídeo ou tela para produzir evidência. Registre versão e modelo, rede e resultado com contadores agregados. Não anexe conversas, contas, IPs ou chaves.
 
@@ -19,6 +19,13 @@ Use duas contas de teste e autorização explícita dos participantes. Não grav
 5. Se só o texto funcionar, registre a mensagem de erro, o tipo de rede e se a mídia conectou. No Android, mantenha a chamada em primeiro plano. Sair da conta ou apagar dados perde o acesso de convidado.
 
 Para testar o EXE de avaliação, lembre que a desinstalação pode preservar o perfil WebView2. O APK de teste não pode receber uma atualização com outra chave. Em dispositivo compartilhado, saia da conta antes de remover o cliente. Testes de live, moderação e criação de comunidade exigem conta permanente apta.
+
+### Controles da alpha.5
+
+1. Ajuste o volume da outra pessoa para zero. Peça que ela saia e volte. O volume deve continuar em zero. Aumente o volume gradualmente e confirme que ouve a voz. Registre os descartes de voz se o aparelho informar a medida.
+2. Com o vídeo ligado, escolha **Economia** e depois **Ocultar prévia**. Você deve continuar vendo o aviso de câmera ligada. A outra pessoa deve ver sua imagem. Teste separadamente **Desligar câmera** e confirme que o indicador do sistema desapareceu. No Windows, pare também o compartilhamento durante um ajuste.
+3. Cada pessoa adiciona um link autorizado diferente em **Sessions**. Use **Também sugerir no chat** no link da outra pessoa. Confirme a referência publicada e o novo total nas duas contas. Não abra serviços externos durante a chamada no Android.
+4. Em uma sala de teste sem conteúdo privado, use duas contas com permissão para organizar a live e uma para assistir. Confirme que o rebaixamento do apresentador encerra a conexão quando a nova lista de membros chega. Fora do teste, sempre encerre antes de mudar o cargo.
 
 ### Matriz para distribuição
 

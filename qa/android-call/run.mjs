@@ -308,6 +308,37 @@ async function test(){
     const back=await sample(true)
     assert.ok(back.every(r=>r.rms>0.001))
     await observeContinuity([a,b])
+    phase('Adjust the active Android camera without replacing the track or the connection')
+    const local='video[aria-label="Prévia local"]'
+    await b.evaluate(css=>{
+      window.profileTrack=document.querySelector(css).srcObject.getVideoTracks()[0]
+      window.profilePeer=window.labPeer()
+    },local)
+    await b.click('#media .bw-quality summary')
+    const quality='#media [data-quality=camera]'
+    await b.selectOption(quality,'economy')
+    await b.waitForFunction(css=>!document.querySelector(css).hasAttribute('aria-busy'),quality,{timeout:12000})
+    const settings=await b.evaluate(css=>{
+      const {width,height,frameRate}=window.profileTrack.getSettings()
+      return {width,height,frameRate,choice:document.querySelector(css).value}
+    },quality)
+    console.log('Android camera after choosing economy',settings)
+    assert.equal(settings.choice,'economy')
+    assert.ok(Math.max(settings.width,settings.height)<=480&&Math.min(settings.width,settings.height)<=270&&settings.frameRate<=12)
+    phase('Detach just the local Android preview and verify reception in both directions')
+    await b.click('[data-action=preview]')
+    assert.ok(await b.evaluate(css=>{
+      const video=document.querySelector(css),track=window.profileTrack
+      return video.hidden&&!video.srcObject&&track.readyState==='live'&&track.enabled&&
+        window.profilePeer===window.labPeer()&&window.labPeer().getSenders().some(s=>s.track===track)
+    },local))
+    const hidden=await sample(true)
+    assert.ok(hidden.every(r=>r.rms>0.001))
+    await b.click('[data-action=preview]')
+    await b.waitForFunction(css=>{
+      const video=document.querySelector(css)
+      return !video.hidden&&video.videoWidth>0&&video.srcObject?.getVideoTracks()[0]===window.profileTrack
+    },local,{timeout:12000})
   }
   phase('Leave from Android and verify the two real peers close')
   await b.click('[data-action=leave]')

@@ -1,3 +1,4 @@
+import {beforeCapture,cameraQuality,displayQuality} from './quality.mjs'
 import { strict as assert } from 'node:assert'
 import {checkMeter, checkSwitch} from './devices.mjs'
 import { checkCameras, guardViewer, failCamera } from './cameras.mjs'
@@ -179,6 +180,11 @@ async function longInterruption(pages, configure) {
     r.active[0].signaling === 'stable' && ['offer','answer'].includes(r.active[0].local) &&
     ['offer','answer'].includes(r.active[0].remote) && r.active[0].local !== r.active[0].remote
   assert.ok(initial.every(connected), 'No established pair before extended loss')
+  // Keep the two local mixes distinct across real ICE replacement.
+  const volume = p => p.locator(peer+' input[type=range]')
+  await volume(pages[0]).press('Home')
+  await volume(pages[1]).press('Home')
+  for (let i=0;i<5;i++) await volume(pages[1]).press('ArrowRight')
   const start = performance.now()
   const elapsed = () => Math.round(performance.now() - start)
   let interruptedAt, negotiatedAt
@@ -219,13 +225,30 @@ async function longInterruption(pages, configure) {
   const restoredAt = elapsed()
   const first = await Promise.all(pages.map(p => progress(p, 'camera')))
   const receiveMs = elapsed() - restoredAt
+  const beforeMix = await audio()
+  await delay(1300)
+  const afterMix = await audio()
+  for (const [i,p] of pages.entries()) {
+    const expected = [0,0.25][i]
+    assert.equal(Number(await volume(p).inputValue()),expected)
+    assert.equal(await p.locator(peer+' audio').evaluate(el=>el.volume),expected)
+    const packets = afterMix[i].packets - beforeMix[i].packets
+    const energy = afterMix[i].energy - beforeMix[i].energy
+    const duration = afterMix[i].duration - beforeMix[i].duration
+    console.log('After peer replacement and before raising volume',{expected,packets,energy,duration})
+    assert.ok(packets>0)
+    await volume(p).press('End')
+    assert.equal(await p.locator(peer+' audio').evaluate(el=>el.volume),1)
+  }
+  // Require positive audio energy at both receivers after the listener restores volume.
   const levels = await Promise.all(pages.map(p => level(p)))
   const last = await Promise.all(pages.map((p,i) => progress(p, 'camera', first[i].frames)))
   const restored = await probe()
   assert.ok(restored.every(connected) && restored.every(negotiated))
   for (const [i,r] of restored.entries()) {
     assert.ok(r.history.at(-1).ice.includes('checking'), 'No ICE checks on replacement pair')
-    assert.ok(levels[i] > 0.0001 && last[i].samples > first[i].samples && last[i].audio > first[i].audio)
+    assert.ok(levels[i] > 0.0001, 'Expected non-silent sound after raising volume on receiver '+i)
+    assert.ok(last[i].samples > first[i].samples && last[i].audio > first[i].audio)
     assert.ok(last[i].videoBytes > first[i].videoBytes && last[i].frames > first[i].frames)
   }
   console.log('Extended loss recovery on both receivers', JSON.stringify({
@@ -295,6 +318,9 @@ async function networkLab(pages) {
 export async function verifyMedia({ a, b }) {
   try {
     await checkMeter(a)
+    assert.equal(await a.locator('#media [data-quality=camera]').count(),1,
+      'Missing pre-call quality choice before opening the camera')
+    await beforeCapture(a)
     await Promise.all([a,b].map(observePlayer))
     const interrupt = await networkLab([a,b])
     const started = performance.now()
@@ -312,6 +338,12 @@ export async function verifyMedia({ a, b }) {
       await page.locator(peer+' output').filter({
         hasText:/Amostras de voz substituídas [<0-9,]+% · Buffer de voz [0-9]+ ms/
       }).waitFor({timeout:12000})
+      if (await page.evaluate(async()=>Number.isSafeInteger((await window.inboundAudio())?.discards))) {
+        await page.locator(peer+' output').filter({
+          hasText:/[0-9]+ pacotes? de voz descartados? no intervalo/
+        }).waitFor({timeout:12000})
+        console.log('Audio receiver reported interval packet discards separately from loss')
+      }
     }
     console.log('Both peers displayed interval voice metrics during audio-only playback')
     await pauseAndResume(b,'none')
@@ -361,6 +393,7 @@ export async function verifyMedia({ a, b }) {
     const upgraded = await progress(b, 'camera')
     console.log('Voice upgraded to camera, remote decode', upgraded)
     await playback([a,b],['none','camera'])
+    await cameraQuality(a,b,{progress,level,press})
     await checkCameras(a,b,{progress,level,press})
     await progress(b, 'none')
     await playback([a,b],['none','none'])
@@ -383,13 +416,14 @@ export async function verifyMedia({ a, b }) {
     const next = await progress(b, 'screen', first.frames)
     assert.ok(next.videoBytes > first.videoBytes)
     console.log('Display capture fixture, decoded frames after source change', next.frames - first.frames)
-    await control(a, 'screen').click()
-    await progress(b, 'none')
+    await displayQuality(a,b,next,{progress,level})
     assert.equal(await a.locator(root + ' .bw-peer:not([data-peer]) video').evaluate(el => el.srcObject === null), true)
     await Promise.all([leave(a), leave(b)])
 
     await guardViewer(b)
     await enter(b, 'watch')
+    assert.equal(await b.locator('[data-quality]').count(),0)
+    assert.equal(await control(b,'preview').count(),0)
     assert.equal(await control(b, 'mic').count(), 0)
     assert.equal(await control(b, 'test-mic').count(), 0)
     assert.equal(await b.locator('#media select[data-device=audioinput]').count(),0)

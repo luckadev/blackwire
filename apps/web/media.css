@@ -95,7 +95,7 @@
   .bw-controls > button { flex: 1 1 42%; }
 }
 
-.bw-sound {
+:is(.bw-sound, .bw-quality) {
   margin-top: .65rem;
   border: 1px solid #303030;
   background: #101010;
@@ -103,12 +103,12 @@
   font-size: .84rem;
   color: #ededed;
 }
-.bw-sound summary {
+:is(.bw-sound, .bw-quality) summary {
   cursor: pointer;
   font-weight: 600;
   padding: .7rem .8rem;
 }
-.bw-sound[open] summary { border-bottom: 1px solid #303030; }
+:is(.bw-sound, .bw-quality)[open] summary { border-bottom: 1px solid #303030; }
 .bw-pickers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
@@ -122,11 +122,11 @@
 .bw-meter meter::-webkit-meter-bar { background: #333; border: 0; }
 .bw-meter meter::-webkit-meter-optimum-value { background: #f4f4f4; }
 .bw-meter span { font-size: .8rem; color: #c9c9c9; }
-.bw-sound p:not(:empty) { padding: 0 .8rem .6rem; }
-.bw-sound p:empty { display:none; }
-.bw-sound [data-action="default-output"] { margin: 0 .8rem .7rem; }
+:is(.bw-sound, .bw-quality) p:not(:empty) { padding: 0 .8rem .6rem; }
+:is(.bw-sound, .bw-quality) p:empty { display:none; }
+:is(.bw-sound, .bw-quality) [data-action="default-output"] { margin: 0 .8rem .7rem; }
 @media (pointer:coarse) {
-  .bw-sound summary { min-height: 44px; }
+  :is(.bw-sound, .bw-quality) summary { min-height: 44px; }
 }
 
 .bw-camera-picker {
@@ -152,4 +152,15 @@
 @media (max-width: 38rem) {
   .bw-camera-picker :is(button,label) { flex-basis: 100%; }
   .bw-camera-picker select { min-height: 44px; font-size: 1rem; }
+}
+
+.bw-quality { overflow-wrap: anywhere; }
+.bw-quality .bw-hint { color: #b5b5b5; }
+.bw-capture { color: #f5f5f5; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.bw-quality select { text-overflow: ellipsis; padding-inline: .5rem; }
+.bw-quality select[aria-busy="true"] { cursor: progress; }
+.bw-quality :is(select,summary):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.bw-media [data-action="preview"] { margin-inline-start: auto; font-size: .8rem; }
+@media (pointer:coarse) {
+  .bw-quality select { min-height: 44px; font-size: 1rem; }
 }

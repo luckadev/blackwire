@@ -13,3 +13,21 @@ A alpha.4 permite cancelar também enquanto os transmissores ainda estão soltan
 O [controle](../apps/web/camera.js) usa [restrições exatas de captura](https://www.w3.org/TR/mediacapture-streams/#dom-constraindomstringparameters-exact) e confere a fonte entregue antes de habilitá-la. Identificadores de dispositivos e nomes das fontes não fazem parte da sinalização. A faixa fica desativada até que todos os transmissores ativos concluam a [substituição](https://www.w3.org/TR/webrtc/#dom-rtcrtpsender-replacetrack). O cliente descarta permissões concedidas após o cancelamento.
 
 O [teste com câmeras virtuais](../tests/cameras.mjs) verifica que a faixa anterior termina e que novos quadros chegam à outra ponta com o mesmo par WebRTC. Os [testes unitários](../tests/camera.test.js) exercitam seleção, cancelamento e falhas de troca. As verificações em [câmeras físicas](QA.md) continuam pendentes.
+
+## Qualidade de vídeo na alpha.5
+
+As opções a seguir ainda não estão nos instaladores da alpha.4. Abra **Qualidade de vídeo e tela** antes de entrar ou durante a chamada. Se o sistema só oferecer a câmera, procure **Qualidade da câmera**. Escolher um perfil antes de entrar não aciona os sensores. Quem apenas assiste à live não tem controles de captura.
+
+| Perfil | Câmera | Tela |
+|---|---|---|
+| Poucos dados | 320 × 180 a 10 fps | 640 × 360 a 5 fps |
+| Economia | 480 × 270 a 12 fps | 960 × 540 a 10 fps |
+| Equilibrado | 960 × 540 a 24 fps | 1280 × 720 a 15 fps |
+| Mais detalhes | 1280 × 720 a 24 fps | 1920 × 1080 a 12 fps |
+| Mais movimento | 640 × 360 a 30 fps | 1280 × 720 a 30 fps |
+
+O aplicativo começa em **Equilibrado**. Os dois primeiros perfis pedem limites de tamanho e de quadros por segundo. Os outros indicam preferências. A orientação do aparelho pode inverter a largura e a altura. **Captura atual** mostra os valores que o sistema informa para a faixa local. A conexão, o conteúdo e o aparelho de quem recebe influenciam a imagem entregue. Os perfis não garantem uma taxa de dados ou de quadros. Cada conversa mantém suas escolhas em memória enquanto está aberta.
+
+O ajuste usa [applyConstraints](https://www.w3.org/TR/mediacapture-streams/#dom-mediastreamtrack-applyconstraints) na mesma faixa. O cliente mantém a seleção da câmera e informa se o sistema recusar a mudança. Você ainda pode parar de compartilhar durante o ajuste. A [captura de tela](https://www.w3.org/TR/screen-capture/#dom-mediadevices-getdisplaymedia) requer uma nova escolha no seletor do sistema a cada início. O aplicativo pede somente a imagem. A captura de tela no Android e o áudio do sistema continuam pendentes.
+
+**Ocultar prévia** retira sua imagem apenas da sua tela. A outra pessoa continua recebendo o vídeo e o aviso **Câmera ligada** fica visível. Para interromper o envio, use **Desligar câmera**. Para encerrar a apresentação, use **Parar transmissão da tela**.

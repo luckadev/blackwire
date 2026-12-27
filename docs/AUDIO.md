@@ -38,3 +38,9 @@ Abaixo de cada participante, o cliente usa os [contadores WebRTC](https://www.w3
 * **Buffer de voz** mostra quantos milissegundos, em média, as amostras aguardaram na fila que compensa a variação da chegada dos pacotes. O cálculo divide a variação de [jitterBufferDelay](https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-jitterbufferdelay) pela de `jitterBufferEmittedCount` e converte segundos em milissegundos. O tempo total de uma fala até o outro aparelho inclui outras etapas.
 
 O painel omite a medida se faltar um contador necessário ou se o denominador for zero. Uma nova origem, mais de um fluxo de áudio recebido no mesmo par ou um intervalo superior a oito segundos exigem outra leitura. Identificadores ficam na memória do cliente. Os números ajudam a investigar falhas. A confirmação da qualidade exige escuta.
+
+## Volume e descartes na alpha.5
+
+Na alpha.4, se uma pessoa sair e voltar, confira o controle de volume dela. Ele pode voltar a 100%. Na alpha.5, o volume individual continua valendo mesmo se o aplicativo precisar recriar a conexão. A reprodução começa no volume que você escolheu, inclusive se estiver em zero. Quando você sair da chamada, suas preferências de volume dessa chamada serão apagadas.
+
+O painel também indica quantos pacotes de voz chegaram cedo ou tarde demais para a reprodução no intervalo medido. O cálculo usa a variação de [packetsDiscarded](https://www.w3.org/TR/webrtc-stats/#dom-rtcinboundrtpstreamstats-packetsdiscarded). Só aparece com dois valores válidos do mesmo fluxo. A perda na rede e as amostras substituídas têm contadores próprios. Não some as três medidas. Se a voz falhar durante o vídeo, experimente **Desligar câmera** e confirme com a outra pessoa se houve melhora.

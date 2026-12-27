@@ -1,3 +1,4 @@
+import {qualityPanel,videoConstraints} from './quality.js'
 import {cameraConstraints, cameraPanel, selectedCamera, swapVideo} from './camera.js'
 import {audioPanel, constraints, lockOutput, route, sendEnabled, swapInput} from './audio.js'
 
@@ -6,8 +7,6 @@ const RTC_CONFIG = {
   iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }],
   bundlePolicy: 'max-bundle'
 }
-const CAMERA = { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24 } }
-const DISPLAY = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15, max: 30 } }
 const MODES = {
   voice: 'Entrar por voz', video: 'Entrar com vídeo',
   live: 'Transmitir ao vivo', watch: 'Assistir à live'
@@ -146,9 +145,14 @@ export function voiceWindow() {
     }
     if (!audio?.id || !valid(audio.timestamp)) return ''
     const { id, timestamp, totalSamplesReceived, concealedSamples,
-      jitterBufferDelay, jitterBufferEmittedCount } = audio
+      jitterBufferDelay, jitterBufferEmittedCount, packetsDiscarded } = audio
+    if (last?.id === id && timestamp < last.timestamp) {
+      // An older snapshot must not move the baseline back and count an interval twice.
+      previous = last
+      return ''
+    }
     previous = { id, timestamp, totalSamplesReceived, concealedSamples,
-      jitterBufferDelay, jitterBufferEmittedCount }
+      jitterBufferDelay, jitterBufferEmittedCount, packetsDiscarded }
     if (!last || last.id !== id || timestamp <= last.timestamp || timestamp - last.timestamp > 8000) return ''
 
     const delta = key => valid(last[key]) && valid(previous[key]) && previous[key] >= last[key]
@@ -164,6 +168,12 @@ export function voiceWindow() {
       parts.push('Amostras de voz substituídas ' + percent + '%')
     }
     if (emitted > 0 && valid(delay)) parts.push('Buffer de voz ' + Math.round(delay * 1000 / emitted) + ' ms')
+    // A packet can arrive but miss its playout window. Don't add these to packetsLost.
+    if (Number.isSafeInteger(packetsDiscarded) && Number.isSafeInteger(last.packetsDiscarded)) {
+      const discarded = delta('packetsDiscarded')
+      if (valid(discarded)) parts.push(discarded === 1 ? '1 pacote de voz descartado no intervalo' :
+        discarded + ' pacotes de voz descartados no intervalo')
+    }
     return parts.join(' · ')
   }
 }
@@ -191,19 +201,23 @@ async function sample(p) {
 
 export function createMedia({ root, userId, send, notify, label, canLive = false, canPresent = () => false }) {
   const audioState = { input:'', output:'' }
-  let panel
+  const quality = { camera:'balanced', screen:'balanced' }
+  let panel, picture
   let current = null
   let destroyed = false
   root.classList.add('bw-media')
 
   function configure(call) {
     panel?.dispose()
+    picture?.dispose()
     panel = audioPanel({root, call, state:audioState, changeInput, notify, explain:mediaError})
+    picture = qualityPanel(root,call,quality)
   }
 
   function idle() {
     panel?.dispose()
-    panel = null
+    picture?.dispose()
+    panel = picture = null
     root.replaceChildren()
     root.dataset.mode = 'idle'
     if (destroyed) return
@@ -338,6 +352,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       // Audio must be playable even while the remote camera has sent nothing.
       p.audio = node('audio', p.card)
       p.audio.muted = true
+      // A reconnect replaces the player. Restore this listener's mix before playback.
+      p.audio.volume = c.volumes.get(p.id) ?? 1
       p.audio.setAttribute('aria-label', 'Áudio de ' + name)
       p.video = video(p.card, null, true)
       route(c,p,audioState.output).then(ok => {
@@ -346,9 +362,13 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       p.video.setAttribute('aria-label', 'Mídia de ' + name)
       const controls = node('div', p.card, null, 'bw-row')
       const volume = node('input', controls)
-      Object.assign(volume, { type: 'range', min: '0', max: '1', step: '0.05', value: '1' })
+      Object.assign(volume, { type: 'range', min: '0', max: '1', step: '0.05', value: String(p.audio.volume) })
       volume.setAttribute('aria-label', 'Volume de ' + name)
-      volume.oninput = () => { p.audio.volume = Number(volume.value) }
+      volume.oninput = () => {
+        if (!isCurrent(c, p)) return
+        p.audio.volume = Number(volume.value)
+        c.volumes.set(p.id, p.audio.volume)
+      }
       const blocked = new Set()
       const play = button(controls, 'Ativar reprodução', 'play', () => {
         if (!isCurrent(c,p)) return
@@ -615,12 +635,19 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       c.screen.disabled = !!(c.capturing || c.videoTask)
     }
     c.local.hidden = !c.video
-    if ((c.preview.srcObject?.getVideoTracks()[0] || null) !== c.video) {
-      c.preview.srcObject = c.video ? new MediaStream([c.video]) : null
+    const hide = c.source === 'camera' && c.hidePreview
+    const shown = hide ? null : c.video
+    c.preview.hidden = !!hide
+    c.previewButton.hidden = c.source !== 'camera' || !c.video
+    c.previewButton.textContent = hide ? 'Mostrar prévia' : 'Ocultar prévia'
+    if ((c.preview.srcObject?.getVideoTracks()[0] || null) !== shown) {
+      c.preview.srcObject = shown ? new MediaStream([shown]) : null
     }
-    c.notice.textContent = c.source === 'screen' ? 'Você está compartilhando a tela' : 'Sua câmera'
+    c.notice.textContent = c.source === 'screen' ? 'Você está compartilhando a tela' :
+      hide ? 'Câmera ligada · prévia oculta' : 'Sua câmera'
     c.notice.dataset.source = c.source
     c.syncCamera()
+    picture?.sync()
   }
 
   function onMicEnded(c,track) {
@@ -709,8 +736,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       } else updateControls(c)
       // Start display capture inside the click gesture. Never request system audio.
       const stream = source === 'screen'
-        ? await navigator.mediaDevices.getDisplayMedia({ video: DISPLAY, audio: false })
-        : await navigator.mediaDevices.getUserMedia({ video: cameraConstraints(CAMERA,choice), audio: false })
+        ? await navigator.mediaDevices.getDisplayMedia({ video: videoConstraints('screen',quality.screen), audio: false })
+        : await navigator.mediaDevices.getUserMedia({ video: cameraConstraints(videoConstraints('camera',quality.camera),choice), audio: false })
       if (request !== c.capturing || !active(c)) return stop(stream)
       // The permission request is over. Hide its cancel button immediately,
       // including while an asynchronous sender is still attaching the track.
@@ -791,7 +818,13 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     c.grid = node('div', root, null, 'bw-grid')
     if (c.mode !== 'watch') {
       c.local = node('div', c.grid, null, 'bw-peer')
-      c.notice = node('strong', c.local)
+      const header = node('div', c.local, null, 'bw-row')
+      c.notice = node('strong', header)
+      c.previewButton = button(header, 'Ocultar prévia', 'preview', () => {
+        if (!active(c) || c.source !== 'camera' || !c.video) return
+        c.hidePreview = !c.hidePreview
+        updateControls(c)
+      })
       c.preview = video(c.local, null, true)
       c.preview.setAttribute('aria-label', 'Prévia local')
       updateControls(c)
@@ -803,11 +836,13 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     if (current || destroyed || !Object.hasOwn(MODES, mode) || (mode === 'live' && !canLive)) return
     const c = {
       session: crypto.randomUUID(), mode, starting: true, registered: false,
-      blocked: new Set(), peers: new Map(), incoming: new Map(), early: [], failures: 0, abort: new AbortController(),
+      volumes: new Map(), blocked: new Set(), peers: new Map(), incoming: new Map(),
+      early: [], failures: 0, abort: new AbortController(),
       audio: null, video: null, source: 'none', deaf: false, muted: false, ptt: false, holding: false
     }
     panel?.dispose()
-    panel = null
+    picture?.dispose()
+    panel = picture = null
     current = c
     window.addEventListener('pagehide', leave, { once: true, signal: c.abort.signal })
     root.dataset.mode = 'joining'
@@ -818,7 +853,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     if (mode !== 'watch') {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          audio: constraints(audioState.input), video: mode === 'voice' ? false : CAMERA
+          audio: constraints(audioState.input), video: mode === 'voice' ? false : videoConstraints('camera',quality.camera)
         })
         if (current !== c) return stop(stream)
         c.audio = stream.getAudioTracks()[0]
@@ -907,7 +942,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
   function destroy() {
     destroyed = true
     panel?.dispose()
-    panel = null
+    picture?.dispose()
+    panel = picture = null
     root.replaceChildren()
     return leave()
   }
