@@ -1,4 +1,5 @@
-import {qualityPanel,videoConstraints} from './quality.js'
+import {canProject,projectScreen,stopVideo,isProjected} from './projection.js'
+import {browserDisplay,qualityPanel,videoConstraints} from './quality.js'
 import {cameraConstraints, cameraPanel, selectedCamera, swapVideo} from './camera.js'
 import {audioPanel, constraints, lockOutput, route, sendEnabled, swapInput} from './audio.js'
 
@@ -42,7 +43,7 @@ function video(parent, stream, muted) {
   return el
 }
 function stop(stream) {
-  stream?.getTracks().forEach(track => track.stop())
+  stream?.getTracks().forEach(track => stopVideo(track))
 }
 function compatible(local, remote) {
   if (local === 'watch') return remote === 'live'
@@ -664,7 +665,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     if (c.requestHint.textContent !== hint) c.requestHint.textContent = hint
     c.requestHint.hidden = !hint
     c.local.hidden = !c.video || !!request?.attaching
-    const hide = c.source === 'camera' && c.hidePreview
+    // Rendering our own projection would recursively include the preview.
+    const hide = (c.source === 'camera' && c.hidePreview) || isProjected(c.video)
     const shown = hide || c.local.hidden ? null : c.video
     c.preview.hidden = !!hide
     c.previewButton.hidden = c.source !== 'camera' || !c.video
@@ -714,7 +716,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
 
   async function changeVideo(c, track, source, request) {
     if (!active(c) || c.mode === 'watch' || c.videoTask) {
-      track?.stop()
+      stopVideo(track)
       return false
     }
     // Attaching a source may wait on several senders. The new track stays
@@ -761,7 +763,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     if (request.attaching) {
       if (request.source !== source) return
       request.cancelled = true
-      c.video?.stop()
+      stopVideo(c.video)
       updateControls(c)
       return
     }
@@ -770,6 +772,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     const cut = source === 'camera' && request.source === 'screen' && c.source === 'camera'
     if (request.source !== source && !cut) return
     c.capturing = null
+    request.projection?.abort()
     if (cut) changeVideo(c,null,'none')
     else updateControls(c)
     const message = cut ? 'Câmera desligada. Pedido de tela cancelado.' :
@@ -812,9 +815,16 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
         }
       } else updateControls(c)
       // Start display capture inside the click gesture. Never request system audio.
-      const stream = source === 'screen'
-        ? await navigator.mediaDevices.getDisplayMedia({ video: videoConstraints('screen',quality.screen), audio: false })
-        : await navigator.mediaDevices.getUserMedia({ video: cameraConstraints(videoConstraints('camera',quality.camera),choice), audio: false })
+      let stream
+      if (source === 'screen' && canProject()) {
+        request.projection = new AbortController()
+        stream = await projectScreen(request.projection.signal)
+      } else if (source === 'screen') {
+        if (!browserDisplay()) throw new DOMException('Tela indisponível','NotSupportedError')
+        stream = await navigator.mediaDevices.getDisplayMedia({ video: videoConstraints('screen',quality.screen), audio: false })
+      } else {
+        stream = await navigator.mediaDevices.getUserMedia({ video: cameraConstraints(videoConstraints('camera',quality.camera),choice), audio: false })
+      }
       if (request !== c.capturing || !active(c)) return stop(stream)
       // The permission request is over. Hide its cancel button immediately,
       // including while an asynchronous sender is still attaching the track.
@@ -875,9 +885,16 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       window.addEventListener('blur', () => hold(false), { signal: c.abort.signal })
       document.addEventListener('visibilitychange', () => hold(false), { signal: c.abort.signal })
       c.camera = button(controls, '', 'camera', () => capture(c, 'camera'))
-      if (navigator.mediaDevices.getDisplayMedia) {
-        c.screen = button(controls, '', 'screen', () => capture(c, 'screen'))
+      const addScreen = () => {
+        if (c.screen || current !== c || (!canProject() && !browserDisplay())) return
+        c.screen = button(controls, '', 'screen', event => {
+          if (canProject() && !event.isTrusted && !c.capturing && c.source !== 'screen') return
+          capture(c, 'screen')
+        })
+        if (c.requestHint) updateControls(c)
       }
+      addScreen()
+      if (!c.screen) window.addEventListener('blackwire-projection-ready',addScreen,{signal:c.abort.signal})
     }
     if (c.mode !== 'live') {
       const deaf = button(controls, 'Silenciar saída', 'deafen', () => {
@@ -1027,8 +1044,9 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     clearInterval(c.heartbeat)
     clearInterval(c.monitor)
     c.abort.abort()
+    c.capturing?.projection?.abort()
     c.audio?.stop()
-    c.video?.stop()
+    stopVideo(c.video)
     if (c.preview) c.preview.srcObject = null
     for (const p of c.peers.values()) drop(c, p)
     idle()

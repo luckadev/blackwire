@@ -1,3 +1,5 @@
+import {stopVideo} from './projection.js'
+
 // Device IDs are scoped to the current capture. Never store them or include
 // labels, identifiers or camera orientation in signaling or diagnostics.
 export function cameraConstraints(base, choice) {
@@ -22,16 +24,16 @@ export function selectedCamera(track, choice) {
 export async function swapVideo(c, next, canPublish = () => true) {
   if (next) next.enabled = false
   if (c.abort.signal.aborted || c.mode === 'watch') {
-    next?.stop()
+    stopVideo(next)
     return false
   }
   const previous = c.video
   if (previous) {
     previous.onended = null
-    previous.stop()
+    stopVideo(previous)
   }
   c.video = next
-  const discard = () => next?.stop()
+  const discard = () => stopVideo(next)
   c.abort.signal.addEventListener('abort',discard,{once:true})
   const results = await Promise.all([...c.peers].map(async ([id,p]) => {
     const sender = p.senders.video

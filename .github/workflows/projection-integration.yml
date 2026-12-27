@@ -1,0 +1,13 @@
+name: Android projection checks
+on:
+  push:
+    branches: [qa/projection-android]
+permissions:
+  contents: read
+jobs:
+  communication:
+    uses: ./.github/workflows/verify.yml
+  clients:
+    uses: ./.github/workflows/native.yml
+  android:
+    uses: ./.github/workflows/android-call.yml

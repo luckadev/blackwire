@@ -39,6 +39,12 @@ export async function tuneTrack(track,source,key,isCurrent) {
   }
 }
 
+// On the packaged Android origin the foreground service owns the
+// projection size and cadence. Do not expose browser-only profile controls.
+export function browserDisplay() {
+  return location.hostname !== 'appassets.androidplatform.net' && !!navigator.mediaDevices?.getDisplayMedia
+}
+
 export function qualityPanel(root,call,state) {
   const devices = navigator.mediaDevices
   if (call?.mode === 'watch' || !devices?.getUserMedia) return
@@ -53,7 +59,7 @@ export function qualityPanel(root,call,state) {
   }
   const panel = add(root,'details')
   panel.className = 'bw-quality'
-  add(panel,'summary',devices.getDisplayMedia ? 'Qualidade de vídeo e tela' : 'Qualidade da câmera')
+  add(panel,'summary',browserDisplay() ? 'Qualidade de vídeo e tela' : 'Qualidade da câmera')
   const options = add(panel,'div')
   options.className = 'bw-pickers'
   const tip = add(panel,'p','Os valores são pedidos ao sistema. A imagem recebida pode variar com a conexão.')
@@ -120,7 +126,7 @@ export function qualityPanel(root,call,state) {
     controls.push(sync)
   }
   addSource('camera','Câmera')
-  if (devices.getDisplayMedia) addSource('screen','Tela')
+  if (browserDisplay()) addSource('screen','Tela')
   let last
   function sync() {
     if (disposed) return
