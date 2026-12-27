@@ -26,16 +26,19 @@ work="$(mktemp -d "${RUNNER_TEMP:?}/blackwire-android.XXXXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/classes" "$work/dex" "$root/artifacts"
 
+manifest="$dir/AndroidManifest.xml"
 package=io.github.luckadev.blackwire
 name=Blackwire-Android-universal
 if [[ $mode = test ]]; then
-  package+=.test
+  package+=.alpha2.test
+  manifest="$work/AndroidManifest.xml"
+  sed 's/android:label="BLACKWIRE Rooms"/android:label="BLACKWIRE A2"/' "$dir/AndroidManifest.xml" > "$manifest"
   name+=-test
 fi
 out="$root/artifacts/$name.apk"
 
 "$sdk/aapt2" compile --dir "$dir/res" -o "$work/res.zip"
-"$sdk/aapt2" link -I "$android" --manifest "$dir/AndroidManifest.xml" \
+"$sdk/aapt2" link -I "$android" --manifest "$manifest" \
   --rename-manifest-package "$package" --version-code "$code" --version-name "$version" \
   -A "$root/dist" -o "$work/raw.apk" "$work/res.zip"
 # Keep javac's Java 8 lambda bootstrap classes while resolving platform APIs from Android.
@@ -78,6 +81,9 @@ fi
 "$sdk/zipalign" -c 4 "$work/signed.apk"
 "$sdk/aapt" dump badging "$work/signed.apk" > "$work/badging"
 grep -Fq "package: name='$package' versionCode='$code' versionName='$version'" "$work/badging"
+if [[ $mode = test ]]; then
+  grep -Fq "application-label:'BLACKWIRE A2'" "$work/badging"
+fi
 grep -Fq "launchable-activity: name='io.github.luckadev.blackwire.MainActivity'" "$work/badging"
 unzip -tq "$work/signed.apk"
 unzip -p "$work/signed.apk" assets/index.html | cmp - "$root/dist/index.html"

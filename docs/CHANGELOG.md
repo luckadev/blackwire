@@ -1,5 +1,12 @@
 # Histórico de engenharia
 
+## Ciclo de avaliação 0.1.0-alpha.2
+
+* Reproduzido o [convite que não estabelecia mídia](https://github.com/luckadev/blackwire/actions/runs/52064183549/job/160983883450). O cliente tratava uma atualização do convite ainda pendente como desconexão. A [correção](https://github.com/luckadev/blackwire/actions/runs/52064472912/job/160984809280) preservou o convite e revogou o acesso na expulsão. Para ver o comportamento corrigido, o anfitrião precisa usar o cliente novo.
+* Implementado o [painel de áudio](AUDIO.md). A [primeira execução](https://github.com/luckadev/blackwire/actions/runs/52064247841) mostrou a necessidade de detectar a ausência de APIs no teste sem navegador. A revisão incluiu a troca de saída simultânea à reconexão e o risco de reativar mídia depois do cancelamento. Agora as operações de saída de cada participante são serializadas e a reprodução fica silenciada até confirmar a rota.
+* No [ensaio prolongado](https://github.com/luckadev/blackwire/actions/runs/52064061899/job/160983505311), a negociação automática substituiu os dois pares de conexão interrompidos. O teste verificou áudio e vídeo nos dois sentidos depois da recuperação. Uma falha temporária de sinalização não marca mais o transporte conectado como inativo. A recusa de permissão interrompe a conexão afetada.
+* A avaliação Android passou a usar um pacote e um nome próprios para a segunda instalação, sem substituir a primeira.
+
 ## Ciclo de avaliação 0.1.0-alpha.1
 
 * Criados o repositório público MIT, identidade monocromática, skill de retomada, clientes Windows e Android e o projeto gratuito dedicado. Ver [histórico da versão](../CHANGELOG.md).

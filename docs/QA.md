@@ -1,10 +1,12 @@
 # Avaliação manual
 
-TAG v0.1.0-alpha.1
+TAG v0.1.0-alpha.2
 
 RESULT PENDING
 
 O fluxo evaluation.yml requer testes automatizados verdes e destina-se à avaliação. A publicação com identidade Android permanente continua separada. Não há evidência de escuta humana ou de teste nos aparelhos de referência. Ao validar outra versão, atualize a tag e registre TESTED_SHA conforme [RELEASING.md](RELEASING.md).
+
+O ícone do Android de avaliação é **BLACKWIRE A2**. O pacote termina em .alpha2.test e pode ser instalado ao lado da alpha.1. Seu convidado anterior continua na primeira instalação. O EXE para Windows usa o mesmo diretório da versão anterior.
 
 Use duas contas de teste e autorização explícita dos participantes. Não grave áudio, vídeo ou tela para produzir evidência. Registre versão e modelo, rede e resultado com contadores agregados. Não anexe conversas, contas, IPs ou chaves.
 
@@ -23,7 +25,7 @@ Para testar o EXE de avaliação, lembre que a desinstalação pode preservar o 
 - [ ] WINDOWS Instalar no Windows 11, iniciar, conferir escala e teclado, negar permissões e remover.
 - [ ] ANDROID Instalar em ARM64, testar câmera e microfone sob aceite e recusa. Conferir interrupção em segundo plano. Não houve validação no Galaxy S24 FE.
 - [ ] MESSAGES Fazer amizade, criar sala privada, aceitar convite e verificar entrega, ordem e ausência de duplicatas em dois dispositivos.
-- [ ] VOICE Ouvir cada pessoa separadamente. Testar mudo, push-to-talk, som desligado, encerramento e indicação do sistema.
+- [ ] VOICE Testar o microfone antes de entrar e conferir que fechar o painel interrompe a medição. Ouvir cada pessoa separadamente. Trocar o microfone no mudo e desconectar a saída selecionada. Testar mudo, push-to-talk, som desligado, encerramento e indicação do sistema.
 - [ ] VIDEO Ver imagem de cada participante e confirmar o fim da captura. Verificar reação à desconexão de câmera.
 - [ ] SCREEN Selecionar uma janela no Windows, cancelar primeiro, depois transmitir e parar. Respeitar áreas protegidas. Nenhum áudio de sistema é enviado.
 - [ ] RECONNECT Alternar Wi-Fi e rede móvel, conferir retorno das mensagens, mídia e indicação de falha quando a rede exigir relay.

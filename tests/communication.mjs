@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { chromium } from 'playwright'
 import { verifyMedia } from './media.mjs'
+import { verifyInviteCall } from './invite-call.mjs'
 
 const files = {'/':'text/html','/ui.css':'text/css','/media.css':'text/css','/mark.svg':'image/svg+xml','/app.js':'text/javascript'}
 const host = 'http://127.0.0.1:4123'
@@ -41,19 +42,37 @@ async function pageFor(width) {
   // Do not store SDP, ICE, addresses, track data, IDs or media.
   await page.addInitScript(() => {
     const peers = new Set()
+    // Collect only browser state transitions and negotiation roles. No descriptions,
+    // candidate details, account data or frames leave the browser.
+    const history = []
     const Native = window.RTCPeerConnection
     window.RTCPeerConnection = class extends Native {
       constructor(...args) {
         super(...args)
         peers.add(this)
+        const trace = { ice: [], connection: [], signaling: [] }
+        history.push(trace)
+        for (const [name, property] of [
+          ['ice', 'iceConnectionState'], ['connection', 'connectionState'], ['signaling', 'signalingState']
+        ]) {
+          trace[name].push(this[property])
+          this.addEventListener(property.toLowerCase() + 'change', () => trace[name].push(this[property]))
+        }
       }
       close() {
         peers.delete(this)
         super.close()
       }
     }
-    window.inboundAudio = async () => {
-      const live = [...peers].filter(pc => pc.connectionState === 'connected')
+    window.iceProbe = () => ({
+      history,
+      active: [...peers].map(pc => ({
+        ice: pc.iceConnectionState, connection: pc.connectionState, signaling: pc.signalingState,
+        local: pc.currentLocalDescription?.type, remote: pc.currentRemoteDescription?.type
+      }))
+    })
+    window.inboundAudio = async (includeDisconnected = false) => {
+      const live = [...peers].filter(pc => includeDisconnected || pc.connectionState === 'connected')
       if (live.length !== 1) return null
       for (const r of (await live[0].getStats()).values()) {
         if (r.type !== 'inbound-rtp' || r.kind !== 'audio') continue
@@ -131,6 +150,7 @@ async function test() {
   await visible(b.getByText('Após voltar',{exact:true}))
   console.log('Realtime reconnect and catch-up')
   await create(a,'group','Estudo')
+  await verifyInviteCall({ a, b, pb })
   await create(a,'community','Oficina')
   await create(a,'private','Ensaio')
   await a.click('#members')

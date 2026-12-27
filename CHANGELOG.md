@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 0.1.0-alpha.2
+
+Segunda avaliação com teste local de microfone, seleção de dispositivos compatíveis e correção de convites em chamadas ativas.
+
+* Se uma pessoa já estava em voz, atualizar o painel durante o convite podia impedir a entrada de áudio do convidado após o aceite. A correção mantém a revogação de acesso quando uma pessoa é removida.
+* Abra **Configurar áudio** antes da chamada e selecione **Testar microfone** para ver o nível por até 15 segundos. A verificação é local. Fechar o painel interrompe o teste.
+* Em chamada, as opções de microfone e saída dependem das permissões e do sistema. Trocar o microfone mantém a configuração de mudo e de apertar para falar. Em caso de falha da saída, escolha outro dispositivo ou volte ao padrão.
+* No Android, **BLACKWIRE A2** é uma instalação independente. A sessão da alpha.1 fica no aplicativo anterior. Cada APK de teste tem chave descartável. Desinstalar apaga os dados de convidado daquela instalação.
+* No Windows, o EXE sem Authenticode usa o mesmo diretório de instalação. Feche a versão anterior antes de instalar.
+* A validação com aparelhos físicos e a assinatura de distribuição continuam pendentes. Consulte [Releases](https://github.com/luckadev/blackwire/releases) para verificar a disponibilidade.
+
 ## 0.1.0-alpha.1
 
 Candidata de avaliação para Windows x64 e Android 11 ou superior. A distribuição definitiva não está disponível. Consulte [Releases](https://github.com/luckadev/blackwire/releases) para conferir a publicação dos pacotes de teste.

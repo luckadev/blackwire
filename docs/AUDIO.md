@@ -1,0 +1,22 @@
+# Microfone e saída de áudio
+
+## Antes de entrar
+
+Abra **Configurar áudio** dentro de uma conversa e escolha **Testar microfone**. Autorize apenas se quiser usar o microfone. Fale normalmente e observe o nível. **Sinal detectado** indica que o medidor recebeu som. Um teste local não confirma se a outra pessoa está ouvindo.
+
+O teste usa [Web Audio](https://www.w3.org/TR/webaudio-1.0/#AnalyserNode). A análise fica na memória do cliente. O som não toca nos alto-falantes, não é gravado em arquivo e não entra na chamada. A captura cessa após 15 segundos, ao clicar em **Parar teste**, fechar o painel, ocultar a página ou sair da conversa. Uma permissão concedida depois do cancelamento não inicia a análise. Para entrar na chamada, escolha o botão de voz ou vídeo.
+
+## Em chamada
+
+Se houver dispositivos identificados, abra **Dispositivos de áudio**. O sistema pode ocultar nomes até autorizar o uso. A lista considera apenas as entradas e saídas disponíveis para esta origem. A preferência só dura enquanto a conversa permanece aberta. Nenhum identificador de hardware é salvo no servidor.
+
+* **Microfone** · Quando a permissão chega, a nova faixa começa desligada. O cliente troca os transmissores antes de liberar o som e preserva o estado de mudo e de apertar para falar. Se apenas parte das trocas funcionar, tenta voltar ao microfone anterior. Se essa volta falhar, encerra a chamada. Se o microfone ativo desconectar, a chamada também se encerra.
+* **Saída de áudio** · A lista depende de suporte e autorização. O cliente silencia o elemento durante a troca. A escolha anterior não pode terminar por cima da nova. Se o sistema negar o dispositivo selecionado, o áudio afetado fica silenciado. Selecione outra saída ou use **Voltar à saída padrão**. Confira o destino no sistema antes de ativar o som.
+* **Android** · A WebView pode oferecer apenas o controle de áudio do sistema. Mudar a entrada também pode alterar a saída. Testes em Bluetooth, alto-falante e fone físico continuam pendentes. A aplicação pode encerrar a chamada quando for para segundo plano.
+* **Quem assiste a uma live** · Não há botão de teste nem seleção de entrada na transmissão. Assistir não pede acesso ao microfone ou à câmera.
+
+## Decisões e evidência
+
+A troca usa [RTCRtpSender.replaceTrack](https://www.w3.org/TR/webrtc/#dom-rtcrtpsender-replacetrack). A [exposição de dispositivos](https://www.w3.org/TR/mediacapture-streams/#device-information-exposure) varia por permissão. O navegador decide se pode usar [setSinkId](https://www.w3.org/TR/audio-output/#dom-htmlmediaelement-setsinkid). No [Chromium usado como referência](https://github.com/chromium/chromium/blob/591a7345b28e38a73c0c83f4adfa4114cbf389b5/third_party/blink/renderer/platform/runtime_enabled_features.json5#L892-L897) esse recurso está desabilitado no Android. O cliente verifica a capacidade disponível a cada sessão.
+
+A suíte contém [testes de ciclo de vida](../tests/audio.test.js), [controles de dispositivo em Chromium](../tests/devices.mjs) e [recepção de mídia](../tests/media.mjs). Consulte o [estado de desenvolvimento](DEVELOPMENT_STATE.md) para distinguir testes sintéticos de verificações físicas.

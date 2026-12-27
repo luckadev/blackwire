@@ -4,7 +4,11 @@ Projeto em avaliação. O objetivo persistente é comunicação verificável ent
 
 [Repositório](https://github.com/luckadev/blackwire) · [Releases](https://github.com/luckadev/blackwire/releases) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
 
-## Evidências
+## Ciclo alpha.2
+
+IN DEVELOPMENT · A nova candidata inclui [controles de áudio](AUDIO.md), correção do [convite durante a chamada](CHANGELOG.md) e ensaios de interrupção prolongada. Acompanhe a [publicação](https://github.com/luckadev/blackwire/releases) e o [roteiro em aparelhos físicos](QA.md).
+
+## Evidências da alpha.1
 
 | Estado | Parte | Alcance verificado |
 |---|---|---|
