@@ -1,0 +1,58 @@
+name: Windows offline consent
+
+on:
+  push:
+    branches: ['qa/windows-offline']
+
+permissions:
+  contents: read
+
+jobs:
+  guest:
+    if: github.repository == 'luckadev/blackwire'
+    name: Installed EXE, accessible guest consent and dismissal
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Compile the isolated .NET UI Automation test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+          $wpf = Join-Path $framework 'WPF'
+          $reference = Join-Path ${env:ProgramFiles(x86)} 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
+          $refs = foreach ($name in 'UIAutomationClient.dll','UIAutomationTypes.dll','WindowsBase.dll') {
+            $file = Join-Path $wpf $name
+            if (-not (Test-Path -LiteralPath $file)) { $file = Join-Path $reference $name }
+            if (-not (Test-Path -LiteralPath $file)) { throw "Missing .NET assembly $name" }
+            "/reference:$file"
+          }
+          & "$framework\csc.exe" /nologo /codepage:65001 /target:exe "/out:$env:RUNNER_TEMP\Consent.exe" @refs tests\windows-offline.cs
+      - name: Build the packaged web client
+        shell: bash
+        run: npm ci --ignore-scripts && npm run build
+      - name: Build the real installer and run existing launch checks
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+          $version = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
+          ./apps/desktop/build.ps1 -Version $version
+      - name: Install, check consent, cancel and remove without an account
+        timeout-minutes: 4
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          & "$env:RUNNER_TEMP\Consent.exe" artifacts\Blackwire-Windows-x64.exe
