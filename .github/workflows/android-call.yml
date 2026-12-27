@@ -1,9 +1,7 @@
-name: Bidirectional Android clock and presentation checks
+name: Android voice clock control without cameras
 on:
-  workflow_call:
   push:
-    branches: [qa/av-continuity]
-  workflow_dispatch:
+    branches: [qa/voice-clock-control]
 permissions:
   contents: read
 concurrency:

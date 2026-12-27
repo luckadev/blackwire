@@ -5,8 +5,7 @@ import { strict as assert } from 'node:assert'
 async function measure() {
   const pc = window.labPeer()
   const audio = document.querySelector('[data-peer] audio')
-  const video = document.querySelector('[data-peer] video')
-  if (!pc || !audio || !video) throw Error('Expected one connected player pair')
+  if (!pc || !audio) throw Error('Expected a connected audio player')
 
   const number = Number.isFinite
   const round = x => number(x) ? Math.round(x * 1000) / 1000 : null
@@ -19,53 +18,21 @@ async function measure() {
     audio.addEventListener(event, () => { transitions[event]++ }, {signal:observer.signal})
   }
 
-  // Callbacks can be skipped under load. Only an adjacent pair of frame
-  // numbers provides an unambiguous interval between consecutive submissions.
-  const compositor = {
-    supported:typeof video.requestVideoFrameCallback === 'function',
-    callbacks:0,submittedDelta:null,skippedCallbacks:null,
-    maxCallbackGapMs:null,maxSubmissionGapMs:null,maxAdjacentGapMs:null,
-    maxCallbackLagMs:null,firstCallbackMs:null,tailMs:null
-  }
-  const max = (key,value) => {
-    if (number(value)) compositor[key] = round(Math.max(compositor[key] ?? -Infinity,value))
-  }
-  let handle, last
-  function frame(now,m) {
-    compositor.callbacks++
-    if (!last) compositor.firstCallbackMs = round(now-start)
-    else {
-      max('maxCallbackGapMs',now-last.now)
-      const step = m.presentedFrames-last.frames
-      const gap = m.presentationTime-last.submitted
-      max('maxSubmissionGapMs',gap)
-      if (step === 1) max('maxAdjacentGapMs',gap)
-      if (number(step) && step >= 0) {
-        compositor.submittedDelta = (compositor.submittedDelta ?? 0)+step
-        compositor.skippedCallbacks = (compositor.skippedCallbacks ?? 0)+Math.max(0,step-1)
-      }
-    }
-    max('maxCallbackLagMs',now-m.presentationTime)
-    last = {now,frames:m.presentedFrames,submitted:m.presentationTime}
-    handle = video.requestVideoFrameCallback(frame)
-  }
-  if (compositor.supported) handle = video.requestVideoFrameCallback(frame)
-
   async function snapshot() {
     const now = performance.now()
     const clock = audio.currentTime
     const playing = !audio.paused && !audio.muted && audio.readyState >= 2
-    const videoReady = !video.paused && video.readyState >= 2 && video.videoWidth > 0
+    if (pc.getSenders().some(s => s.track?.kind === 'video')) throw Error('Unexpected video sender')
     const report = await pc.getStats()
     const cost = performance.now()-now
     const rows = [...report.values()]
     const inbound = kind => rows.find(r => r.type === 'inbound-rtp' && r.kind === kind)
     const a = inbound('audio'), v = inbound('video')
-    if (!a || !v) throw Error('Missing inbound audio or video')
+    if (!a || v?.framesDecoded > 0 || v?.bytesReceived > 0) throw Error('Expected only incoming audio')
     const playoutRows = rows.filter(r => r.type === 'media-playout' && r.kind === 'audio')
     const playout = a.playoutId ? report.get(a.playoutId) :
       playoutRows.length === 1 ? playoutRows[0] : undefined
-    return {now,clock,playing,videoReady,cost,a,v,playout}
+    return {now,clock,playing,cost,a,playout}
   }
 
   // Never bridge a stats object replacement or a counter reset. A missing
@@ -79,7 +46,7 @@ async function measure() {
         return d >= 0 ? d : null
       }
     }
-    const a = counters('a'), v = counters('v'), p = counters('playout')
+    const a = counters('a'), p = counters('playout')
     const jitterMs = read => ms(ratio(read('jitterBufferDelay'),read('jitterBufferEmittedCount')))
     const elapsed = y.now-x.now
     const clock = 1000*(y.clock-x.clock)
@@ -89,23 +56,22 @@ async function measure() {
     const concealed = a('concealedSamples'), samples = a('totalSamplesReceived')
     return {
       endMs:round(y.now-start),wallMs:round(elapsed),clockMs:round(clock),
-      driftMs:round(clock-elapsed),audioStatsMs:round(a('timestamp')),videoStatsMs:round(v('timestamp')),
-      statsCallMs:round(y.cost),playing:y.playing,videoReady:y.videoReady,
+      driftMs:round(clock-elapsed),audioStatsMs:round(a('timestamp')),
+      statsCallMs:round(y.cost),playing:y.playing,
       audioPackets:a('packetsReceived'),energy,receivedMs:ms(duration),
       rms:avgEnergy === null ? null : Math.sqrt(avgEnergy),
       samples,concealed,concealedRatio:ratio(concealed,samples),
       concealments:a('concealmentEvents'),inserted:a('insertedSamplesForDeceleration'),
       removed:a('removedSamplesForAcceleration'),audioJitterBufferMs:jitterMs(a),
       playoutMs:ms(p('totalSamplesDuration')),synthesizedMs:ms(synthesized),
-      synthesizedEvents:p('synthesizedSamplesEvents'),
-      videoPackets:v('packetsReceived'),decoded:v('framesDecoded'),dropped:v('framesDropped'),
-      freezes:v('freezeCount'),frozenMs:ms(v('totalFreezesDuration')),videoJitterBufferMs:jitterMs(v)
+      synthesizedEvents:p('synthesizedSamplesEvents')
     }
   }
 
   try {
     const first = await snapshot()
     let prior = first, count = 0, maxCost = first.cost, maxInterval = 0
+    let largeDrifts = 0, unchangedClocks = 0
     const worst = []
     do {
       await new Promise(resolve => setTimeout(resolve,400))
@@ -114,19 +80,19 @@ async function measure() {
       count++
       maxCost = Math.max(maxCost,current.cost)
       maxInterval = Math.max(maxInterval,diff.wallMs)
+      if (Math.abs(diff.driftMs) >= 1000) largeDrifts++
+      if (diff.clockMs === 0) unchangedClocks++
       worst.push(diff)
       worst.sort((a,b) => Math.abs(b.driftMs)-Math.abs(a.driftMs))
       if (worst.length > 2) worst.pop()
       prior = current
     } while (prior.now-first.now < 12000)
-    if (last) compositor.tailMs = round(performance.now()-last.now)
     return {
-      total:between(first,prior),worst,intervals:count,
-      maxIntervalMs:maxInterval,maxStatsCallMs:round(maxCost),transitions,compositor
+      total:between(first,prior),worst,intervals:count,largeDrifts,unchangedClocks,
+      maxIntervalMs:maxInterval,maxStatsCallMs:round(maxCost),transitions
     }
   } finally {
     observer.abort()
-    if (handle !== undefined) video.cancelVideoFrameCallback?.(handle)
   }
 }
 
@@ -134,15 +100,13 @@ export async function observeContinuity(pages) {
   assert.equal(pages.length,2)
   const results = await Promise.all(pages.map(page => page.evaluate(measure)))
   for (const [index,result] of results.entries()) {
-    console.log('Post-switch continuity',index === 0 ? 'Chromium' : 'Android',JSON.stringify(result))
+    console.log('Voice continuity',index === 0 ? 'Chromium' : 'Android',JSON.stringify(result))
   }
-  for (const {total,compositor} of results) {
-    assert.ok(total.wallMs >= 12000 && total.clockMs > 1400 && total.playing && total.videoReady)
-    assert.ok(total.audioPackets > 0 && total.videoPackets > 0)
+  for (const {total} of results) {
+    assert.ok(total.wallMs >= 12000 && total.clockMs > 1400 && total.playing)
+    assert.ok(total.audioPackets > 0)
     if (total.samples !== null) assert.ok(total.samples > 0)
     if (total.rms !== null) assert.ok(total.rms > 0.001)
-    if (total.decoded !== null) assert.ok(total.decoded > 0)
-    if (compositor.supported) assert.ok(compositor.callbacks >= 4)
   }
   return results
 }

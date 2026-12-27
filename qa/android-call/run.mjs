@@ -154,49 +154,6 @@ async function deliver(from,to) {
   await button(from,'Enviar').click()
   await to.getByText(message,{exact:true}).waitFor()
 }
-async function switchLens(p){
-  const preview='video[aria-label="Prévia local"]'
-  const count=await p.evaluate(async selector=>{
-    window.previousCamera=document.querySelector(selector).srcObject.getVideoTracks()[0]
-    window.previousSettings=window.previousCamera.getSettings()
-    return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput').length
-  },preview)
-  console.log('Number of Android camera inputs',count)
-  assert.ok(count>=2)
-  const flip=p.locator('[data-action=flip-camera]')
-  const select=p.locator('select[data-device=videoinput]')
-  const orientation=await flip.isVisible()
-  if(orientation)await flip.click()
-  else{
-    await select.waitFor()
-    const index=await select.evaluate(el=>el.selectedIndex===0?1:0)
-    await select.selectOption({index})
-    await p.click('[data-action=switch-camera]')
-  }
-  for(let i=0;i<4;i++){
-    await wait(500)
-    let xml
-    try{
-      shell('uiautomator','dump','/sdcard/consent.xml')
-      xml=adb('exec-out','cat','/sdcard/consent.xml')
-      shell('rm','-f','/sdcard/consent.xml')
-    }catch{continue}
-    const target=(xml.match(/<node [^>]*>/g)||[]).find(node=>node.includes('package="'+pkg+'"')&&node.includes('resource-id="android:id/button1"'))
-    if(!target)break
-    assert.ok(xml.includes('Permitir acesso nesta chamada?')&&xml.includes('câmera'))
-    const [,l,t,r,b]=target.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).map(Number)
-    shell('input','tap',String((l+r)>>1),String((t+b)>>1))
-    break
-  }
-  await p.waitForFunction(({preview,orientation})=>{
-    const track=document.querySelector(preview)?.srcObject?.getVideoTracks()[0]
-    if(!track||track.readyState!=='live'||!track.enabled||window.previousCamera.readyState!=='ended')return false
-    const key=orientation?'facingMode':'deviceId'
-    return !!track.getSettings()[key]&&!!window.previousSettings[key]&&track.getSettings()[key]!==window.previousSettings[key]
-  },{preview,orientation},{timeout:15000})
-  console.log('Old Android track ended. Different camera via',orientation?'orientation':'selector')
-}
-
 async function test(){
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted')
   assert.equal(shell('getprop','ro.kernel.qemu').trim(),'1')
@@ -279,24 +236,13 @@ async function test(){
   await b.click('[data-action=mic]')
   await wait(800)
   const resumed=await sample()
-  phase('Start both cameras and accept the Android system request')
-  await a.click('[data-action=camera]')
-  await b.click('[data-action=camera]')
-  await permission(true)
-  assert.deepEqual(grants(),[true,true])
-  phase('Require increasing frame and audio counts at both receivers')
-  const av=await sample(true)
-  phase('Switch the Android camera during video and check both playback clocks')
-  await switchLens(b)
-  const switched=await sample(true)
-  phase('Sample local playback, buffers, and compositor after first change')
-  await observeContinuity([a,b])
-  phase('Switch back, verify both tracks, clocks and video')
-  await switchLens(b)
-  const back=await sample(true)
-  assert.ok(back.every(r=>r.rms>0.001))
-  phase('Repeat on the original camera in the same call')
-  await observeContinuity([a,b])
+  assert.deepEqual(grants(),[true,false])
+  for(let n=1;n<=2;n++){
+    phase('Measure twelve seconds of voice only, window '+n)
+    await observeContinuity([a,b])
+    assert.deepEqual(grants(),[true,false])
+    await Promise.all([mode(a,'voice'),mode(b,'voice')])
+  }
   phase('Leave from Android and verify the two real peers close')
   await b.click('[data-action=leave]')
   await mode(b,'idle')
@@ -306,9 +252,9 @@ async function test(){
   assert.ok((await readPair()).every(s=>s.count===0))
   assert.equal(failures,0)
   phase('Require nonzero audio energy before and after mute and silence only in the muted direction')
-  for(const pair of [speech,resumed,av,switched])assert.ok(pair.every(s=>s.rms>0.001))
+  for(const pair of [speech,resumed])assert.ok(pair.every(s=>s.rms>0.001))
   assert.ok(muted[0].rms<0.0001&&muted[1].rms>0.001)
-  console.log('PASS: Android WebView and Chromium transported audio and video over WebRTC with virtual devices.')
+  console.log('PASS: Android WebView and Chromium completed a voice-only WebRTC call with virtual microphones and no Android camera grant.')
 }
 try{
   await test()
