@@ -428,6 +428,7 @@ async function peerVolume() {
   for (let i = 0; i < 5; i++) await slider(c, 1).press('ArrowRight')
   await verify(a, 1, 0, 1)
   await verify(c, 1, 0.25, 1)
+  await verify(b, 0, 1)
   await verify(a, 2, 1)
 
   phase = 'rejoin the speaker and observe all six new or retained audio paths'
