@@ -174,6 +174,31 @@ async function expectDirection(page,role){
   },role,{timeout:18000})
 }
 
+// Keep the sender and source untouched. Only the test WebView's local
+// HTMLVideoElement loses and regains its original, muted preview stream.
+async function setPhonePreview(page,attached){
+  await page.evaluate(async attached=>{
+    const preview=document.querySelector('video[aria-label="Prévia local"]')
+    const track=window.labPeer().getSenders().find(s=>s.track?.kind==='video')?.track
+    if(!preview?.muted||!track||track!==window.labCamera||!track.enabled||track.readyState!=='live'){
+      throw Error('Local camera or preview unavailable')
+    }
+    if(!window.labPreview)window.labPreview=preview.srcObject
+    const stream=window.labPreview
+    if(stream?.getVideoTracks()[0]!==track||preview.srcObject!==(attached?null:stream)){
+      throw Error('Unexpected preview stream')
+    }
+    preview.srcObject=attached?stream:null
+    if(attached)await preview.play()
+  },attached)
+  await page.waitForFunction(attached=>{
+    const preview=document.querySelector('video[aria-label="Prévia local"]')
+    if(!preview)return false
+    if(!attached)return preview.srcObject===null
+    return preview.srcObject===window.labPreview&&!preview.paused&&preview.readyState>=2&&preview.videoWidth>0
+  },attached,{timeout:18000})
+}
+
 async function test(){
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted')
   assert.equal(shell('getprop','ro.kernel.qemu').trim(),'1')
@@ -263,24 +288,19 @@ async function test(){
   await permission(true)
   assert.deepEqual(grants(),[true,true])
   await Promise.all([expectDirection(a,'receive'),expectDirection(b,'send')])
-  await wait(1600)
-  await observeContinuity([a,b],0)
-  phase('Stop Android camera, verify the track ended and no video senders remain')
+  for(const attached of [false,true,false]){
+    phase(attached?'Restore the Android preview on the original track':'Disconnect only the Android local preview')
+    await setPhonePreview(b,attached)
+    await expectDirection(a,'receive')
+    assert.deepEqual(grants(),[true,true])
+    await wait(1600)
+    await observeContinuity([a,b],0,attached)
+  }
+  phase('Stop Android camera and verify the original preview track ended with the sender')
   await b.click('[data-action=camera]')
   await Promise.all([expectDirection(a,'idle'),expectDirection(b,'idle')])
-  phase('Measure Chromium camera to Android while voice continues both ways')
-  await a.click('[data-action=camera]')
-  await Promise.all([expectDirection(a,'send'),expectDirection(b,'receive')])
-  assert.deepEqual(grants(),[true,true])
-  await wait(1600)
-  await observeContinuity([a,b],1)
-  phase('Stop Chromium camera and verify both tracks ended and both remote previews hidden')
-  await a.click('[data-action=camera]')
-  await Promise.all([expectDirection(a,'idle'),expectDirection(b,'idle')])
-  phase('Measure voice on the same connection with both camera tracks ended')
-  await wait(1600)
-  await observeContinuity([a,b],null)
-  await Promise.all([expectDirection(a,'idle'),expectDirection(b,'idle')])
+  assert.equal(await b.evaluate(()=>window.labPreview.getVideoTracks()[0]===window.labCamera&&
+    window.labCamera.readyState==='ended'&&!window.labPreview.active),true)
   assert.deepEqual(grants(),[true,true])
   phase('Leave from Android and verify the two real peers close')
   await b.click('[data-action=leave]')
@@ -293,7 +313,7 @@ async function test(){
   phase('Require nonzero audio energy before and after mute and silence only in the muted direction')
   for(const pair of [speech,resumed])assert.ok(pair.every(s=>s.rms>0.001))
   assert.ok(muted[0].rms<0.0001&&muted[1].rms>0.001)
-  console.log('PASS: Android WebView and Chromium carried bidirectional audio during Android video, Chromium video and voice recovery. Both camera tracks ended.')
+  console.log('PASS: Android WebView and Chromium carried bidirectional audio during continuous Android camera send with local preview off, on and off. The original camera track ended.')
 }
 try{
   await test()

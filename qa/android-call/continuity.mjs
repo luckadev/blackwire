@@ -43,7 +43,7 @@ function emulatorCpu() {
 
 // Playwright serializes this function into each page. Keep all stats references,
 // identifiers and absolute times inside that page. No media is sampled or saved.
-async function measure({receive,send}) {
+async function measure({receive,send,attached}) {
   const pc = window.labPeer()
   const audio = document.querySelector('[data-peer] audio')
   const video = document.querySelector('[data-peer] video')
@@ -103,6 +103,14 @@ async function measure({receive,send}) {
     } else if (!sender || sender !== window.labCamera || sender.readyState !== 'live' || !sender.enabled) {
       throw Error('Expected active camera')
     }
+    const local = send ? document.querySelector('video[aria-label="Prévia local"]') : null
+    if (send && (!local || !local.muted || local.srcObject !== (attached ? window.labPreview : null) ||
+      window.labPreview?.getVideoTracks()[0] !== sender ||
+      (attached && (local.paused || local.readyState < 2 || !local.videoWidth)))) {
+      throw Error('Local preview state changed')
+    }
+    const previewClock = send && attached ? local.currentTime : null
+    const previewFrames = send && attached ? local.getVideoPlaybackQuality?.().totalVideoFrames : null
     const videoReady = !video.hidden && !video.paused && video.readyState >= 2 && video.videoWidth > 0
     if (receive ? !videoReady : !video.hidden) throw Error('Unexpected video display state')
     const report = await pc.getStats()
@@ -114,7 +122,8 @@ async function measure({receive,send}) {
     const playoutRows = rows.filter(r => r.type === 'media-playout' && r.kind === 'audio')
     const playout = a.playoutId ? report.get(a.playoutId) :
       playoutRows.length === 1 ? playoutRows[0] : undefined
-    return {now,clock,playing,videoReady,cost,a,v,playout}
+    const out = rows.find(r => r.type === 'outbound-rtp' && r.kind === 'video')
+    return {now,clock,playing,videoReady,cost,a,v,playout,out,previewFrames,previewClock}
   }
 
   // Never bridge a stats object replacement or a counter reset. A missing
@@ -129,6 +138,7 @@ async function measure({receive,send}) {
       }
     }
     const a = counters('a'), v = counters('v'), p = counters('playout')
+    const out = counters('out')
     const jitterMs = read => ms(ratio(read('jitterBufferDelay'),read('jitterBufferEmittedCount')))
     const elapsed = y.now-x.now
     const clock = 1000*(y.clock-x.clock)
@@ -147,6 +157,9 @@ async function measure({receive,send}) {
       removed:a('removedSamplesForAcceleration'),audioJitterBufferMs:jitterMs(a),
       playoutMs:ms(p('totalSamplesDuration')),synthesizedMs:ms(synthesized),
       synthesizedEvents:p('synthesizedSamplesEvents'),
+      previewMs:number(x.previewClock) && number(y.previewClock) ? ms(y.previewClock-x.previewClock) : null,
+      previewFrames:number(x.previewFrames) && y.previewFrames >= x.previewFrames ? y.previewFrames-x.previewFrames : null,
+      encoded:out('framesEncoded'),sentFrames:out('framesSent'),encodeMs:ms(out('totalEncodeTime')),
       videoBytes:v('bytesReceived'),videoPackets:v('packetsReceived'),decoded:v('framesDecoded'),dropped:v('framesDropped'),
       freezes:v('freezeCount'),frozenMs:ms(v('totalFreezesDuration')),videoJitterBufferMs:jitterMs(v)
     }
@@ -173,7 +186,7 @@ async function measure({receive,send}) {
     } while (prior.now-first.now < 12000)
     if (last) compositor.tailMs = round(performance.now()-last.now)
     return {
-      receive,send,pageElapsedMs:round(performance.now()-start),
+      receive,send,localPreview:send ? attached : null,pageElapsedMs:round(performance.now()-start),
       total:between(first,prior),worst,intervals:count,largeDrifts,unchangedClocks,
       resolution:receive ? [video.videoWidth,video.videoHeight] : null,
       maxIntervalMs:maxInterval,maxStatsCallMs:round(maxCost),transitions,compositor
@@ -184,15 +197,16 @@ async function measure({receive,send}) {
   }
 }
 
-export async function observeContinuity(pages,receiver) {
+export async function observeContinuity(pages,receiver,attached) {
   assert.equal(pages.length,2)
-  assert.ok([0,1,null].includes(receiver))
+  assert.equal(receiver,0)
+  assert.equal(typeof attached,'boolean')
   // Runner time includes both Playwright transfers. Page time includes the
   // final stats call, whereas total.wallMs spans the two sample instants.
   const readCpu = emulatorCpu()
   const results = await Promise.all(pages.map(async (page,index) => {
     const start = performance.now()
-    const result = await page.evaluate(measure,{receive:index === receiver,send:receiver !== null && index !== receiver})
+    const result = await page.evaluate(measure,{receive:index === receiver,send:index !== receiver,attached})
     result.runnerElapsedMs = Math.round(1000*(performance.now()-start))/1000
     if (index === 1) result.emulatorCpuMs = readCpu?.() ?? null
     return result
@@ -200,8 +214,8 @@ export async function observeContinuity(pages,receiver) {
   for (const [index,result] of results.entries()) {
     console.log('Directional continuity',index === 0 ? 'Chromium' : 'Android',JSON.stringify(result))
   }
-  assert.equal(results.filter(r => r.receive).length,receiver === null ? 0 : 1)
-  assert.equal(results.filter(r => r.send).length,receiver === null ? 0 : 1)
+  assert.equal(results.filter(r => r.receive).length,1)
+  assert.equal(results.filter(r => r.send).length,1)
   for (const {total,compositor,receive} of results) {
     assert.ok(total.wallMs >= 12000 && total.clockMs > 1400 && total.playing)
     assert.ok(total.audioPackets > 0)
@@ -212,6 +226,8 @@ export async function observeContinuity(pages,receiver) {
       if (compositor.supported) assert.ok(compositor.callbacks >= 4)
     } else {
       assert.equal(total.videoReady,false)
+      if (attached) assert.ok(total.previewMs > 0)
+      else assert.equal(total.previewMs,null)
       if (total.decoded !== null) assert.equal(total.decoded,0)
       if (total.videoBytes !== null) assert.equal(total.videoBytes,0)
     }

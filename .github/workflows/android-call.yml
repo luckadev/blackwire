@@ -1,4 +1,4 @@
-name: Android camera first, remote video second, voice recovery last
+name: Android local preview off, on, off during continuous camera send
 on:
   push:
     branches: [qa/video-directions-reverse]
