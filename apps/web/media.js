@@ -338,6 +338,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       // Audio must be playable even while the remote camera has sent nothing.
       p.audio = node('audio', p.card)
       p.audio.muted = true
+      // A reconnect replaces the player. Restore this listener's mix before playback.
+      p.audio.volume = c.volumes.get(p.id) ?? 1
       p.audio.setAttribute('aria-label', 'Áudio de ' + name)
       p.video = video(p.card, null, true)
       route(c,p,audioState.output).then(ok => {
@@ -346,9 +348,13 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       p.video.setAttribute('aria-label', 'Mídia de ' + name)
       const controls = node('div', p.card, null, 'bw-row')
       const volume = node('input', controls)
-      Object.assign(volume, { type: 'range', min: '0', max: '1', step: '0.05', value: '1' })
+      Object.assign(volume, { type: 'range', min: '0', max: '1', step: '0.05', value: String(p.audio.volume) })
       volume.setAttribute('aria-label', 'Volume de ' + name)
-      volume.oninput = () => { p.audio.volume = Number(volume.value) }
+      volume.oninput = () => {
+        if (!isCurrent(c, p)) return
+        p.audio.volume = Number(volume.value)
+        c.volumes.set(p.id, p.audio.volume)
+      }
       const blocked = new Set()
       const play = button(controls, 'Ativar reprodução', 'play', () => {
         if (!isCurrent(c,p)) return
@@ -803,7 +809,8 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     if (current || destroyed || !Object.hasOwn(MODES, mode) || (mode === 'live' && !canLive)) return
     const c = {
       session: crypto.randomUUID(), mode, starting: true, registered: false,
-      blocked: new Set(), peers: new Map(), incoming: new Map(), early: [], failures: 0, abort: new AbortController(),
+      volumes: new Map(), blocked: new Set(), peers: new Map(), incoming: new Map(),
+      early: [], failures: 0, abort: new AbortController(),
       audio: null, video: null, source: 'none', deaf: false, muted: false, ptt: false, holding: false
     }
     panel?.dispose()
