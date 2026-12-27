@@ -6,7 +6,7 @@ A alpha.7 permite interromper vídeo durante a escolha de uma tela. Se o seletor
 
 Em avaliações anteriores, os [EXEs públicos](https://github.com/luckadev/blackwire/actions/runs/52154410083/job/161272631075) preservaram a conta de convidado ao atualizar o Windows da alpha.4 para a alpha.5. O [APK público e um cliente Chromium](https://github.com/luckadev/blackwire/actions/runs/52154271309/job/161272185281) trocaram mensagens pelo serviço hospedado. As chamadas e a escuta entre os instaladores em aparelhos físicos continuam pendentes.
 
-Os [dois instaladores públicos da alpha.7](https://github.com/luckadev/blackwire/actions/runs/52172138169) passaram na recusa de cadastro sem criar conta. No próximo ensaio em aparelho físico, conferir se a recusa deixa a voz ativa e a projeção encerrada. Um [pacote sem conteúdo de imagem](../benchmarks/android-projection.md#contadores-após-a-recusa) pode aparecer mesmo numa chamada de voz.
+Os [dois instaladores públicos da alpha.7](https://github.com/luckadev/blackwire/actions/runs/52172138169) passaram na recusa de cadastro sem criar conta. A [repetição em Android 15](https://github.com/luckadev/blackwire/actions/runs/52172914388/job/161332005760) passou nas duas recusas de tela. No próximo ensaio em aparelho físico, conferir se a recusa deixa a voz ativa e a projeção encerrada. Um [pacote sem conteúdo de imagem](../benchmarks/android-projection.md#contadores-após-a-recusa) pode aparecer mesmo numa chamada de voz.
 
 ## Laboratório de tela no Android
 
