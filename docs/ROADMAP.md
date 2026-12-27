@@ -1,6 +1,6 @@
 # Plano de trabalho
 
-A [avaliação alpha.1](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.1) está pública. O [estado por função](DEVELOPMENT_STATE.md) tem precedência sobre o planejamento abaixo. A fase 01 tem evidência de troca de mensagens com o aplicativo Android e um segundo cliente. As fases de mídia seguem abertas até haver confirmação com duas pessoas. A distribuição permanente da fase 08 depende de credenciais e hardware.
+A [avaliação alpha.2](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.2) está pública. O [estado por função](DEVELOPMENT_STATE.md) tem precedência sobre o planejamento abaixo. A fase 01 tem evidência de troca de mensagens com o aplicativo Android e um segundo cliente. Na fase 02, o medidor local, a troca de dispositivos compatíveis e o convite durante a chamada passaram por testes com sinal sintético. Na fase 03, os dois receptores voltaram a decodificar vídeo após nova negociação ICE. As duas fases seguem abertas até a [verificação em aparelhos reais](QA.md). A distribuição permanente da fase 08 depende de credenciais e hardware.
 
 | Fase | Entrega e critério |
 |---|---|

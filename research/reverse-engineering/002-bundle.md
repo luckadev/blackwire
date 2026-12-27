@@ -30,6 +30,11 @@ A [primeira tentativa](https://github.com/luckadev/blackwire/actions/runs/520604
 
 A [segunda execução](https://github.com/luckadev/blackwire/actions/runs/52060499749/job/160972172924), no [commit 18896ee](https://github.com/luckadev/blackwire/commit/18896ee406478b4a11d9699e33b47f7dce95a2c1), passou em 27/12/2026. O runner confirmou a procedência do REA 7.2.0, as assinaturas do registro e as 133 dependências de execução antes de invocar a ferramenta. A análise isolada leu os 260.150 bytes de `dist/app.js`, visitou 69.532 nós de sintaxe, processou um arquivo e não registrou omissões ou falhas de parsing. O SHA-256 do arquivo foi `13833928815bdd3458010a014b38b9dc20257a22121c09db6d83728960098fe5`. O resultado vale para esse artefato. Uma nova compilação que mude o arquivo exige nova verificação.
 
-## Versão de avaliação
+## Avaliação alpha.1
 
 A [execução de publicação](https://github.com/luckadev/blackwire/actions/runs/52061899815/job/160976708252) analisou 262.286 bytes, 70.221 nós e um arquivo, sem falhas ou omissões. O SHA-256 de app.js foi `9fb5371b1b6e7fa6b9f1daec4a8cc5582ea95b982368ec1472efa7be18aa52b0`. Uma [verificação independente](https://github.com/luckadev/blackwire/actions/runs/52062660967/job/160979052559) baixou o APK público sem credenciais e conferiu o mesmo SHA-256 em assets/app.js. A comparação se limita a esse arquivo e à tag v0.1.0-alpha.1.
+
+
+## Avaliação alpha.2
+
+A [inspeção da alpha.2](https://github.com/luckadev/blackwire/actions/runs/52065129340/job/160986976874) leu 270.572 bytes de JavaScript e percorreu 72.724 nós de sintaxe. Um arquivo processado, nenhum omitido e nenhuma falha de análise. O SHA-256 de `dist/app.js` foi `d2db3a17e410ded311b7d5a1f5df2268ca913885b0b1dd2d1d0c58b5adf79ba0`. O [verificador dos downloads](https://github.com/luckadev/blackwire/actions/runs/52065899455/job/160989329064) encontrou o mesmo hash em `assets/app.js` no APK. O [teste da atualização no Windows](https://github.com/luckadev/blackwire/actions/runs/52066286201/job/160990521993) confirmou o mesmo arquivo em `web/app.js` depois de instalar o EXE. A comparação cobre o JavaScript. A análise não inspecionou o código nativo como parte desse arquivo.

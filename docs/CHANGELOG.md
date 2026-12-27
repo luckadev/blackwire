@@ -2,10 +2,17 @@
 
 ## Ciclo de avaliação 0.1.0-alpha.2
 
+* Publicada a [pré-release de avaliação](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.2) pelo [Actions](https://github.com/luckadev/blackwire/actions/runs/52065129340). Os sete jobs passaram no [código 050e6a4](https://github.com/luckadev/blackwire/tree/050e6a4d19933bcbe30f0c3f6fc1f2f30a70e449). Confira os [hashes e resultados](../benchmarks/alpha-2.md).
 * Reproduzido o [convite que não estabelecia mídia](https://github.com/luckadev/blackwire/actions/runs/52064183549/job/160983883450). O cliente tratava uma atualização do convite ainda pendente como desconexão. A [correção](https://github.com/luckadev/blackwire/actions/runs/52064472912/job/160984809280) preservou o convite e revogou o acesso na expulsão. Para ver o comportamento corrigido, o anfitrião precisa usar o cliente novo.
 * Implementado o [painel de áudio](AUDIO.md). A [primeira execução](https://github.com/luckadev/blackwire/actions/runs/52064247841) mostrou a necessidade de detectar a ausência de APIs no teste sem navegador. A revisão incluiu a troca de saída simultânea à reconexão e o risco de reativar mídia depois do cancelamento. Agora as operações de saída de cada participante são serializadas e a reprodução fica silenciada até confirmar a rota.
 * No [ensaio prolongado](https://github.com/luckadev/blackwire/actions/runs/52064061899/job/160983505311), a negociação automática substituiu os dois pares de conexão interrompidos. O teste verificou áudio e vídeo nos dois sentidos depois da recuperação. Uma falha temporária de sinalização não marca mais o transporte conectado como inativo. A recusa de permissão interrompe a conexão afetada.
 * A avaliação Android passou a usar um pacote e um nome próprios para a segunda instalação, sem substituir a primeira.
+
+### Após a publicação da alpha.2
+
+* [Verificados os sete downloads](https://github.com/luckadev/blackwire/actions/runs/52065899455/job/160989329064) sem autenticação. Os [APKs](https://github.com/luckadev/blackwire/actions/runs/52065981530/job/160989598823) mantiveram perfis diferentes e trocaram mensagens com entrega após reinício. A [atualização dos EXEs](https://github.com/luckadev/blackwire/actions/runs/52066286201/job/160990521993) preservou o mesmo perfil entre as versões.
+* A [compilação da avaliação](https://github.com/luckadev/blackwire/actions/runs/52065129340/job/160986977042) mostrou o aviso MSB3277. O adaptador WPF do WebView2 trazia uma versão de WindowsBase diferente daquela referenciada pelo cliente WinForms. O [ajuste](https://github.com/luckadev/blackwire/commit/22a3a97521c927be8b11298e29785afc55c6908e) remove somente a referência WPF quando ela não é usada. A [verificação em Windows](https://github.com/luckadev/blackwire/actions/runs/52066004935/job/160989661510) confirmou Core e WinForms na saída, sem o adaptador WPF. Os [testes nativos](https://github.com/luckadev/blackwire/actions/runs/52066496414) e de [comunicação](https://github.com/luckadev/blackwire/actions/runs/52066496437) passaram na main. Os dois instaladores da tag continuam inalterados.
+* Registrados [dois avisos do Supabase](ACCESS-REVIEW.md), as permissões efetivas por tabela e o [consumo observado do piloto](COSTS.md).
 
 ## Ciclo de avaliação 0.1.0-alpha.1
 
@@ -16,7 +23,7 @@
 * Inspecionado o JavaScript próprio com REA. [Evidências, resultados e limitações](DEVELOPMENT_STATE.md).
 * Publicada a [pré-release de avaliação](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.1) pelo [Actions](https://github.com/luckadev/blackwire/actions/runs/52061899815) com sete arquivos verificados. A [suíte paralela](https://github.com/luckadev/blackwire/actions/runs/52061808500) passou após nova tentativa por erro de infraestrutura durante a inicialização do banco descartável.
 
-## Após a pré-release
+## Após a pré-release alpha.1
 
 * Ampliado o teste de áudio para medir a energia das amostras recebidas, o silêncio durante o mute e a retomada. A [primeira medição](https://github.com/luckadev/blackwire/actions/runs/52062490342) falhou ao avaliar o resultado assíncrono. Após aguardar a conclusão de cada leitura de estatísticas, a [nova execução](https://github.com/luckadev/blackwire/actions/runs/52062727096) passou.
 * Confirmados o [acesso público aos sete arquivos](https://github.com/luckadev/blackwire/actions/runs/52062660967) e a [conversa entre APK e Chromium](https://github.com/luckadev/blackwire/actions/runs/52062104149). Ambos usam identidades sintéticas no segundo ensaio. As rotinas de piloto consomem cota e não são executadas em pull requests.

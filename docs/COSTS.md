@@ -34,4 +34,9 @@ Acompanhar no painel da organização o tamanho do banco, o tráfego, as conexõ
 
 Na consulta agregada de 27/12/2026 às 05h30 UTC, o projeto registrou seis convidados no dia, de 24 permitidos. O banco ocupava 13.063.859 bytes segundo pg_database_size e as dez tabelas do esquema público tinham RLS habilitado. Isso equivale a 25% da cota interna diária de cadastro e aproximadamente 13,1 MB de banco, incluindo objetos de sistema. Essa consulta não mede tráfego ou consumo mensal da organização. Os ensaios hospedados tiveram contas sintéticas próprias e foram encerrados. Sair não apaga perfis ou mensagens. A massa de teste descartável de CI não ocupa o banco hospedado.
 
-O [EXE e o APK de avaliação](../benchmarks/alpha-1.md) ocupam 37.722.767 bytes somados. O verificador de downloads não depende de plano pago e não executa os arquivos baixados. Não ativar ensaios recorrentes no backend hospedado sem orçamento de cota e uma política de retenção.
+O [EXE e o APK da alpha.1](../benchmarks/alpha-1.md) ocupam 37.722.767 bytes somados. O verificador de downloads não depende de plano pago e não executa os arquivos baixados. Não ativar ensaios recorrentes no backend hospedado sem orçamento de cota e uma política de retenção.
+
+
+## Após a avaliação alpha.2
+
+Na consulta agregada de 27/12/2026 às 06h09 UTC, o piloto tinha nove novos convidados de 24 permitidos no dia, ou 37,5% da cota interna. O banco ocupava 13.104.819 bytes segundo pg_database_size. As dez tabelas do esquema público tinham RLS habilitado. Os [testes dos instaladores](../benchmarks/alpha-2.md) usaram duas contas sintéticas nos APKs e uma no Windows. As três sessões foram encerradas. As contas e mensagens de teste ainda ocupam espaço. Os dois arquivos de instalação desta versão ocupam 37.733.080 bytes no total. Nenhuma mudança de plano ou contratação. Tráfego, armazenamento e consumo mensal da organização não foram medidos por essa consulta.

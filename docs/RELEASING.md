@@ -2,9 +2,15 @@
 
 ## Pacotes para avaliação manual
 
-A candidata v0.1.0-alpha.2 usa [evaluation.yml](../.github/workflows/evaluation.yml). Só o proprietário pode iniciar a publicação na ponta de main. A confirmação explícita dispara a auditoria, a inspeção REA, os testes do servidor e dos dois processos de comunicação, a compilação e os testes nativos. O job que publica não compila código. Ele recupera os artefatos da mesma execução, compara os tamanhos e hashes com a API do GitHub e verifica a tag. Os artefatos temporários expiram em um dia. Confira a aba Releases e o log final de publicação. Se houver um rascunho ou uma tag existente, pare e confira o destino e os hashes. Não substitua binários publicados.
+A [pré-release v0.1.0-alpha.2](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.2) foi publicada com [evaluation.yml](../.github/workflows/evaluation.yml). Só o proprietário pode iniciar a publicação na ponta de main. A confirmação explícita dispara a auditoria, a inspeção REA, os testes do servidor e dos dois processos de comunicação, a compilação e os testes nativos. O job que publica não compila código. Ele recupera os artefatos da mesma execução, compara os tamanhos e hashes com a API do GitHub e verifica a tag. Os artefatos temporários expiram em um dia. Confira a aba Releases e o log final de publicação. Se houver um rascunho ou uma tag existente, pare e confira o destino e os hashes. Não substitua binários publicados.
 
 A identidade Android de teste é separada. O identificador da alpha.2 termina em .alpha2.test e o emulador precisa listar a instalação anterior e a nova ao mesmo tempo. O instalador Windows mantém o AppId anterior. A chave só existe no runner temporário. O instalador Windows não é assinado. Antes de instalar consulte a [matriz manual](QA.md) e os [limites](BLOCKERS.md). Ao detectar problema grave, interrompa a distribuição, comunique o problema e publique a correção em uma nova versão. A desinstalação pode apagar o acesso de convidados.
+
+### Atualização manual das avaliações
+
+Confira o [manifesto e os resultados dos testes](../benchmarks/alpha-2.md). No Windows, encerre o cliente antes de executar o instalador. O [ensaio de atualização](https://github.com/luckadev/blackwire/actions/runs/52066286201/job/160990521993) manteve o perfil. Evite voltar para binários anteriores com os mesmos dados sem testar a compatibilidade. Se a versão falhar, feche o cliente, preserve os dados e consulte os avisos da versão. Não há reversão automática.
+
+No Android, use o ícone **BLACKWIRE A2**. A alpha.1 continua independente. Instalar a alpha.2 não migra sessões nem substitui a chave da alpha.1. Em caso de falha, preserve os dois perfis. Não remova uma instalação se ainda precisar da conta de convidado que ficou nela. Não faça downgrade de dados.
 
 ## Distribuição com identidade Android permanente
 
@@ -12,7 +18,7 @@ O [workflow de publicação](../.github/workflows/release.yml) roda apenas por s
 
 ## Antes de iniciar
 
-1. Revisar o código, dependências, distribuição de componentes de terceiros e capacidade do serviço gratuito. Definir a versão em `package.json`, atualizar o lockfile e incluir a versão no `CHANGELOG.md`. As versões 0.1.0-alpha.1 e 0.1.0-alpha.2 são reservadas para avaliações. Não reutilize as tags. O fluxo aceita sufixos numerados `alpha`, `beta` ou `rc`, por exemplo `0.1.0-alpha.1`. Incluir a licença na raiz. Não criar a tag antecipadamente.
+1. Revisar o código, dependências, distribuição de componentes de terceiros e capacidade do serviço gratuito. Definir a versão em `package.json`, atualizar o lockfile e incluir a versão no `CHANGELOG.md`. As versões 0.1.0-alpha.1 e 0.1.0-alpha.2 são reservadas para avaliações. Não reutilize as tags. O fluxo aceita sufixos numerados `alpha`, `beta` ou `rc`, por exemplo `0.2.0-beta.1`. Incluir a licença na raiz. Não criar a tag antecipadamente.
 2. Na versão candidata em `main`, conferir os jobs de [Communication](../.github/workflows/verify.yml) e [Native clients](../.github/workflows/native.yml). Se um filtro de caminhos impediu a execução, iniciar o workflow correspondente em `main` antes de editar a documentação. Ambos precisam concluir no mesmo SHA. O verificador consulta [execuções do GitHub](https://docs.github.com/en/rest/actions/workflow-runs), exige sucesso em todos os jobs da última execução elegível de cada fluxo e rejeita resultados de pull requests, forks e outras branches.
 3. Usar dois clientes independentes e autorizados para os testes manuais da tabela abaixo. Registrar o SHA completo em `docs/QA.md`. Não incluir dados pessoais, gravações, mensagens, SDP, endereços IP ou credenciais. Identificar versões dos sistemas e indicar quando o equipamento for virtual. A captura sintética usada nos testes de transporte não comprova que alguém ouviu a chamada.
 4. Gravar a avaliação em `main`. Entre o commit testado e a publicação só podem mudar arquivos Markdown em `docs/` e o `CHANGELOG.md` da raiz. Qualquer outra diferença exige novos testes e novo registro. Revisar o documento e o diff antes de confirmar.
