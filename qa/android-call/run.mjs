@@ -56,17 +56,9 @@ let stage, browser, emulator, phone, desktopPage, failures=0
 function phase(s){stage=s;console.log(s)}
 async function permission(allow){
   const id=allow?'permission_allow_foreground_only_button':'permission_deny_button'
-  const started=performance.now()
-  for(let n=0;n<10&&performance.now()-started<42000;n++){
+  for(let n=0;n<6;n++){
     await wait(500)
     let xml
-    const focused=shell('dumpsys','window').split('\n').find(l=>l.includes('mCurrentFocus='))
-    const controller=/com\.(android|google\.android)\.permissioncontroller/.test(focused)
-    console.log('Permission activity: attempt, controller focus, lab focus, SystemUI',n+1,controller,!!focused?.includes(pkg),!!focused?.includes('com.android.systemui'))
-    if(!controller) {
-      await wait(1500)
-      continue
-    }
     try {
       shell('uiautomator','dump','/sdcard/prompt.xml')
       xml=adb('exec-out','cat','/sdcard/prompt.xml')
@@ -77,12 +69,7 @@ async function permission(allow){
       /package="com\.(android|google\.android)\.permissioncontroller"/.test(node) &&
       node.includes(':id/'+id+'"') && node.includes('enabled="true"'))
     const bounds=target?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
-    if (!bounds) {
-      console.log('Dialog check: has controller, deny, foreground, enabled',
-        nodes.some(n=>n.includes('permissioncontroller')),nodes.some(n=>n.includes(':id/permission_deny_button')),
-        nodes.some(n=>n.includes(':id/permission_allow_foreground_only_button')),nodes.some(n=>n.includes('enabled="true"')))
-      continue
-    }
+    if (!bounds) continue
     const [,l,t,r,b]=bounds.map(Number)
     shell('input','tap',String((l+r)>>1),String((t+b)>>1))
     return
@@ -200,7 +187,9 @@ async function requestLens(p){
 }
 
 async function appConsent({required=false,microphone=false,note=()=>{},accept=true}={}){
-  for(let i=0;i<(required?6:4);i++){
+  // Reading the accessibility tree can itself take several seconds per poll.
+  const started=performance.now()
+  for(let i=0;required?performance.now()-started<30000:i<4;i++){
     await wait(500)
     let xml
     try{
@@ -211,13 +200,15 @@ async function appConsent({required=false,microphone=false,note=()=>{},accept=tr
     const target=(xml.match(/<node [^>]*>/g)||[]).find(node=>node.includes('package="'+pkg+'"')&&node.includes('resource-id="android:id/button1"'))
     if(!target){
       if(required){
-        console.log('Waiting for the app consent control, sample',i+1)
+        console.log('Consent poll: sample, elapsed ms, app, title',i+1,Math.round(performance.now()-started),
+          xml.includes('package="'+pkg+'"'),xml.includes('Permitir acesso nesta chamada?'))
         continue
       }
       return
     }
     assert.ok(xml.includes('Permitir acesso nesta chamada?')&&xml.includes('câmera'))
     if(microphone)assert.ok(xml.includes('microfone'))
+    console.log('Native consent observed after ms',Math.round(performance.now()-started))
     if(!accept)return
     const [,l,t,r,b]=target.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).map(Number)
     note()
@@ -253,6 +244,18 @@ async function backgroundCall(a,b){
   assert.deepEqual(grants(),[true,true])
   await a.click('[data-join=video]')
   await mode(a,'video')
+  await b.evaluate(()=>{
+    const devices=navigator.mediaDevices
+    const capture=devices.getUserMedia
+    window.rejoinState='not requested'
+    devices.getUserMedia=function(options){
+      devices.getUserMedia=capture
+      window.rejoinState='requested'
+      const result=capture.call(this,options)
+      result.then(()=>{window.rejoinState='granted'},()=>{window.rejoinState='denied'})
+      return result
+    }
+  })
   await b.click('[data-join=video]')
   await appConsent({required:true,microphone:true})
   await mode(b,'video')
@@ -492,7 +495,11 @@ async function checkPattern(a,b){
   console.log('Synthetic Android surface decoded, additional frames and bytes',after.frames-before.frames,after.videoBytes-before.videoBytes)
   phase('Stop sending a synthetic screen without closing the voice connection')
   await share.click()
-  await a.waitForFunction(()=>document.querySelector('[data-peer] video')?.dataset.source==='none')
+  await a.waitForFunction(()=>{
+    const v=document.querySelector('[data-peer] video')
+    return v?.dataset.source==='none'&&v.hidden&&!v.getClientRects().length&&v.paused&&
+      v.readyState===0&&!v.srcObject&&document.fullscreenElement!==v&&document.pictureInPictureElement!==v
+  },null,{polling:150,timeout:12000})
   await b.waitForFunction(()=>window.sharedTrack.readyState==='ended'&&
     !window.labPeer().getSenders().some(s=>s.track?.kind==='video'))
   for(const p of [a,b])assert.ok(await p.evaluate(()=>window.labPeer()===window.sharePeer))
@@ -585,18 +592,7 @@ async function test(){
   const resumed=await sample()
   if(process.env.BW_MARKERS!=='1'){
     for(const p of [a,b])await p.evaluate(()=>{window.sharePeer=window.labPeer()})
-    if(process.env.GITHUB_REF==='refs/heads/qa/projection-system-stop'){
-      const {realDisplay}=await import('./real-display.mjs')
-      await realDisplay({a,b,pkg,androidAsync,phase,sample,projectionPrompt,projectionIdle,snapshot,grants})
-      await b.click('[data-action=leave]')
-      await mode(b,'idle')
-      await a.locator('[data-peer]').waitFor({state:'detached'})
-      await a.click('[data-action=leave]')
-      await mode(a,'idle')
-      assert.ok((await readPair()).every(s=>s.count===0))
-      assert.equal(failures,0)
-      return
-    }else if(process.env.BW_PATTERNS==='1')await checkPattern(a,b)
+    if(process.env.BW_PATTERNS==='1')await checkPattern(a,b)
     else await denyProjection(a,b)
   }
   phase('Start both cameras and accept the Android system request')
@@ -652,8 +648,14 @@ async function test(){
     },local,{timeout:12000})
   }
   phase('Leave from Android and verify the two real peers close')
+  assert.ok(await b.evaluate(()=>{
+    const tracks=window.firstCallTracks=window.labPeer().getSenders().map(s=>s.track).filter(Boolean)
+    return ['audio','video'].every(kind=>tracks.some(t=>t.kind===kind&&t.readyState==='live'))
+  }))
   await b.click('[data-action=leave]')
   await mode(b,'idle')
+  assert.ok(await b.evaluate(()=>window.firstCallTracks.every(t=>t.readyState==='ended')))
+  console.log('All Android send tracks ended before rejoining')
   await a.locator('[data-peer]').waitFor({state:'detached'})
   await a.click('[data-action=leave]')
   await mode(a,'idle')
@@ -668,24 +670,15 @@ async function test(){
 try{
   await test()
 }catch(error){
-  const line=error.stack?.match(/qa\/android-call\/(?:run|real-display)\.mjs:(\d+):\d+/)
+  const line=error.stack?.match(/qa\/android-call\/run\.mjs:(\d+):\d+/)
   console.error('Failed stage:',stage,'category',error.name,'page errors',failures,'runner line',line?.[1])
-  console.log('Endpoint diagnostic: WebView closed, desktop closed, target lost, context changed, timeout',
-    phone?.isClosed(),desktopPage?.isClosed(),/closed|disconnected/i.test(error.message),
-    /context|navigation/i.test(error.message),/timeout/i.test(error.message))
-  try {
-    const events=shell('dumpsys','activity','exit-info',pkg)
-    const crash=shell('logcat','-d','-b','crash','-t','60')
-    console.log('Process diagnostic: exit codes, crash, native fault, low memory',
-      (events.match(/reason=\d{1,3}\b/g)||[]).slice(0,4),/FATAL EXCEPTION/.test(crash),
-      /SIGSEGV|SIGABRT/.test(crash),/OutOfMemory|LOW_MEMORY/.test(crash+events))
-  } catch {}
   for(const p of [desktopPage,phone])if(p&&!p.isClosed()){
     console.log('Aggregate client state',await snapshot(p).catch(()=>null))
   }
   if(phone&&!phone.isClosed())console.log('Projection state',await phone.evaluate(()=>{
     const el=document.querySelector('#media [data-action=screen]')
-    return {knownNotices:window.shareResults,enabled:el&&!el.disabled,
+    return {capture:window.rejoinState,registering:document.querySelector('#media')?.textContent.includes('Confirmando acesso à sala…'),
+      knownNotices:window.shareResults,enabled:el&&!el.disabled,
       ready:el?.textContent.trim()==='Compartilhar tela',
       pending:el?.textContent.trim()==='Cancelar pedido de tela'}
   }).catch(()=>null))

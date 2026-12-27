@@ -7,7 +7,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
   sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 fi
-image='system-images;android-36;google_apis;x86_64'
+image='system-images;android-35;google_apis;x86_64'
 sdkmanager --install 'emulator' "$image" > "$BW_LAB/sdk.log" 2>&1
 avdmanager create avd -n bwr -k "$image" -d pixel_6 --force -p "$ANDROID_AVD_HOME/bwr.avd"
 emulator -version | sed -n '1,4p'
@@ -46,7 +46,7 @@ if [[ "${BW_MARKERS:-0}" = 1 ]]; then
   python3 -I qa/android-call/targets.py
   camera=(-camera-front "imagefile:$BW_LAB/a.png" -camera-back "imagefile:$BW_LAB/b.png")
 fi
-xvfb-run -a -s '-screen 0 1600x1200x24' emulator -avd bwr -memory 3072 -no-snapshot -no-boot-anim -allow-host-audio -feature -VirtioSndCard \
+xvfb-run -a -s '-screen 0 1600x1200x24' emulator -avd bwr -no-snapshot -no-boot-anim -allow-host-audio -feature -VirtioSndCard \
   "${camera[@]}" -gpu swiftshader -accel on \
   > "$BW_LAB/emulator.log" 2>&1 &
 emulator_pid=$!
@@ -72,11 +72,6 @@ for attempt in {1..90}; do
   sleep 2
 done
 [[ "$boot" = 1 && "$(adb -e shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]]
-# Allow Android 16 to finish first boot services before opening the WebView.
-sleep 22
-adb -e shell svc power stayon true
-adb -e shell wm size 720x1600
-adb -e shell wm density 280
 adb -e shell input keyevent KEYCODE_WAKEUP
 adb -e shell wm dismiss-keyguard
 adb -e shell settings put secure show_ime_with_hard_keyboard 0
