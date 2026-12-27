@@ -309,6 +309,108 @@ async function backgroundCall(a,b){
   console.log('PASS: HOME cancelled a pending lens request and no capture resumed on return.')
 }
 
+// The only permitted action in Android's projection selector is BACK.
+// No input is issued to a system button, even if the layout or locale changes.
+async function projectionPrompt(openPicker){
+  for(let i=0;i<6;i++){
+    await wait(500)
+    let xml
+    try{
+      await androidAsync('shell','uiautomator','dump','/sdcard/bw-share.xml')
+      xml=await androidAsync('exec-out','cat','/sdcard/bw-share.xml')
+    }catch{continue}
+    finally{await androidAsync('shell','rm','-f','/sdcard/bw-share.xml')}
+    const nodes=(xml.match(/<node [^>]*>/g)||[]).filter(n=>n.includes('package="'+pkg+'"'))
+    if(!nodes.some(n=>n.includes('text="Compartilhar a tela?"')))continue
+    const action=(id,text)=>nodes.find(n=>n.includes('resource-id="android:id/'+id+'"')&&
+      n.toLowerCase().includes('text="'+text.toLowerCase()+'"')&&n.includes('enabled="true"')&&n.includes('clickable="true"'))
+    const cancel=action('button2','Cancelar'),open=action('button1','Abrir seletor')
+    if(!cancel||!open)continue
+    const bounds=(openPicker?open:cancel).match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
+    assert.ok(bounds)
+    const [,l,t,r,b]=bounds.map(Number)
+    assert.ok(r>l&&b>t)
+    const focus=(await androidAsync('shell','dumpsys','window')).split('\n').find(line=>line.includes('mCurrentFocus='))
+    assert.ok(focus?.includes(pkg+'/'))
+    await androidAsync('shell','input','tap',String((l+r)>>1),String((t+b)>>1))
+    return
+  }
+  throw Error('Missing BLACKWIRE projection explanation or labels')
+}
+async function dismissProjection(){
+  const deadline=performance.now()+15000
+  while(performance.now()<deadline){
+    const focus=(await androidAsync('shell','dumpsys','window')).split('\n').find(line=>line.includes('mCurrentFocus='))
+    if(/com\.android\.systemui\/[.\w]*MediaProjectionPermissionActivity\b/.test(focus)){
+      await androidAsync('shell','input','keyevent','KEYCODE_BACK')
+      console.log('Observed SystemUI MediaProjection permission, dismissed with BACK')
+      return
+    }
+    await wait(300)
+  }
+  throw Error('No focused Android projection activity')
+}
+async function projectionIdle(){
+  const projection=await androidAsync('shell','dumpsys','media_projection')
+  assert.ok(/Media Projection:\s*null\b/.test(projection))
+  const services=await androidAsync('shell','dumpsys','activity','services',pkg)
+  assert.ok(!services.split('\n').some(line=>line.includes('ServiceRecord{')&&line.includes(pkg+'/')))
+  assert.deepEqual(grants(),[true,false])
+}
+async function denyProjection(a,b){
+  phase('Require Android screen control in a real audio-only call')
+  const selector='#media [data-action=screen]'
+  const share=b.locator(selector)
+  assert.ok(await share.isVisible(),'Missing Android screen sharing')
+  assert.equal((await share.textContent()).trim(),'Compartilhar tela')
+  assert.ok(await share.isEnabled())
+  for(const p of [a,b])await p.evaluate(()=>{window.sharePeer=window.labPeer()})
+  await b.evaluate(()=>{
+    const notice=document.querySelector('#notice')
+    window.shareNotices=0
+    window.shareObserver=new MutationObserver(()=>{
+      if(!notice.hidden&&notice.textContent==='A captura foi cancelada ou a permissão foi negada.')window.shareNotices++
+    })
+    window.shareObserver.observe(notice,{childList:true,subtree:true,characterData:true})
+  })
+  for(const openPicker of [false,true]){
+    phase(openPicker?'Open Android projection selector and use BACK only':'Cancel projection at the native app explanation')
+    await projectionIdle()
+    const baseline=await b.evaluate(()=>window.shareNotices)
+    await share.click()
+    await projectionPrompt(openPicker)
+    if(openPicker)await dismissProjection()
+    await b.waitForFunction(({baseline,selector})=>{
+      const el=document.querySelector(selector)
+      return window.shareNotices>baseline&&el&&!el.disabled&&el.textContent==='Compartilhar tela'
+    },{baseline,selector},{timeout:15000})
+    phase('Require ongoing bidirectional speech on the same peers without video or projection')
+    const voice=await sample()
+    assert.ok(voice.every(s=>s.rms>0.001))
+    for(const p of [a,b]){
+      assert.ok(await p.evaluate(async()=>{
+        const pc=window.labPeer()
+        if(!pc||pc!==window.sharePeer||pc.connectionState!=='connected')return false
+        if(pc.getSenders().some(sender=>sender.track?.kind==='video'))return false
+        if(!pc.getSenders().some(sender=>sender.track?.kind==='audio'&&sender.track.readyState==='live'&&sender.track.enabled))return false
+        for(const r of (await pc.getStats()).values()){
+          if(r.kind!=='video')continue
+          if(r.type==='outbound-rtp'&&(r.bytesSent||r.framesEncoded||r.packetsSent))return false
+          if(r.type==='inbound-rtp'&&(r.bytesReceived||r.framesDecoded||r.packetsReceived))return false
+        }
+        return document.querySelector('#media')?.dataset.mode==='voice'&&
+          document.querySelector('[data-peer] video')?.dataset.source==='none'&&
+          !document.querySelector('video[aria-label="Prévia local"]')?.srcObject
+      }))
+    }
+    await projectionIdle()
+    assert.ok(await share.isEnabled())
+    assert.equal((await share.textContent()).trim(),'Compartilhar tela')
+    console.log('Projection denied, voice preserved on original peers, no video or active projection',openPicker?'SystemUI':'app')
+  }
+  await b.evaluate(()=>window.shareObserver.disconnect())
+}
+
 async function test(){
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted')
   assert.equal(shell('getprop','ro.kernel.qemu').trim(),'1')
@@ -391,6 +493,7 @@ async function test(){
   await b.click('[data-action=mic]')
   await wait(800)
   const resumed=await sample()
+  if(process.env.BW_PROJECTION==='1')await denyProjection(a,b)
   phase('Start both cameras and accept the Android system request')
   await a.click('[data-action=camera]')
   await b.click('[data-action=camera]')

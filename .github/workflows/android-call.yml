@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [qa/android-call]
+    branches: [qa/projection-denial]
   workflow_dispatch:
     inputs:
       markers:
@@ -69,6 +69,7 @@ jobs:
           bash qa/android-call/stage.sh
       - name: Exercise the application on an Android emulator and Chromium
         env:
+          BW_PROJECTION: '1'
           BW_MARKERS: ${{ inputs.markers && '1' || '0' }}
         run: bash qa/android-call/emulator.sh
       - name: Dispose of the test relay
