@@ -12,7 +12,7 @@ concurrency:
 jobs:
   media:
     if: github.repository == 'luckadev/blackwire' && github.actor == github.repository_owner
-    name: Android 15 and Chromium on disposable Auth and Realtime
+    name: Android 16 and Chromium on disposable Auth and Realtime
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     steps:
@@ -50,7 +50,7 @@ jobs:
         run: |
           set -eu
           sudo apt-get update -qq
-          sudo apt-get install --no-install-recommends -y libpulse0 xvfb xauth libxcb-cursor0 libxkbcommon-x11-0
+          sudo apt-get install --no-install-recommends -y pulseaudio pulseaudio-utils xvfb xauth libxcb-cursor0 libxkbcommon-x11-0
           npm ci --ignore-scripts
           ./node_modules/.bin/playwright install chromium --only-shell
           ./node_modules/.bin/eslint qa/android-call
