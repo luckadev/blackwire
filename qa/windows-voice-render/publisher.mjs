@@ -21,9 +21,12 @@ export function publish() {
           voice.direction = video.direction = 'sendrecv'
           pc.ontrack = ({track}) => {
             if (track.kind !== 'audio') return
-            monitor = document.createElement('audio')
-            monitor.autoplay = monitor.muted = true
-            monitor.srcObject = new MediaStream([track])
+            // Pull decoded audio into an analyser, with a silent output graph.
+            monitor = ctx.createAnalyser()
+            const silent = ctx.createGain()
+            silent.gain.value = 0
+            ctx.createMediaStreamSource(new MediaStream([track])).connect(monitor)
+            monitor.connect(silent).connect(ctx.destination)
           }
         }
         await pc.setLocalDescription(await pc.createOffer())
@@ -43,12 +46,18 @@ export function publish() {
         }
       },
       received:async () => {
-        const counts = {videoBytes:0}
+        const counts = {videoBytes:0, level:0}
+        if (monitor) {
+          const wave = new Float32Array(monitor.fftSize)
+          monitor.getFloatTimeDomainData(wave)
+          counts.level = Math.sqrt(wave.reduce((sum,x) => sum + x*x,0)/wave.length)
+        }
         for (const r of (await pc.getStats()).values()) {
           if (r.type !== 'inbound-rtp') continue
           if (r.kind === 'video') counts.videoBytes += r.bytesReceived || 0
           if (r.kind === 'audio') Object.assign(counts, {
-            energy:r.totalAudioEnergy, seconds:r.totalSamplesDuration, samples:r.totalSamplesReceived
+            energy:r.totalAudioEnergy, seconds:r.totalSamplesDuration, samples:r.totalSamplesReceived,
+            bytes:r.bytesReceived, packets:r.packetsReceived
           })
         }
         return counts
@@ -78,7 +87,7 @@ export function publish() {
       state:() => ({context:ctx.state,ice:pc.iceConnectionState,ready:input.readyState}),
       close:async () => {
         pc.close()
-        if (monitor) { monitor.pause(); monitor.srcObject = null }
+        monitor?.disconnect()
         clearInterval(tick)
         track?.stop()
         input.stop()

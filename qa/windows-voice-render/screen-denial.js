@@ -7,7 +7,7 @@ export function screenDenial(root) {
   notice.setAttribute('role','status')
   document.body.append(notice)
   let microphones = 0, gestures = 0, requests = 0, denied = 0, notices = 0
-  let track, context, oscillator
+  let track, context, oscillator, output
 
   // No sensor fallback. An unexpected capture attempt fails the fixture.
   devices.getUserMedia = async ({audio,video}) => {
@@ -15,7 +15,7 @@ export function screenDenial(root) {
       throw Error('Unexpected sensor request')
     context = new AudioContext({sinkId:{type:'none'}})
     await context.resume()
-    const output = context.createMediaStreamDestination()
+    output = context.createMediaStreamDestination()
     const gain = context.createGain()
     gain.gain.value = 0.12
     oscillator = context.createOscillator()
@@ -64,6 +64,7 @@ export function screenDenial(root) {
         microphones, gestures, requests, denied, notices, focused:document.hasFocus(),
         informed:!!notice.textContent && notice.getBoundingClientRect().height > 0,
         ready:!!button && !button.disabled && button.textContent === 'Compartilhar tela',
+        clock:context?.currentTime, context:context?.state,
         voice:track?.readyState, enabled:track?.enabled, preview:!!preview?.srcObject
       }
     }

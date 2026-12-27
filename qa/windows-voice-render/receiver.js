@@ -40,6 +40,10 @@ window.lab = {
     }
     if (!peer || peer.connectionState === 'closed') return state
     for (const r of (await peer.getStats()).values()) {
+      if (r.type === 'media-source' && r.kind === 'audio')
+        Object.assign(state.screen,{sourceEnergy:r.totalAudioEnergy,sourceTime:r.totalSamplesDuration})
+      if (r.type === 'outbound-rtp' && r.kind === 'audio')
+        Object.assign(state.screen,{sentAudio:r.bytesSent})
       if (r.type !== 'inbound-rtp') continue
       if (r.kind === 'audio') Object.assign(state,{
         energy:r.totalAudioEnergy, duration:r.totalSamplesDuration, bytes:r.bytesReceived,
