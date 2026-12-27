@@ -143,6 +143,18 @@ function receive({data}) {
   }
   const s = current
   if (!s) return
+  if (data === 'ping:' + s.id && s.started && !s.busy) {
+    if (performance.now() >= s.until) return finish(s, 'TimeoutError')
+    // A new sender can attach after the only frame of a static surface.
+    // Repaint locally on idle to refresh it without another native image.
+    try {
+      if (s.context.isContextLost?.()) throw new Error()
+      if (s.track.enabled) s.context.drawImage(s.canvas, 0, 0)
+    } catch { return finish(s, 'NotReadableError') }
+    deadline(s, 10000)
+    try { port.postMessage('pong:' + s.id) } catch { disconnect() }
+    return
+  }
   if (data === 'denied:' + s.id) return finish(s, 'NotAllowedError')
   if (data === 'error:' + s.id || data === 'ended:' + s.id) return finish(s, 'NotReadableError')
   const prefix = 'frame:' + s.id + ':'
