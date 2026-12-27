@@ -1,0 +1,99 @@
+name: Native clients
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'scripts/**'
+      - '.github/workflows/native.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows x64 · install, launch and remove
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build the web client
+        shell: bash
+        run: npm ci --ignore-scripts && npm run build
+      - name: Package and test with the preinstalled .NET 10 SDK
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+          $version = (Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json).version
+          ./apps/desktop/build.ps1 -Version $version
+
+  android:
+    name: Android · ephemeral signing and emulator launch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build the web client
+        run: npm ci --ignore-scripts && npm run build
+      - name: Package and verify an ephemeral test APK
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          bash apps/android/build.sh test "$version" "$GITHUB_RUN_NUMBER"
+      - name: Start Android 15 and verify the installed WebView client
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          image='system-images;android-35;google_apis;x86_64'
+          sdkmanager --install 'emulator' "$image"
+          avdmanager create avd --name blackwire --package "$image" <<< 'no'
+          adb start-server
+          emulator -avd blackwire -no-window -no-snapshot -no-boot-anim -no-audio \
+            -camera-front none -camera-back none -gpu swiftshader -accel on \
+            > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          cleanup() {
+            status=$?
+            if (( status != 0 )); then
+              tail -n 60 "$RUNNER_TEMP/emulator.log" || true
+            fi
+            timeout 10s adb -e emu kill >/dev/null 2>&1 || true
+            exit "$status"
+          }
+          trap cleanup EXIT
+          timeout 120s adb -e wait-for-device
+          for attempt in {1..90}; do
+            kill -0 "$emulator_pid"
+            boot="$(adb -e shell getprop sys.boot_completed | tr -d '\r')"
+            if [[ "$boot" == 1 ]]; then break; fi
+            sleep 2
+          done
+          [[ "$boot" == 1 ]] || { echo 'Android boot timeout.' >&2; exit 1; }
+          adb -e shell input keyevent KEYCODE_WAKEUP
+          adb -e shell wm dismiss-keyguard
+          bash apps/android/smoke.sh artifacts/Blackwire-Android-universal-test.apk
