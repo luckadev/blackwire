@@ -1,0 +1,84 @@
+name: Windows alpha.3 to alpha.4 in-place upgrade
+
+on:
+  push:
+    branches: ['qa/windows-upgrade-a4']
+    paths: ['.github/workflows/windows-upgrade.yml', 'tests/windows-upgrade.cs']
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    if: >-
+      github.repository == 'luckadev/blackwire' &&
+      github.ref == 'refs/heads/qa/windows-upgrade-a4' &&
+      github.actor == 'luckadev' &&
+      github.actor == github.repository_owner &&
+      github.event.created == false && github.event.forced == false &&
+      github.event.before == '4ad49e7285a813799fd076d2ca596d9433203059' &&
+      github.run_attempt == 1
+    name: Published EXEs, upgrade with one guest and sign out
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      PREVIOUS_COMMIT: ${{ github.event.before }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compile the isolated .NET UI Automation test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
+          $wpf = Join-Path $framework 'WPF'
+          $reference = Join-Path ${env:ProgramFiles(x86)} 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
+          $refs = foreach ($name in 'UIAutomationClient.dll','UIAutomationTypes.dll','WindowsBase.dll') {
+            $file = Join-Path $wpf $name
+            if (-not (Test-Path -LiteralPath $file)) { $file = Join-Path $reference $name }
+            if (-not (Test-Path -LiteralPath $file)) { throw "Missing .NET assembly $name" }
+            "/reference:$file"
+          }
+          & "$framework\csc.exe" /nologo /codepage:65001 /target:exe /platform:x64 "/out:$env:RUNNER_TEMP\Upgrade.exe" @refs tests\windows-upgrade.cs
+      - name: Check WebView2 and fetch both pinned installers before guest consent
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $root = 'https://github.com/luckadev/blackwire/releases/download'
+          $digests = [ordered]@{
+            '0.1.0-alpha.3' = '8c461f4d6f0be9fb89cb0b5aecc6d434faddf197efa52e1ed52cdaf71dda9449'
+            '0.1.0-alpha.4' = '7eae29924d4ad58a00fe8bc638aaa20882527e4cd1d7ce69858a1c0859dfb74d'
+          }
+          foreach ($version in $digests.Keys) {
+            $installer = Join-Path $env:RUNNER_TEMP "Blackwire-$version.exe"
+            Invoke-WebRequest -Uri "$root/v$version/Blackwire-Windows-x64.exe" -OutFile $installer -TimeoutSec 180
+            if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne $digests[$version]) {
+              throw 'Unexpected public release digest. Neither installer will run.'
+            }
+            Write-Host "PASS: v$version installer matches its pinned SHA-256."
+          }
+
+          # Same WebView2 runtime check as apps/desktop/smoke.ps1 on the hosted VM.
+          $client = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $versions = Get-ItemPropertyValue -Path "HKLM:\SOFTWARE\WOW6432Node\$client","HKCU:\Software\$client" -Name pv -ErrorAction SilentlyContinue
+          if (-not ($versions | Where-Object { [version]$_ -gt [version]'0.0.0.0' })) {
+            $bootstrapper = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+            Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper -TimeoutSec 120
+            $cert = Get-AuthenticodeSignature -LiteralPath $bootstrapper
+            if ($cert.Status -ne 'Valid' -or $cert.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') {
+              throw 'Invalid WebView2 installer signature.'
+            }
+            $setup = Start-Process -FilePath $bootstrapper -ArgumentList '/silent /install' -PassThru -WindowStyle Hidden
+            if (-not $setup.WaitForExit(120000)) { $setup.Kill($true); throw 'Runtime setup timeout.' }
+            if ($setup.ExitCode -ne 0) { throw 'Runtime setup failed.' }
+          }
+      - name: Install alpha.3, consent once, upgrade in place, restore, log out and remove
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          & "$env:RUNNER_TEMP\Upgrade.exe"
