@@ -1,3 +1,4 @@
+import {observeContinuity} from './continuity.mjs'
 import { strict as assert } from 'node:assert'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
@@ -81,6 +82,7 @@ function instrument(){
     constructor(...args){super(...args);peers.add(this)}
     close(){peers.delete(this);super.close()}
   }
+  window.labPeer=()=>[...peers][0]
   window.readLab=async()=>{
     const pc=[...peers][0]
     const state={count:peers.size,ice:pc?.iceConnectionState,mode:document.querySelector('#media')?.dataset.mode,
@@ -287,6 +289,14 @@ async function test(){
   phase('Switch the Android camera during video and check both playback clocks')
   await switchLens(b)
   const switched=await sample(true)
+  phase('Sample local playback, buffers, and compositor after first change')
+  await observeContinuity([a,b])
+  phase('Switch back, verify both tracks, clocks and video')
+  await switchLens(b)
+  const back=await sample(true)
+  assert.ok(back.every(r=>r.rms>0.001))
+  phase('Repeat on the original camera in the same call')
+  await observeContinuity([a,b])
   phase('Leave from Android and verify the two real peers close')
   await b.click('[data-action=leave]')
   await mode(b,'idle')

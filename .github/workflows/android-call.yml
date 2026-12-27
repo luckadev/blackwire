@@ -1,8 +1,8 @@
-name: Android and Chromium WebRTC
+name: Bidirectional Android clock and presentation checks
 on:
   workflow_call:
   push:
-    branches: [qa/android-call]
+    branches: [qa/av-continuity]
   workflow_dispatch:
 permissions:
   contents: read
