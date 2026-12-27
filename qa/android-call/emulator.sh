@@ -7,7 +7,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
   sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 fi
-image='system-images;android-36;google_apis;x86_64'
+image='system-images;android-35;google_apis;x86_64'
 sdkmanager --install 'emulator' "$image" > "$BW_LAB/sdk.log" 2>&1
 avdmanager create avd -n bwr -k "$image" -d pixel_6 --force -p "$ANDROID_AVD_HOME/bwr.avd"
 emulator -version | sed -n '1,4p'
@@ -41,7 +41,7 @@ PY
 adb start-server
 # The Linux headless binary may stub audio input. Use a private X display.
 export QT_QPA_PLATFORM=xcb
-xvfb-run -a -s '-screen 0 1600x1200x24' emulator -avd bwr -no-snapshot -no-boot-anim -allow-host-audio \
+xvfb-run -a -s '-screen 0 1600x1200x24' emulator -avd bwr -no-snapshot -no-boot-anim -allow-host-audio -feature -VirtioSndCard \
   -camera-front emulated -camera-back emulated -gpu swiftshader -accel on \
   > "$BW_LAB/emulator.log" 2>&1 &
 emulator_pid=$!

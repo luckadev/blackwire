@@ -266,8 +266,6 @@ async function test(){
   await mode(b,'voice')
   assert.deepEqual(grants(),[true,false])
   phase('Measure real WebRTC audio at both peers')
-  const levels=adb('logcat','-d','-s','BWMic:I','-v','raw').split('\n')
-  console.log('Native probe',levels.filter(s=>/^(System mute (true|false)|Input [17] samples \d+ rms [0-9.eE+-]+|Probe error \w+)$/.test(s.trim())))
   const audioState=shell('dumpsys','audio')
   console.log('Android microphone mute flags',audioState.match(/mMic(?:rophone)?Mute\w*\s*[:=]\s*(?:true|false)/gi)||[])
   console.log('Number of silenced recordings',(audioState.match(/silenced:\s*true/gi)||[]).length)

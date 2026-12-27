@@ -12,7 +12,7 @@ concurrency:
 jobs:
   media:
     if: github.repository == 'luckadev/blackwire' && github.actor == github.repository_owner
-    name: Android 16 and Chromium on disposable Auth and Realtime
+    name: Android 15 and Chromium on disposable Auth and Realtime
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     steps:
