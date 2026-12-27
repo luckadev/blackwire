@@ -1,7 +1,7 @@
 name: Communication
 on:
   push:
-    branches: [main]
+    branches: [main, qa/long-ice]
     paths-ignore: ['**.md', 'branding/**']
   pull_request:
   workflow_call:
