@@ -1,6 +1,6 @@
 # Plano de trabalho
 
-A prioridade imediata é a [verificação de voz](CURRENT_GOAL.md) da alpha.3. A [avaliação alpha.2](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.2) está pública. O [estado por função](DEVELOPMENT_STATE.md) tem precedência sobre o planejamento abaixo. A fase 01 tem evidência de troca de mensagens com o aplicativo Android e um segundo cliente. Na fase 02, o medidor local, a troca de dispositivos compatíveis e o convite durante a chamada passaram por testes com sinal sintético. Na fase 03, os dois receptores voltaram a decodificar vídeo após nova negociação ICE. As duas fases seguem abertas até a [verificação em aparelhos reais](QA.md). A distribuição permanente da fase 08 depende de credenciais e hardware.
+A [alpha.3](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.3) é a versão de avaliação recomendada. O [estado por função](DEVELOPMENT_STATE.md) registra resultados e limites. A fase 02 segue aberta. O laboratório cobre voz em três navegadores e uma chamada de áudio e vídeo entre Android e Chromium. A escuta em aparelhos reais é prioridade. Verificar também mudança de rede, Bluetooth, bloqueio de tela e interrupção do compartilhamento no Windows antes de aumentar o número de pessoas ou ampliar o acesso público. A distribuição permanente da fase 08 depende de credenciais e hardware.
 
 | Fase | Entrega e critério |
 |---|---|

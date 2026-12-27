@@ -1,12 +1,14 @@
 # Histórico de engenharia
 
-## Candidata a 0.1.0-alpha.3
+## Avaliação 0.1.0-alpha.3
+
+* A [nova prévia](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.3) corrige a reprodução de voz com a câmera desligada. Os [resultados](../benchmarks/alpha-3.md) incluem a conferência dos downloads e as limitações observadas. A avaliação manual e a assinatura Android permanente seguem pendentes.
 
 * A [chamada entre Android 15 e Chromium](ANDROID-CALL.md) passou pelo teste de permissões, energia, mudo, reprodução, vídeo, troca de câmera e encerramento. O relay privado só existe durante o teste.
 
 * O [teste de reprodução no Windows](WINDOWS-AUDIO.md) verifica a recepção independente da câmera, a chegada de vídeo, o mudo e a recuperação do áudio com o componente WebView2 em um ambiente temporário. O emissor é um processo Edge separado.
 
-* A correção de [reprodução de voz](../research/reverse-engineering/003-voice-playback.md) passou pelo ensaio em navegadores. Há testes de [troca de câmera](CAMERA.md) e de chamada entre três participantes com saída de um deles. A avaliação do pacote novo ainda depende dos testes de mídia e da verificação dos dois instaladores.
+* A correção de [reprodução de voz](../research/reverse-engineering/003-voice-playback.md) passou pelo ensaio em navegadores. Há testes de [troca de câmera](CAMERA.md) e de chamada entre três participantes com saída de um deles. Os [testes dos pacotes e da mídia](https://github.com/luckadev/blackwire/actions/runs/52143237788) passaram na execução que publicou os instaladores.
 * O APK de avaliação usa o identificador com final .alpha3.test e nome BLACKWIRE A3. O teste instala as duas prévias anteriores junto com ele para comprovar que o sistema preserva as três instalações.
 
 ## Depois da alpha.2

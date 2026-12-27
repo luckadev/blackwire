@@ -1,18 +1,25 @@
 # Estado de BLACKWIRE Rooms
 
-## Candidata alpha.3 em verificação
+A [alpha.3](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.3) está disponível para avaliação. Código [e11cc0e](https://github.com/luckadev/blackwire/tree/e11cc0ecee3344f5bf5340904da1344755837daf). A fase 02 continua aberta. A próxima validação depende de duas pessoas com aparelhos físicos. As fases 01, 03, 04, 05, 06 e 08 têm cobertura parcial.
 
-**IN DEVELOPMENT** · A [candidata](https://github.com/luckadev/blackwire/tree/b5f417bfd5d1ee1205085797078a4860dd2237ff) ainda não foi publicada. [Comunicação](https://github.com/luckadev/blackwire/actions/runs/52140407182) e [pacotes nativos](https://github.com/luckadev/blackwire/actions/runs/52140407126) passaram, incluindo a coexistência dos três APKs. A [reprodução no WebView2](WINDOWS-AUDIO.md) avançou antes do início do vídeo. A [investigação de voz](../research/reverse-engineering/003-voice-playback.md) explica a falha das duas versões anteriores. Não dependa delas para chamadas.
+[Resultados e downloads](../benchmarks/alpha-3.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
 
-**TESTED** · A [chamada Android 15 e Chromium](https://github.com/luckadev/blackwire/actions/runs/52142006841/job/161233236961) passou com a entrada virtual configurada no emulador. O [diagnóstico](ANDROID-CALL.md) registra também casos de silêncio em outras configurações. A escuta humana continua pendente. A publicação exige repetir os testes na ponta de main com o instalador e o APK de avaliação.
+## Avaliação 0.1.0-alpha.3
 
-## Última avaliação pública
+| Estado | Evidência e alcance |
+|---|---|
+| VALIDATED | [Testes, builds e publicação](https://github.com/luckadev/blackwire/actions/runs/52143237788). A [conferência independente](https://github.com/luckadev/blackwire/actions/runs/52144353281/job/161240360770) baixa os sete arquivos públicos sem credenciais. EXE sem Authenticode e APK de teste com certificado descartável. |
+| TESTED | [Correção da reprodução antes da câmera](../research/reverse-engineering/003-voice-playback.md). As avaliações anteriores podiam permanecer sem áudio apesar da chegada de pacotes. Use a alpha.3 nas duas pontas. |
+| TESTED | [Segundo cliente Android e Chromium](ANDROID-CALL.md) com consentimento, amizade, mensagens, sala privada, áudio nos dois sentidos, mudo, vídeo, troca de câmera e encerramento. Sinais sintéticos e relay de teste. |
+| TESTED | [WebView2 no Windows](WINDOWS-AUDIO.md) reproduziu áudio antes do vídeo em uma cópia temporária do host. O teste do instalador usa o pacote de avaliação. São ensaios separados. |
+| TESTED | [Três navegadores](https://github.com/luckadev/blackwire/actions/runs/52143237788/job/161236945127) com seis fluxos de recepção. Remover um participante encerrou suas conexões e preservou o par restante. |
+| EXPERIMENTAL | Uma live para um espectador e uma fila compartilhada de referências em Sessions. Cada pessoa escolhe abrir o conteúdo no provedor. |
+| IN DEVELOPMENT | Teste cruzado em aparelhos físicos, recuperação de conta, controles de retenção e revisão de privacidade. |
+| BLOCKED | Chave Android de distribuição, redes que precisam de TURN e acesso amplo por email. |
 
-A [alpha.2](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.2) está disponível para avaliação. Ela corresponde ao [código 050e6a4](https://github.com/luckadev/blackwire/tree/050e6a4d19933bcbe30f0c3f6fc1f2f30a70e449). O objetivo persistente é validar a conversa completa entre duas pessoas. A fase 02 continua aberta, com cobertura parcial das fases 01, 03, 04, 05, 06 e 08. O teste de escuta humana é a próxima verificação central.
+As medições de transporte das duas primeiras avaliações permanecem como histórico. Só a partir da alpha.3 os testes exigem também reprodução no software antes da câmera.
 
-[Repositório](https://github.com/luckadev/blackwire) · [Releases](https://github.com/luckadev/blackwire/releases) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
-
-## Ciclo alpha.2
+## Histórico da alpha.2
 
 | Estado | Evidência e limites |
 |---|---|
@@ -63,8 +70,8 @@ Na execução 52061283067, oito envios pela interface levaram de 142 a 852 ms at
 
 ## Operação
 
-GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Na consulta agregada de 27/12/2026 às 06h09 UTC, o piloto tinha nove novos convidados de 24 permitidos no dia, ou 37,5% da cota interna. O banco ocupava 13.104.819 bytes segundo pg_database_size. As dez tabelas do esquema público tinham RLS habilitado. A maior parte dos testes usa infraestrutura descartável dentro do Actions. Sem Codespace ativo criado pelo projeto. Consumo mensal de tráfego, minutos e armazenamento não aferido neste relatório. Conferir os painéis e [limites](COSTS.md) antes de ampliar o uso. Nenhuma contratação automática.
+GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Em 27/12/2026 às 17h21 UTC, antes dos ensaios com os instaladores públicos da alpha.3, o banco ocupava 13.203.123 bytes segundo pg_database_size. O piloto registrava 9 novos convidados de 24 permitidos no dia. As dez tabelas do esquema público tinham RLS habilitado. A maior parte dos testes usa infraestrutura descartável dentro do Actions. Sem Codespace ativo criado pelo projeto. Consumo mensal de tráfego, minutos e armazenamento não aferido neste relatório. Conferir os painéis e [limites](COSTS.md) antes de ampliar o uso. Nenhuma contratação automática.
 
-A coordenação integrou frentes paralelas de testes nativos, pesquisa de mídia, revisão de privacidade e inspeção REA. Neste ciclo, os agentes reproduziram o convite sem áudio, mediram a recuperação ICE, revisaram a troca de dispositivos e validaram a atualização do Windows. As revisões foram feitas por agentes de software. Recursos usados incluem REA, Supabase, TDD, CI/CD, diagnóstico, revisão de código, design de interfaces, humanizer e a [skill de retomada](../.agents/skills/blackwire/SKILL.md). Consulte a [comparação técnica](../research/alternatives.md), [análise inicial](../research/reverse-engineering/001-rea.md) e [inspeção estática do pacote próprio](../research/reverse-engineering/002-bundle.md). Nenhuma inspeção de serviço privado de terceiros.
+A coordenação integrou frentes paralelas de testes nativos, pesquisa de mídia, revisão de privacidade e inspeção REA. No ciclo da alpha.3, agentes de revisão e engenharia de mídia reproduziram o travamento, testaram o WebView2 e compararam as configurações do microfone virtual. A coordenação integrou a correção, o laboratório Android e os testes de publicação. As revisões foram feitas por agentes de software. Recursos usados incluem REA, Supabase, TDD, CI/CD, diagnóstico, revisão de código, design de interfaces, humanizer e a [skill de retomada](../.agents/skills/blackwire/SKILL.md). Consulte a [comparação técnica](../research/alternatives.md), [análise inicial](../research/reverse-engineering/001-rea.md) e [inspeção estática do pacote próprio](../research/reverse-engineering/002-bundle.md). Nenhuma inspeção de serviço privado de terceiros.
 
 O [roteiro manual](QA.md) continua pendente. Atualize este relatório com evidências agregadas. Não registre credenciais, conteúdo de conversas, dados de cadastro nem gravações.
