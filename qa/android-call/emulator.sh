@@ -74,6 +74,9 @@ done
 [[ "$boot" = 1 && "$(adb -e shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ]]
 # Allow Android 16 to finish first boot services before opening the WebView.
 sleep 22
+adb -e shell svc power stayon true
+adb -e shell wm size 720x1600
+adb -e shell wm density 280
 adb -e shell input keyevent KEYCODE_WAKEUP
 adb -e shell wm dismiss-keyguard
 adb -e shell settings put secure show_ime_with_hard_keyboard 0

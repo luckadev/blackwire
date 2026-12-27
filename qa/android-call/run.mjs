@@ -56,9 +56,17 @@ let stage, browser, emulator, phone, desktopPage, failures=0
 function phase(s){stage=s;console.log(s)}
 async function permission(allow){
   const id=allow?'permission_allow_foreground_only_button':'permission_deny_button'
-  for(let n=0;n<6;n++){
+  const started=performance.now()
+  for(let n=0;n<10&&performance.now()-started<42000;n++){
     await wait(500)
     let xml
+    const focused=shell('dumpsys','window').split('\n').find(l=>l.includes('mCurrentFocus='))
+    const controller=/com\.(android|google\.android)\.permissioncontroller/.test(focused)
+    console.log('Permission activity: attempt, controller focus, lab focus, SystemUI',n+1,controller,!!focused?.includes(pkg),!!focused?.includes('com.android.systemui'))
+    if(!controller) {
+      await wait(1500)
+      continue
+    }
     try {
       shell('uiautomator','dump','/sdcard/prompt.xml')
       xml=adb('exec-out','cat','/sdcard/prompt.xml')
@@ -69,7 +77,12 @@ async function permission(allow){
       /package="com\.(android|google\.android)\.permissioncontroller"/.test(node) &&
       node.includes(':id/'+id+'"') && node.includes('enabled="true"'))
     const bounds=target?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
-    if (!bounds) continue
+    if (!bounds) {
+      console.log('Dialog check: has controller, deny, foreground, enabled',
+        nodes.some(n=>n.includes('permissioncontroller')),nodes.some(n=>n.includes(':id/permission_deny_button')),
+        nodes.some(n=>n.includes(':id/permission_allow_foreground_only_button')),nodes.some(n=>n.includes('enabled="true"')))
+      continue
+    }
     const [,l,t,r,b]=bounds.map(Number)
     shell('input','tap',String((l+r)>>1),String((t+b)>>1))
     return
@@ -575,6 +588,14 @@ async function test(){
     if(process.env.GITHUB_REF==='refs/heads/qa/projection-system-stop'){
       const {realDisplay}=await import('./real-display.mjs')
       await realDisplay({a,b,pkg,androidAsync,phase,sample,projectionPrompt,projectionIdle,snapshot,grants})
+      await b.click('[data-action=leave]')
+      await mode(b,'idle')
+      await a.locator('[data-peer]').waitFor({state:'detached'})
+      await a.click('[data-action=leave]')
+      await mode(a,'idle')
+      assert.ok((await readPair()).every(s=>s.count===0))
+      assert.equal(failures,0)
+      return
     }else if(process.env.BW_PATTERNS==='1')await checkPattern(a,b)
     else await denyProjection(a,b)
   }
