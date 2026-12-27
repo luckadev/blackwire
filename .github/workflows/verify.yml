@@ -23,6 +23,8 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - run: npm run lint
       - run: npm test
       - run: npm run typecheck
   backend:
@@ -57,3 +59,13 @@ jobs:
           source "$RUNNER_TEMP/stack.env"
           psql -Xq -v ON_ERROR_STOP=1 "$DB_URL" -f server/schema.sql -f server/guests.sql -f server/test.sql -f server/guest-test.sql
           psql -Xq -v ON_ERROR_STOP=1 "$DB_URL" -c "NOTIFY pgrst, 'reload schema'"
+      - name: End-to-end messages and real WebRTC transport with synthetic inputs
+        shell: bash
+        run: |
+          set -eu
+          source "$RUNNER_TEMP/stack.env"
+          export ANON_KEY
+          npm ci --ignore-scripts
+          BW_FIXTURES=1 npm run build
+          ./node_modules/.bin/playwright install chromium --only-shell
+          npm run e2e
