@@ -50,12 +50,23 @@ jobs:
           set -euo pipefail
           umask 077
           supabase init
-          sed -i 's/^enable_anonymous_sign_ins = false$/enable_anonymous_sign_ins = true/' supabase/config.toml
-          grep -qx 'enable_anonymous_sign_ins = true' supabase/config.toml
+          # CLI 3.8 writes JSONC. Parse comments and trailing commas with the pinned TS dependency.
+          node --input-type=module <<'NODE'
+          import ts from 'typescript'
+          import {readFileSync,writeFileSync} from 'node:fs'
+          const path='supabase/config.jsonc'
+          const {config,error}=ts.parseConfigFileTextToJson(path,readFileSync(path,'utf8'))
+          if(error || !config) throw Error('Missing local Auth configuration')
+          config.auth ??= {}
+          config.auth.enable_anonymous_sign_ins=true
+          writeFileSync(path,JSON.stringify(config,null,2))
+          NODE
+          echo 'Anonymous sign-ins enabled for this runner only.'
           supabase start > "$RUNNER_TEMP/startup" 2>&1
           supabase status -o env > "$RUNNER_TEMP/stack.env"
           source "$RUNNER_TEMP/stack.env"
           [[ "$API_URL" = http://127.0.0.1:54321 && "$DB_URL" = *@127.0.0.1:54322/* ]]
+          echo 'Confirmed disposable API and database on loopback.'
           psql -Xq -v ON_ERROR_STOP=1 "$DB_URL" -f snapshots/b/server/schema.sql -f snapshots/b/server/guests.sql
           psql -Xq -v ON_ERROR_STOP=1 "$DB_URL" -c "NOTIFY pgrst, 'reload schema'"
           [[ "$(psql -XAtq -v ON_ERROR_STOP=1 "$DB_URL" -c 'select count(*) from auth.users')" == 0 ]]
