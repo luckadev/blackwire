@@ -57,5 +57,22 @@ export async function verifyRate({page,peer,control,measure}){
     const s=window.paths[k].getSenders().find(s=>s.track===window.rateSource)
     return s&&s.track.enabled&&s.track.getSettings().frameRate===window.sourceFps
   })))
+  // A missing confirmation must not interfere with local pause or claim success.
+  await page.evaluate(()=>{window.dropRateReceipt=true})
+  await rate.click()
+  await confirmed('pending')
+  await pause.click()
+  await pane.locator('[data-receive=paused]').waitFor()
+  await confirmed('retry')
+  await page.evaluate(()=>{window.dropRateReceipt=false})
+  await pane.locator('[data-action=retry-rate]').click()
+  await confirmed('limited')
+  assert.equal(await pause.getAttribute('aria-pressed'),'true')
+  const underCap=await measure('Retry cadence while paused')
+  assert.deepEqual(underCap.ab.slice(0,2),[0,0])
+  await rate.click()
+  await confirmed('normal')
+  await pause.click()
+  await pane.locator('[data-receive=active]').waitFor()
   await page.evaluate(()=>{window.requests=[]})
 }

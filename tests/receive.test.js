@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { limitRate } from '../apps/web/rate.js'
 import { pauseEncoding } from '../apps/web/receive.js'
 
 function fixture() {
@@ -49,4 +50,49 @@ test('unsupported, rejected or ignored encoding changes are never confirmed', as
   assert.equal(await pauseEncoding(peer,true),false)
   video.setParameters = async () => {}
   assert.equal(await pauseEncoding(peer,true),false)
+})
+
+test('a rate preference preserves inactive layers, lower ceilings, scale, bitrate and the original absence of a ceiling',async()=>{
+  const peer=fixture()
+  const sender=peer.senders.video
+  const layers=sender.getParameters()
+  layers.encodings[0].maxFramerate=5
+  layers.encodings[1].scaleResolutionDownBy=1.5
+  layers.encodings.push({rid:'third',active:true,maxFramerate:24})
+  await sender.setParameters(layers)
+  const original=sender.getParameters()
+  assert.ok(await limitRate(peer,true))
+  assert.ok(await limitRate(peer,true))
+  assert.deepEqual(sender.getParameters().encodings.map(e=>e.maxFramerate),[5,12,12])
+  assert.deepEqual(sender.getParameters().encodings.map(e=>e.active),[false,true,true])
+  assert.ok(await pauseEncoding(peer,true))
+  assert.ok(await limitRate(peer,false))
+  assert.deepEqual(sender.getParameters().encodings.map(e=>e.active),[false,false,false])
+  assert.ok(await pauseEncoding(peer,false))
+  assert.deepEqual(sender.getParameters(),original)
+  assert.equal(peer.rateBase,null)
+})
+
+test('failed or stale adjustments do not acknowledge a limit or start a new sender',async()=>{
+  const peer=fixture()
+  const sender=peer.senders.video
+  const set=sender.setParameters
+  assert.equal(await limitRate(peer,1),false)
+  assert.equal(await limitRate({senders:{}},true),false)
+  sender.setParameters=async()=>{}
+  assert.equal(await limitRate(peer,true),false)
+  sender.setParameters=async()=>{throw Error('unsupported')}
+  assert.equal(await limitRate(peer,true),false)
+  sender.setParameters=set
+  assert.ok(await pauseEncoding(peer,true))
+  assert.ok(await pauseEncoding(peer,false))
+  assert.ok(await limitRate(peer,true))
+  const changed=sender.getParameters()
+  changed.encodings.reverse()
+  await set(changed)
+  assert.equal(await limitRate(peer,false),false)
+  assert.deepEqual(sender.getParameters(),changed)
+  peer.senders.video=fixture().senders.video
+  assert.equal(await limitRate(peer,false),false)
+  assert.ok(peer.senders.video.getParameters().encodings.every(e=>e.maxFramerate===undefined))
 })

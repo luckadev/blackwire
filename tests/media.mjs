@@ -56,10 +56,29 @@ async function progress(page, source, previous = 0) {
 
 // The preference and its receipt cross the authenticated signaling service.
 // Check actual counters independently of the label and the detached player.
+async function checkCadence(page, mode, limited) {
+  const state=limited?'limited':'normal'
+  await page.locator(peer+' [data-rate='+state+']').waitFor({timeout:12000})
+  await delay(1400)
+  const read=()=>page.evaluate(async()=>({time:performance.now(),...await window.videoCounters()}))
+  const start=await read()
+  const rms=await level(page,3.7)
+  const end=await read()
+  const fps=1000*(end.frames-start.frames)/(end.time-start.time)
+  console.log('Receiver rate',JSON.stringify({mode,state,fps,rms,bytes:end.bytes-start.bytes}))
+  assert.ok(rms>0.001 && end.bytes>start.bytes)
+  assert.ok(limited ? fps>0 && fps<=13 : fps>15)
+  const counter=await progress(page,'camera')
+  if (mode==='watch') assert.equal(counter.sent,0)
+}
+
 async function checkReceivePause(page, mode) {
   const toggle = control(page,'receive-video')
   const pane = page.locator(peer)
   const counters = () => page.evaluate(() => window.videoCounters())
+  const rate = control(page,'limit-video')
+  await rate.click()
+  await checkCadence(page,mode,true)
   await toggle.click()
   await pane.locator('[data-receive=paused]').waitFor({timeout:12000})
   assert.ok(await pane.locator('video').evaluate(v => v.hidden && v.paused && !v.srcObject))
@@ -76,6 +95,9 @@ async function checkReceivePause(page, mode) {
   assert.ok(resumed.videoBytes > before.bytes)
   if (mode === 'watch') assert.equal(resumed.sent,0)
   await playback([page],['camera'])
+  await checkCadence(page,mode,true)
+  await rate.click()
+  await checkCadence(page,mode,false)
   console.log('Authenticated receive pause',JSON.stringify({mode,before,after,voice,resumed}))
 }
 
@@ -207,6 +229,10 @@ async function longInterruption(pages, configure) {
     ['offer','answer'].includes(r.active[0].remote) && r.active[0].local !== r.active[0].remote
   assert.ok(initial.every(connected), 'No established pair before extended loss')
   const [publisher,viewer] = pages
+  const limit = control(viewer,'limit-video')
+  await limit.click()
+  const limited = viewer.locator(peer+'[data-state=connected] [data-rate=limited]')
+  await limited.waitFor({timeout:12000})
   const pause = control(viewer,'receive-video')
   const confirmed = viewer.locator(peer+'[data-state=connected] [data-receive=paused]')
   await pause.click()
@@ -256,7 +282,7 @@ async function longInterruption(pages, configure) {
   const restoredAt = elapsed()
   // Check the first counters on the new transport, not a later delta. The
   // reverse direction must already have recovered without another click.
-  await Promise.all([progress(publisher,'camera'),confirmed.waitFor({timeout})])
+  await Promise.all([progress(publisher,'camera'),confirmed.waitFor({timeout}),limited.waitFor({timeout})])
   const readyWithPauseMs = elapsed() - restoredAt
   assert.ok(await viewer.locator(peer+' video').evaluate(v=>v.hidden && v.paused && !v.srcObject))
   assert.ok(await level(viewer,1.4)>0.001)
@@ -267,6 +293,9 @@ async function longInterruption(pages, configure) {
   await viewer.locator(peer+' [data-receive=active]').waitFor({timeout:12000})
   const first = await Promise.all(pages.map(p => progress(p, 'camera')))
   const receiveMs = elapsed() - restoredAt
+  await checkCadence(viewer,'recovered',true)
+  await limit.click()
+  await viewer.locator(peer+' [data-rate=normal]').waitFor({timeout:12000})
   const beforeMix = await audio()
   await delay(1300)
   const afterMix = await audio()
