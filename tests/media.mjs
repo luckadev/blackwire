@@ -1,3 +1,4 @@
+import { pendingShare } from './capture-stop.mjs'
 import {beforeCapture,cameraQuality,displayQuality} from './quality.mjs'
 import { strict as assert } from 'node:assert'
 import {checkMeter, checkSwitch} from './devices.mjs'
@@ -408,11 +409,13 @@ export async function verifyMedia({ a, b }) {
     const cams = await Promise.all([progress(a, 'camera'), progress(b, 'camera')])
     console.log('Bidirectional video RTP, synthetic cameras', cams)
 
-    const recovered = await interruptVideo(true)
+    await interruptVideo(true)
+    await a.bringToFront()
+    const restored = await pendingShare(a,b,{progress,level})
     await a.bringToFront()
     await control(a, 'screen').click()
     await a.locator(root + ' strong[data-source="screen"]').waitFor({ timeout: 15000 })
-    const first = await progress(b, 'screen', recovered[1].frames)
+    const first = await progress(b, 'screen', restored.frames)
     const next = await progress(b, 'screen', first.frames)
     assert.ok(next.videoBytes > first.videoBytes)
     console.log('Display capture fixture, decoded frames after source change', next.frames - first.frames)

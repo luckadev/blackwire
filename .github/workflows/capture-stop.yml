@@ -1,0 +1,9 @@
+name: Stop capture during system prompts
+on:
+  push:
+    branches: [qa/capture-stop]
+permissions:
+  contents: read
+jobs:
+  communication:
+    uses: ./.github/workflows/verify.yml
