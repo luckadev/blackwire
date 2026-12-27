@@ -430,11 +430,13 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
         })
       }
       const control = button(controls, '', 'receive-video', () => {})
+      const retry = button(controls,'Tentar retomar vídeo','retry-video',() => {})
       const status = node('p', p.card)
       status.setAttribute('role','status')
       p.view = videoChoice({
-        control, status, name, peer:p, choices:c.pausedViews,
-        current:() => isCurrent(c,p), send:data => transmit(c,p,'welcome',data)
+        control, retry, status, name, peer:p, choices:c.pausedViews,
+        current:() => isCurrent(c,p) && active(c) && Date.now()-p.seen < EXPIRE,
+        send:data => transmit(c,p,'welcome',data)
       })
       // The video transceiver outlives screen and camera changes. Detach the
       // player on stop even when the remote receiver track remains live.
@@ -638,7 +640,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
     // A directed preference cannot register a peer, update its camera source,
     // renew a session, trigger a retry or modify another recipient's sender.
     if (msg.type === 'welcome' && ('videoView' in msg || 'videoReceipt' in msg)) {
-      if (!p || !p.videoControl || p.session !== msg.session || msg.exchange !== p.exchange ||
+      if (!p || !p.videoControl || Date.now()-p.seen >= EXPIRE || p.session !== msg.session || msg.exchange !== p.exchange ||
           msg.retry || msg.resumed || !compatible(c.mode,msg.mode)) return
       if ('videoReceipt' in msg) {
         if (!('videoView' in msg)) p.view?.acknowledge(msg.videoReceipt)
@@ -649,7 +651,7 @@ export function createMedia({ root, userId, send, notify, label, voicePrefs = {}
           view.revision <= p.lastView || typeof view.pause !== 'boolean') return
       p.lastView = view.revision
       const ok = await pauseEncoding(p, view.pause)
-      if (isCurrent(c,p)) transmit(c,p,'welcome',{
+      if (isCurrent(c,p) && active(c) && Date.now()-p.seen < EXPIRE) transmit(c,p,'welcome',{
         videoReceipt:{revision:view.revision,pause:view.pause,ok}
       })
       return

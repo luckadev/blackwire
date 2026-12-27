@@ -8,15 +8,16 @@ const states = {
   retry:'Retomada sem confirmação. Tente novamente se a imagem não voltar.'
 }
 
-export function videoChoice({control, status, name, peer, choices, send, current}) {
+export function videoChoice({control, retry, status, name, peer, choices, send, current}) {
   let version = 0, timeout, state = ''
   const paused = () => choices.has(peer.id)
   const supports = () => peer.videoControl && peer.pc.connectionState === 'connected'
   function render(next) {
     state = next
     const hidden = paused()
-    const text = state === 'retry' ? 'Tentar retomar vídeo' :
-      hidden ? 'Voltar a receber vídeo' : 'Pausar vídeo recebido'
+    retry.hidden = state !== 'retry'
+    if (retry.hidden && document.activeElement === retry) control.focus()
+    const text = hidden ? 'Voltar a receber vídeo' : 'Pausar vídeo recebido'
     control.setAttribute('aria-pressed', String(hidden))
     control.setAttribute('aria-label', text + ' de ' + name)
     control.textContent = text
@@ -41,12 +42,14 @@ export function videoChoice({control, status, name, peer, choices, send, current
   }
   control.onclick = () => {
     if (!current()) return
-    if (state !== 'retry') {
-      if (paused()) choices.delete(peer.id)
-      else choices.add(peer.id)
-    }
+    if (paused()) choices.delete(peer.id)
+    else choices.add(peer.id)
     peer.refreshVideo()
     request()
+  }
+  retry.setAttribute('aria-label','Tentar retomar vídeo de ' + name)
+  retry.onclick = () => {
+    if (state === 'retry' && !paused() && current()) request()
   }
   render(paused() ? 'local' : '')
   return {
@@ -55,7 +58,7 @@ export function videoChoice({control, status, name, peer, choices, send, current
       control.hidden = peer.source === 'none' && !paused() && !state
     },
     connected() {
-      if (paused() || state === 'retry' || state === 'resuming') request()
+      if (current() && (paused() || state === 'retry' || state === 'resuming')) request()
     },
     acknowledge(receipt) {
       if (!current() || !version || receipt?.revision !== version || receipt.pause !== paused() ||

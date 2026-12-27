@@ -69,6 +69,8 @@ try{
       calls[id]=createMedia({
         userId:id,root:document.getElementById(id),label:other=>other.toUpperCase(),notify:()=>{},
         send:async(to,msg)=>{
+          // C simulates a peer that predates the video preference extension.
+          if(msg.type==='description' && (id==='c'||to==='c'))delete msg.videoControl
           if(msg.videoReceipt && window.loseResume && !msg.videoReceipt.pause)return
           if(msg.videoView)window.requests.push({from:id,to,msg:structuredClone(msg)})
           for(const [other,receiver] of Object.entries(calls)){
@@ -97,16 +99,25 @@ try{
   const baseline=await measure('All enabled')
   assert.ok(Object.values(baseline).every(r=>r.every(n=>n>0)))
   const pause=control('b','a')
-  if(!await pause.count()){
-    await peer('b','a').locator('video').evaluate(v=>{v.pause();v.srcObject=null;v.hidden=true})
-    const detached=await measure('Only detached on B')
-    assert.ok(detached.ab[1]>0 && detached.ba[3]>0)
-    assert.fail('A local detach still consumes video payload. Missing per-peer receive control.')
-  }
+  const older=control('b','c')
+  await older.click()
+  assert.equal(await older.getAttribute('data-receive'),'local')
+  assert.equal(await page.evaluate(()=>window.requests.length),0)
+  const detached=await measure('No capability from C, local hide only')
+  assert.ok(detached.cb[1]>0&&detached.bc[3]>0)
+  await older.click()
   await pause.click()
   assert.equal(await pause.getAttribute('aria-pressed'),'true')
   await peer('b','a').locator('[data-receive=paused]').waitFor()
-  await page.evaluate(()=>{window.loseResume=true})
+  await page.evaluate(async()=>{
+    const seen=window.requests[0]
+    if(seen.from!=='b'||seen.to!=='a'||!seen.msg.videoView.pause)throw Error('Not a directed pause')
+    const stale={...seen.msg,videoView:{revision:52,pause:false}}
+    for(const override of [{exchange:'old'},{target:'old'},{session:'old'},{videoView:{revision:1,pause:false}}]){
+      await window.calls.a.receive('b',{...stale,...override})
+    }
+    window.loseResume=true
+  })
   assert.ok(await peer('b','a').locator('video').evaluate(v=>v.paused&&!v.srcObject&&v.hidden))
   const paused=await measure('Only A to B suspended')
   assert.deepEqual(paused.ab.slice(0,2),[0,0])
@@ -117,11 +128,19 @@ try{
   await page.waitForFunction(()=>window.card('ab').querySelector('video').readyState>=2)
   const resumed=await measure('Resumed, same six endpoints')
   assert.ok(Object.values(resumed).every(r=>r.every(n=>n>0)))
-  await delay(8400)
+  await peer('b','a').locator('[data-action=retry-video]').waitFor({timeout:12000})
   await page.evaluate(()=>{window.loseResume=false})
   await pause.click()
   assert.equal(await pause.getAttribute('aria-pressed'),'true','A missing receipt must not disable pause')
   await peer('b','a').locator('[data-receive=paused]').waitFor()
+  await page.locator('#a [data-action=camera]').click()
+  await page.waitForFunction(()=>window.card('ac').querySelector('video').hidden)
+  await page.locator('#a [data-action=camera]').click()
+  await page.waitForFunction(()=>window.card('ac').querySelector('video').readyState>=2)
+  const switched=await measure('Paused across camera restart')
+  assert.equal(switched.ab[1],0)
+  assert.equal(switched.ba[3],0)
+  assert.ok(switched.ac[1]>0)
   await page.evaluate(()=>{
     const now=Date.now()
     Date.now=()=>now+91000
