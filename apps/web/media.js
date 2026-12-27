@@ -628,15 +628,29 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     c.hold.disabled = c.muted
     c.hold.textContent = c.audio.enabled ? 'Microfone aberto' : 'Segure para falar'
     c.voiceMode.setAttribute('aria-pressed', String(c.ptt))
-    c.camera.textContent = c.source === 'camera' ? 'Desligar câmera' : 'Ligar câmera'
-    c.camera.disabled = !!(c.capturing || c.videoTask) || c.source === 'screen'
+    const request = c.capturing
+    const pending = request && !request.cancelled && (!request.choice || request.attaching)
+    const askCamera = pending && request.source === 'camera'
+    const askScreen = pending && request.source === 'screen'
+    const stopCamera = askScreen && c.source === 'camera' && !request.attaching && !c.videoTask
+    const busy = !!(request || c.videoTask)
+    c.camera.textContent = askCamera ? (request.attaching ? 'Desligar câmera' : 'Cancelar pedido de câmera') :
+      c.source === 'camera' ? 'Desligar câmera' : 'Ligar câmera'
+    c.camera.disabled = c.source === 'screen' || (busy && !askCamera && !stopCamera)
     if (c.screen) {
-      c.screen.textContent = c.source === 'screen' ? 'Parar transmissão da tela' : 'Compartilhar tela'
-      c.screen.disabled = !!(c.capturing || c.videoTask)
+      c.screen.textContent = askScreen ? (request.attaching ? 'Parar transmissão da tela' : 'Cancelar pedido de tela') :
+        c.source === 'screen' ? 'Parar transmissão da tela' : 'Compartilhar tela'
+      c.screen.disabled = busy && !askScreen
     }
-    c.local.hidden = !c.video
+    const hint = request?.cancelled ? 'Vídeo desligado. Concluindo a troca…' :
+      pending && request.attaching ? 'Preparando o envio de vídeo…' :
+      stopCamera ? 'A câmera continua ligada. Desligá-la também cancela o pedido de tela.' :
+      pending ? 'Aguardando permissão do sistema.' : ''
+    if (c.requestHint.textContent !== hint) c.requestHint.textContent = hint
+    c.requestHint.hidden = !hint
+    c.local.hidden = !c.video || !!request?.attaching
     const hide = c.source === 'camera' && c.hidePreview
-    const shown = hide ? null : c.video
+    const shown = hide || c.local.hidden ? null : c.video
     c.preview.hidden = !!hide
     c.previewButton.hidden = c.source !== 'camera' || !c.video
     c.previewButton.textContent = hide ? 'Mostrar prévia' : 'Ocultar prévia'
@@ -683,15 +697,35 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     }
   }
 
-  async function changeVideo(c, track, source) {
+  async function changeVideo(c, track, source, request) {
     if (!active(c) || c.mode === 'watch' || c.videoTask) {
       track?.stop()
       return false
     }
-    c.videoTask = swapVideo(c,track,() => active(c))
+    // Attaching a source may wait on several senders. The new track stays
+    // disabled until all of them accept it. An ended source is never revived.
+    const ended = () => {
+      if (current !== c || c.capturing !== request) return
+      request.cancelled = true
+      updateControls(c)
+    }
+    if (request) {
+      request.attaching = true
+      c.source = 'none'
+      track.addEventListener('ended',ended,{once:true})
+    }
+    c.videoTask = swapVideo(c,track,() => active(c) && !request?.cancelled)
+    updateControls(c)
     const ok = await c.videoTask
     c.videoTask = null
+    if (request) track.removeEventListener('ended',ended)
     if (!active(c)) return false
+    if (request?.cancelled) {
+      // Detach only after the outstanding replacements settle. Do not leave
+      // a live voice conversation for an intentional video cancellation.
+      await changeVideo(c,null,'none')
+      return false
+    }
     if (!ok || (track && track.readyState !== 'live')) {
       notify('Falha ao trocar a fonte de vídeo. A chamada foi encerrada por segurança.')
       leave()
@@ -706,14 +740,42 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     return true
   }
 
+  function cancelRequest(c,source) {
+    const request = c.capturing
+    if (!request || request.cancelled || (request.choice && !request.attaching)) return
+    if (request.attaching) {
+      if (request.source !== source) return
+      request.cancelled = true
+      c.video?.stop()
+      updateControls(c)
+      return
+    }
+    // A browser may leave the native dialog open. Invalidate its result
+    // before stopping the old source so a late grant can never be published.
+    const cut = source === 'camera' && request.source === 'screen' && c.source === 'camera'
+    if (request.source !== source && !cut) return
+    c.capturing = null
+    if (cut) changeVideo(c,null,'none')
+    else updateControls(c)
+    const message = cut ? 'Câmera desligada. Pedido de tela cancelado.' :
+      c.source === 'camera' ? 'Pedido de tela cancelado. A câmera continua ligada.' :
+      'Pedido cancelado. O vídeo continua desligado.'
+    notify(message + ' Feche o seletor do sistema se ainda estiver aberto.')
+  }
+
   async function capture(c, source, choice) {
-    if (!active(c) || c.capturing || c.videoTask || c.mode === 'watch') return
+    if (!active(c) || c.mode === 'watch') return
+    if (c.capturing) {
+      if (!choice) cancelRequest(c,source)
+      return
+    }
+    if (c.videoTask) return
     if (choice && (source !== 'camera' || c.source !== 'camera')) return
     if (!choice && c.source === source) {
       await changeVideo(c, null, 'none')
       return
     }
-    const request = {}
+    const request = {source,choice:!!choice,attaching:false,cancelled:false}
     c.capturing = request
     try {
       if (choice) {
@@ -751,7 +813,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
         notify('A fonte de vídeo escolhida não está disponível.')
         return
       }
-      if (await changeVideo(c,track,source) && choice) notify('Câmera trocada.')
+      if (await changeVideo(c,track,source,request) && choice) notify('Câmera trocada.')
     } catch (err) {
       if (current === c && request === c.capturing)
         notify(mediaError(err) + (choice ? ' O vídeo continua desligado.' : ''))
@@ -812,6 +874,10 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       deaf.setAttribute('aria-pressed', 'false')
     }
     button(controls, c.mode === 'live' ? 'Encerrar live' : 'Sair', 'leave', leave)
+    if (c.mode !== 'watch') {
+      c.requestHint = node('p',root)
+      c.requestHint.setAttribute('role','status')
+    }
     c.syncCamera = cameraPanel(root, c, choice => capture(c,'camera',choice))
     configure(c)
     c.empty = node('p', root)
