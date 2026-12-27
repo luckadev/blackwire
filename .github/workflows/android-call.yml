@@ -1,7 +1,7 @@
-name: Android call with one video direction at a time
+name: Android audio playout and packet discards
 on:
   push:
-    branches: [qa/video-directions]
+    branches: [qa/playout-window]
 permissions:
   contents: read
 concurrency:

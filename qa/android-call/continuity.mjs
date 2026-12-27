@@ -73,7 +73,15 @@ async function measure(receive) {
     const playoutRows = rows.filter(r => r.type === 'media-playout' && r.kind === 'audio')
     const playout = a.playoutId ? report.get(a.playoutId) :
       playoutRows.length === 1 ? playoutRows[0] : undefined
-    return {now,clock,playing,videoReady,cost,a,v,playout}
+    // Associate each source with its sender. Never emit report IDs or SDP.
+    function outbound(kind) {
+      const tracks = rows.filter(r => r.type === 'outbound-rtp' && r.kind === kind)
+      return tracks.length === 1 ? tracks[0] : undefined
+    }
+    const tx = outbound('audio'), encoder = receive ? undefined : outbound('video')
+    const microphone = report.get(tx?.mediaSourceId)
+    const camera = report.get(encoder?.mediaSourceId)
+    return {now,clock,playing,videoReady,cost,a,v,playout,tx,encoder,microphone,camera}
   }
 
   // Never bridge a stats object replacement or a counter reset. A missing
@@ -89,6 +97,13 @@ async function measure(receive) {
     }
     const a = counters('a'), v = counters('v'), p = counters('playout')
     const jitterMs = read => ms(ratio(read('jitterBufferDelay'),read('jitterBufferEmittedCount')))
+    const tx = counters('tx'), encoder = counters('encoder')
+    const microphone = counters('microphone'), camera = counters('camera')
+    const emitted = a('jitterBufferEmittedCount')
+    const played = p('totalSamplesDuration')
+    // Unlike monotonic packet counters, packetsLost may decrease on late arrival.
+    const netLoss = x.a.id === y.a.id && number(x.a.packetsLost) && number(y.a.packetsLost)
+      ? y.a.packetsLost-x.a.packetsLost : null
     const elapsed = y.now-x.now
     const clock = 1000*(y.clock-x.clock)
     const energy = a('totalAudioEnergy'), duration = a('totalSamplesDuration')
@@ -104,7 +119,16 @@ async function measure(receive) {
       samples,concealed,concealedRatio:ratio(concealed,samples),
       concealments:a('concealmentEvents'),inserted:a('insertedSamplesForDeceleration'),
       removed:a('removedSamplesForAcceleration'),audioJitterBufferMs:jitterMs(a),
-      playoutMs:ms(p('totalSamplesDuration')),synthesizedMs:ms(synthesized),
+      emitted,netLoss,discarded:a('packetsDiscarded'),
+      targetMs:ms(ratio(a('jitterBufferTargetDelay'),emitted)),
+      minimumMs:ms(ratio(a('jitterBufferMinimumDelay'),emitted)),
+      playoutMs:ms(played),synthesizedMs:ms(synthesized),
+      clockMinusPlayoutMs:number(played) ? round(clock-1000*played) : null,
+      playoutDelayMs:ms(ratio(p('totalPlayoutDelay'),p('totalSamplesCount'))),
+      playoutStatsMs:round(p('timestamp')),
+      microphoneMs:ms(microphone('totalSamplesDuration')),sentAudio:tx('packetsSent'),
+      captured:camera('frames'),encoded:encoder('framesEncoded'),
+      encodePerFrameMs:ms(ratio(encoder('totalEncodeTime'),encoder('framesEncoded'))),
       synthesizedEvents:p('synthesizedSamplesEvents'),
       videoBytes:v('bytesReceived'),videoPackets:v('packetsReceived'),decoded:v('framesDecoded'),dropped:v('framesDropped'),
       freezes:v('freezeCount'),frozenMs:ms(v('totalFreezesDuration')),videoJitterBufferMs:jitterMs(v)
@@ -115,7 +139,7 @@ async function measure(receive) {
     const first = await snapshot()
     let prior = first, count = 0, maxCost = first.cost, maxInterval = 0
     let largeDrifts = 0, unchangedClocks = 0
-    const worst = []
+    const worst = [], sequence = []
     do {
       await new Promise(resolve => setTimeout(resolve,400))
       const current = await snapshot()
@@ -125,14 +149,20 @@ async function measure(receive) {
       maxInterval = Math.max(maxInterval,diff.wallMs)
       if (Math.abs(diff.driftMs) >= 1000) largeDrifts++
       if (diff.clockMs === 0) unchangedClocks++
+      sequence.push(diff)
       worst.push(diff)
       worst.sort((a,b) => Math.abs(b.driftMs)-Math.abs(a.driftMs))
       if (worst.length > 2) worst.pop()
       prior = current
     } while (prior.now-first.now < 12000)
     if (last) compositor.tailMs = round(performance.now()-last.now)
+    // Keep two neighbors on either side of the largest drift. Include the
+    // largest discard burst if it occurred outside that short interval.
+    const peak = sequence.indexOf(worst[0])
+    const burst = sequence.reduce((best,d) => (d.discarded ?? 0) > (best?.discarded ?? 0) ? d : best, null)
+    const vicinity = sequence.filter((d,i) => Math.abs(i-peak) <= 2 || d === burst)
     return {
-      receive,total:between(first,prior),worst,intervals:count,largeDrifts,unchangedClocks,
+      vicinity,receive,total:between(first,prior),worst,intervals:count,largeDrifts,unchangedClocks,
       resolution:receive ? [video.videoWidth,video.videoHeight] : null,
       maxIntervalMs:maxInterval,maxStatsCallMs:round(maxCost),transitions,compositor
     }
@@ -146,7 +176,11 @@ export async function observeContinuity(pages,receiver) {
   assert.equal(pages.length,2)
   const results = await Promise.all(pages.map((page,index) => page.evaluate(measure,index === receiver)))
   for (const [index,result] of results.entries()) {
-    console.log('Directional continuity',index === 0 ? 'Chromium' : 'Android',JSON.stringify(result))
+    const {vicinity,...summary} = result
+    for (const interval of vicinity) {
+      console.log('Playout interval',index === 0 ? 'Chromium' : 'Android',JSON.stringify(interval))
+    }
+    console.log('Directional continuity',index === 0 ? 'Chromium' : 'Android',JSON.stringify(summary))
   }
   assert.equal(results.filter(r => r.receive).length,1)
   for (const {total,compositor,receive} of results) {
