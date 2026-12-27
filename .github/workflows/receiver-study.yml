@@ -1,0 +1,9 @@
+name: Video profiles on the original Android display
+on:
+  push:
+    branches: [qa/android-remote-profile]
+permissions:
+  contents: read
+jobs:
+  lab:
+    uses: ./.github/workflows/android-call.yml

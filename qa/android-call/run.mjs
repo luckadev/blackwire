@@ -652,6 +652,39 @@ async function test(){
     assert.ok(Math.max(settings.width,settings.height)<=480&&Math.min(settings.width,settings.height)<=270&&settings.frameRate<=12)
     phase('Five windows of receive direction and preview choices')
     await receiveExperiment(a,b,readPair)
+    phase('Measure a fixed receiver while the Chromium publisher varies its profile')
+    await a.evaluate(()=>{
+      const pc=window.labPeer()
+      const current=pc.getSenders().find(s=>s.track?.kind==='video')
+      window.profileTrial={pc,current,track:current.track}
+    })
+    await a.click('#media .bw-quality summary')
+    const original=await a.inputValue(quality)
+    for(const profile of ['balanced','economy','data','economy','balanced']){
+      await a.selectOption(quality,profile)
+      await a.waitForFunction(css=>!document.querySelector(css).hasAttribute('aria-busy'),quality,{timeout:12000})
+      await wait(2400)
+      const config=await a.evaluate(css=>{
+        const {pc,current,track}=window.profileTrial
+        const {width,height,frameRate}=track.getSettings()
+        return {width,height,frameRate,selected:document.querySelector(css).value,
+          stable:window.labPeer()===pc&&pc.connectionState==='connected'&&current.track===track&&track.readyState==='live'}
+      },quality)
+      assert.ok(config.stable && config.selected===profile)
+      const stable=await b.evaluate(css=>{
+        const track=window.profileTrack
+        const {width,height,frameRate}=track.getSettings()
+        return window.profilePeer===window.labPeer() && track.readyState==='live'&&track.enabled &&
+          width===480&&height===270&&frameRate<=12&&document.querySelector(css).srcObject?.getVideoTracks()[0]===track
+      },local)
+      assert.ok(stable)
+      const [desktop,device]=await observeContinuity([a,b])
+      const {wallMs,decoded,dropped,freezes,frozenMs,playoutMs,width,height,concealedRatio}=device.total
+      console.log('Sender trial',JSON.stringify({profile,config,wallMs,decoded,dropped,freezes,frozenMs,playoutMs,
+        width,height,concealedRatio,callbacks:device.compositor.callbacks,reverseFrames:desktop.total.decoded}))
+    }
+    await a.selectOption(quality,original)
+    await a.waitForFunction(css=>!document.querySelector(css).hasAttribute('aria-busy'),quality,{timeout:12000})
     phase('Detach just the local Android preview and verify reception in both directions')
     await b.click('[data-action=preview]')
     assert.ok(await b.evaluate(css=>{

@@ -86,4 +86,4 @@ pactl list short source-outputs | while read -r id source rest; do
   pactl set-source-output-mute "$id" 0 || true
   pactl set-source-output-volume "$id" 100% || true
 done
-timeout 450s node qa/android-call/run.mjs
+timeout 540s node qa/android-call/run.mjs
