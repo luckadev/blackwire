@@ -2,6 +2,9 @@
 
 [Pré-release](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.2) · [Código publicado](https://github.com/luckadev/blackwire/tree/050e6a4d19933bcbe30f0c3f6fc1f2f30a70e449) · [Sete jobs de publicação](https://github.com/luckadev/blackwire/actions/runs/52065129340) · [Roteiro para duas pessoas](../docs/QA.md)
 
+> [!WARNING]
+> Nas versões alpha.1 e alpha.2, uma chamada só de voz pode ficar sem som, mesmo quando aparece como conectada. O [teste de reprodução](https://github.com/luckadev/blackwire/actions/runs/52071824324/job/161008189442) detectou que o reprodutor aguardava o primeiro quadro da câmera. Pacotes recebidos não comprovam que o som foi reproduzido. Evite depender dessas versões para chamadas.
+
 ## Downloads verificados
 
 | Arquivo | Bytes | SHA-256 |

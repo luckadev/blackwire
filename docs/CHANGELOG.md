@@ -1,5 +1,9 @@
 # Histórico de engenharia
 
+## Depois da alpha.2
+
+* No [ensaio privado entre Android e Chromium](https://github.com/luckadev/blackwire/actions/runs/52070503987/job/161004003794), os dois clientes receberam mais de 2.000 pacotes por receptor, mas o reprodutor não ficou pronto. No [teste em dois navegadores](https://github.com/luckadev/blackwire/actions/runs/52071824324/job/161008189442), a posição de reprodução ficou em zero mesmo com 599.040 e 600.960 amostras recebidas. A faixa de vídeo ainda não tinha imagem. Os registros anteriores de transporte são insuficientes para comprovar reprodução.
+
 ## Ciclo de avaliação 0.1.0-alpha.2
 
 * Publicada a [pré-release de avaliação](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.2) pelo [Actions](https://github.com/luckadev/blackwire/actions/runs/52065129340). Os sete jobs passaram no [código 050e6a4](https://github.com/luckadev/blackwire/tree/050e6a4d19933bcbe30f0c3f6fc1f2f30a70e449). Confira os [hashes e resultados](../benchmarks/alpha-2.md).

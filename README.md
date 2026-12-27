@@ -6,6 +6,9 @@ Conversas privadas, salas por convite e chamadas WebRTC para grupos pequenos. O 
 
 [Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Medições e hashes](benchmarks/alpha-2.md) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
 
+> [!WARNING]
+> Nas versões alpha.1 e alpha.2, uma chamada só de voz pode ficar sem som, mesmo quando aparece como conectada. O [teste de reprodução](https://github.com/luckadev/blackwire/actions/runs/52071824324/job/161008189442) detectou que o reprodutor aguardava o primeiro quadro da câmera. Pacotes recebidos não comprovam que o som foi reproduzido. Evite depender dessas versões para chamadas.
+
 ## Conversar com alguém
 
 1. Em cada dispositivo, abra o cliente e escolha **Entrar como convidado** e **Criar acesso temporário**. Salve um nome. Seu identificador @guest_… aparece no rodapé da barra lateral. No celular, toque em **Salas** para vê-lo. O cadastro de convidados tem limite de 24 por dia UTC para todo o projeto. A conta se perde ao sair ou apagar os dados. O cadastro por email está restrito.
