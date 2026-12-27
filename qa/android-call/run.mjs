@@ -649,6 +649,16 @@ try{
 }catch(error){
   const line=error.stack?.match(/qa\/android-call\/(?:run|real-display)\.mjs:(\d+):\d+/)
   console.error('Failed stage:',stage,'category',error.name,'page errors',failures,'runner line',line?.[1])
+  console.log('Endpoint diagnostic: WebView closed, desktop closed, target lost, context changed, timeout',
+    phone?.isClosed(),desktopPage?.isClosed(),/closed|disconnected/i.test(error.message),
+    /context|navigation/i.test(error.message),/timeout/i.test(error.message))
+  try {
+    const events=shell('dumpsys','activity','exit-info',pkg)
+    const crash=shell('logcat','-d','-b','crash','-t','60')
+    console.log('Process diagnostic: exit codes, crash, native fault, low memory',
+      (events.match(/reason=\d{1,3}\b/g)||[]).slice(0,4),/FATAL EXCEPTION/.test(crash),
+      /SIGSEGV|SIGABRT/.test(crash),/OutOfMemory|LOW_MEMORY/.test(crash+events))
+  } catch {}
   for(const p of [desktopPage,phone])if(p&&!p.isClosed()){
     console.log('Aggregate client state',await snapshot(p).catch(()=>null))
   }
