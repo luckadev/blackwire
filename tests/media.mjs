@@ -411,11 +411,11 @@ export async function verifyMedia({ a, b }) {
 
     await interruptVideo(true)
     await a.bringToFront()
-    const restored = await pendingShare(a,b,{progress,level})
+    const resumedVideo = await pendingShare(a,b,{progress,level})
     await a.bringToFront()
     await control(a, 'screen').click()
     await a.locator(root + ' strong[data-source="screen"]').waitFor({ timeout: 15000 })
-    const first = await progress(b, 'screen', restored.frames)
+    const first = await progress(b, 'screen', resumedVideo.frames)
     const next = await progress(b, 'screen', first.frames)
     assert.ok(next.videoBytes > first.videoBytes)
     console.log('Display capture fixture, decoded frames after source change', next.frames - first.frames)
