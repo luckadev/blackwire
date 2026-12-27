@@ -84,6 +84,12 @@ try{
             delete msg.videoRate
             if(id==='b'||to==='b')delete msg.videoControl
           }
+          // Simulate the advertisement of a viewer without the native
+          // sender setter. Its receive-side controls still work.
+          if(msg.type==='description' && id==='b' && to==='a' && !window.bSender){
+            if('canLimitVideo' in msg)msg.canLimitVideo=false
+            else msg.videoRate=false
+          }
           if(msg.videoRateRequest)window.lastRate={id,to,msg:structuredClone(msg)}
           if(msg.videoRateReceipt && window.dropRateReceipt)return
           if(msg.videoReceipt && window.loseResume && !msg.videoReceipt.pause)return
@@ -119,6 +125,7 @@ try{
   const baseline=await measure('All enabled')
   assert.ok(Object.values(baseline).every(r=>r.every(n=>n>0)))
   await verifyRate({page,peer,control,measure})
+  await page.evaluate(()=>{window.bSender=true})
   // A returning sender gets a new transport. Hold back the follow-up
   // preference by 1.5 s to detect video sent before it arrives.
   const bursts=[]
@@ -156,12 +163,16 @@ try{
   console.log('First video on replacement while paused',JSON.stringify(bursts))
   assert.ok(bursts.every(r=>r.frames===0&&r.bytes===0),'A returning sender published before applying the pause')
   // Resume on the offerer while the answer and capability flag are pending.
+  const incoming=peer('a','b').locator('[data-action=limit-video]')
+  await incoming.click()
+  await peer('a','b').locator('[data-rate=limited]').waitFor()
   await control('a','b').click()
   await peer('a','b').locator('[data-receive=paused]').waitFor()
   await page.evaluate(async()=>{window.delayAnswer=true;await window.calls.b.leave()})
   await peer('a','b').waitFor({state:'detached'})
   await page.evaluate(()=>window.calls.b.join('video'))
   await page.waitForFunction(()=>!!window.answerNow)
+  await incoming.click()
   await control('a','b').click()
   assert.equal(await control('a','b').getAttribute('aria-pressed'),'false')
   await page.evaluate(()=>window.answerNow())
@@ -169,6 +180,12 @@ try{
     v.readyState>=2 && v.videoWidth>0 && !v.paused).length===6)
   await peer('a','b').locator('[data-receive=active]').waitFor()
   await page.evaluate(()=>{window.record();window.requests=[]})
+  await peer('a','b').locator('[data-rate=normal]').waitFor()
+  const checkBound=(key,cap)=>page.evaluate(({key,cap})=>{
+    const sender=window.paths[key].getSenders().find(s=>s.track?.kind==='video')
+    return sender.getParameters().encodings.every(e=>(e.maxFramerate??null)===cap)
+  },{key,cap})
+  assert.ok(await checkBound('ab',null))
   const pause=control('b','a')
   const older=control('b','c')
   await older.click()
@@ -204,6 +221,8 @@ try{
   await pause.click()
   assert.equal(await pause.getAttribute('aria-pressed'),'true','A missing receipt must not disable pause')
   await peer('b','a').locator('[data-receive=paused]').waitFor()
+  await peer('b','a').locator('[data-action=limit-video]').click()
+  await peer('b','a').locator('[data-rate=limited]').waitFor()
   await page.locator('#a [data-action=camera]').click()
   await page.waitForFunction(()=>window.card('ac').querySelector('video').hidden)
   await page.locator('#a [data-action=camera]').click()
@@ -212,6 +231,7 @@ try{
   assert.equal(switched.ab[1],0)
   assert.equal(switched.ba[3],0)
   assert.ok(switched.ac[1]>0)
+  assert.ok(await checkBound('ba',12))
   // Include the transition itself. A post-switch drain could hide a burst.
   const pausedOutput=()=>page.evaluate(async()=>{
     const stats=await window.paths.ba.getStats()
@@ -229,6 +249,14 @@ try{
   assert.ok(shared.ac[0]>0&&shared.ac[1]>0)
   assert.deepEqual(await pausedOutput(),atSwitch)
   assert.ok(await peer('b','a').locator('video').evaluate(v=>v.paused&&!v.srcObject&&v.hidden))
+  assert.ok(await checkBound('ba',12))
+  await pause.click()
+  await peer('b','a').locator('[data-receive=active]').waitFor()
+  const screen=await measure('Screen with limit after replacing the track',true)
+  assert.ok(screen.ab[0]>0 && screen.ab[0]<=13 && screen.ba[1]>0 && screen.ba[1]<=13)
+  assert.ok(await checkBound('ca',null))
+  await pause.click()
+  await peer('b','a').locator('[data-receive=paused]').waitFor()
   await page.evaluate(()=>{
     const now=Date.now()
     Date.now=()=>now+91000

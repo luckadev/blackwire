@@ -28,6 +28,8 @@ export async function verifyRate({page,peer,control,measure}){
   await rate.click()
   await confirmed('limited')
   assert.equal(await rate.getAttribute('aria-pressed'),'true')
+  assert.equal(await peer('a','b').locator('[data-action=limit-video]').isVisible(),false)
+  assert.ok((await rate.getAttribute('aria-label')).includes(await rate.textContent()))
   await page.evaluate(async()=>{
     const {id,to,msg}=window.lastRate
     if(id!=='b'||to!=='a'||!msg.videoRateRequest.low)throw Error('Not a directed limit')
@@ -74,5 +76,21 @@ export async function verifyRate({page,peer,control,measure}){
   await confirmed('normal')
   await pause.click()
   await pane.locator('[data-receive=active]').waitFor()
-  await page.evaluate(()=>{window.requests=[]})
+  // A browser may reject a specific rate even with a working setter.
+  await page.evaluate(()=>{
+    const sender=window.paths.ba.getSenders().find(s=>s.track?.kind==='video')
+    const original=sender.setParameters.bind(sender)
+    sender.setParameters=p=>p.encodings.some(e=>e.maxFramerate===12)?
+      Promise.reject(new DOMException('Unsupported','NotSupportedError')):original(p)
+    window.restoreSetter=()=>{delete sender.setParameters}
+  })
+  await rate.click()
+  await confirmed('retry')
+  await pause.click()
+  await pane.locator('[data-receive=paused]').waitFor()
+  await rate.click()
+  await confirmed('normal')
+  await pause.click()
+  await pane.locator('[data-receive=active]').waitFor()
+  await page.evaluate(()=>{window.restoreSetter();window.requests=[]})
 }
