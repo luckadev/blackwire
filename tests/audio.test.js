@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { swapInput, sendEnabled, route, constraints } from '../apps/web/audio.js'
+import { swapInput, sendEnabled, route, lockOutput, constraints } from '../apps/web/audio.js'
 
 function track() {
   return {readyState:'live', enabled:true, stop() { this.readyState='ended' }}
@@ -84,6 +84,42 @@ test('a failed or disconnected output never plays through the system default',as
   const c=call(), p={video:{muted:false, async setSinkId(){throw Error('unavailable')}}}
   c.peers.set(1,p)
   assert.equal(await route(c,p,'unavailable'),false)
+  assert.equal(p.video.muted,true)
+  assert.equal(p.routed,false)
+})
+
+test('output selection waits for an older request before returning to default',async()=>{
+  const c=call()
+  let done
+  const selected=[]
+  const p={video:{muted:false,sinkId:'',async setSinkId(id){
+    selected.push(id)
+    if(id) await new Promise(resolve=>{done=resolve})
+    assert.equal(this.muted,true)
+    this.sinkId=id
+  }}}
+  const first=route(c,p,'headset')
+  await Promise.resolve()
+  const last=route(c,p,'')
+  assert.equal(p.video.muted,true)
+  done()
+  assert.equal(await first,null)
+  assert.equal(await last,true)
+  assert.deepEqual(selected,['headset',''])
+  assert.equal(p.video.sinkId,'')
+  assert.equal(p.video.muted,false)
+})
+test('unplugging the selected output invalidates any pending unmute',async()=>{
+  let done
+  const p={video:{muted:false,async setSinkId(id){
+    await new Promise(resolve=>{done=resolve})
+    this.sinkId=id
+  }}}
+  const task=route(call(),p,'old-device')
+  await Promise.resolve()
+  lockOutput(p)
+  done()
+  assert.equal(await task,null)
   assert.equal(p.video.muted,true)
   assert.equal(p.routed,false)
 })

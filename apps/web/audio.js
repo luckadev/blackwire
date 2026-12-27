@@ -52,18 +52,30 @@ export async function swapInput(c, next) {
 }
 
 // Never play a newly connected peer on the wrong output while routing is pending.
-export async function route(c, p, id) {
-  const video = p.video
-  video.muted = true
+export function lockOutput(p) {
+  p.video.muted = true
   p.routed = false
-  const serial = p.routeVersion = (p.routeVersion || 0) + 1
-  try {
-    if (id || video.sinkId) await video.setSinkId(id)
-    if (c.abort.signal.aborted || p.routeVersion !== serial || (video.sinkId || '') !== id) return false
-    p.routed = true
-    video.muted = !!c.deaf
-    return true
-  } catch { return false }
+  p.routeVersion = (p.routeVersion || 0) + 1
+}
+
+export function route(c, p, id) {
+  lockOutput(p)
+  const video = p.video, version = p.routeVersion
+  const stale = () => c.abort.signal.aborted || version !== p.routeVersion
+  // setSinkId cannot be cancelled. Serialize platform requests too, not just UI updates.
+  async function apply() {
+    if (stale()) return null
+    try {
+      if ((video.sinkId || '') !== id) await video.setSinkId(id)
+      if (stale()) return null
+      if ((video.sinkId || '') !== id) return false
+      p.routed = true
+      video.muted = !!c.deaf
+      return true
+    } catch { return stale() ? null : false }
+  }
+  p.routeTask = (p.routeTask || Promise.resolve()).then(apply)
+  return p.routeTask
 }
 
 function node(tag,parent,text,cls) {
@@ -79,13 +91,21 @@ function picker(parent, title, type, onChange) {
   label.hidden = true
   const select = node('select', label)
   select.dataset.device = type
-  let ids = []
+  let ids = [], confirmed = '', pending = null
   select.onchange = async () => {
+    if (pending !== null) { select.selectedIndex=ids.indexOf(pending); return }
     const id = ids[select.selectedIndex]
-    if (id == null || select.disabled) return
-    select.disabled = true
-    try { await onChange(id) }
-    finally { select.disabled = false }
+    if (id == null) return
+    pending = id
+    select.setAttribute('aria-busy','true')
+    select.setAttribute('aria-disabled','true')
+    try { if (await onChange(id)) confirmed = id }
+    finally {
+      pending=null
+      select.selectedIndex=ids.indexOf(confirmed)
+      select.removeAttribute('aria-disabled')
+      select.removeAttribute('aria-busy')
+    }
   }
   return (devices, selected) => {
     const list = devices.filter(d => d.kind === type && d.deviceId && d.deviceId !== 'default' && d.label)
@@ -97,7 +117,8 @@ function picker(parent, title, type, onChange) {
     }
     label.hidden = ids.length < 2
     select.replaceChildren(...names.map((name,index) => new Option(name,String(index))))
-    select.selectedIndex = ids.indexOf(selected)
+    confirmed = selected
+    select.selectedIndex = ids.indexOf(pending ?? confirmed)
   }
 }
 
@@ -126,13 +147,11 @@ function localMeter(parent, state, refresh, notify, explain) {
     meter.value=0
     status.textContent=text
     action.textContent='Testar microfone'
-    action.setAttribute('aria-pressed','false')
   }
   action.onclick = async () => {
     if (running) return finish()
     const test = running = {}
     action.textContent='Parar teste'
-    action.setAttribute('aria-pressed','true')
     status.textContent='Aguardando permissão'
     test.timer = setTimeout(() => finish('Tempo esgotado'),30000)
     try {
@@ -180,7 +199,7 @@ function localMeter(parent, state, refresh, notify, explain) {
 
 export function audioPanel({root, call, state, changeInput, notify, explain}) {
   const devices = navigator.mediaDevices
-  const supportsOutput = typeof HTMLMediaElement.prototype.setSinkId === 'function'
+  const supportsOutput = typeof globalThis.HTMLMediaElement?.prototype?.setSinkId === 'function'
   const input = call?.mode !== 'watch' && !!devices?.getUserMedia
   const output = call?.mode !== 'live' && supportsOutput
   const meter = !call && input && typeof window.AudioContext === 'function'
@@ -196,7 +215,7 @@ export function audioPanel({root, call, state, changeInput, notify, explain}) {
   reset.type='button'
   reset.hidden=true
   reset.dataset.action='default-output'
-  let revision=0, failure=false, busy=false
+  let revision=0, failure=false, busy=false, checkRoute=false
   const inputList = input && picker(box,'Microfone','audioinput', async id => {
     stop()
     try {
@@ -208,22 +227,25 @@ export function audioPanel({root, call, state, changeInput, notify, explain}) {
       status.textContent=explain(error)
     }
     refresh()
+    return id === state.input
   })
   async function applyOutput(id) {
     if (busy || abort.signal.aborted) return
     busy=true
     reset.disabled=true
     state.output=id
+    checkRoute=false
     failure=false
     const peers=call ? [...call.peers.values()].filter(p => p.video) : []
     await Promise.all(peers.map(async p => {
-      if (!await route(call,p,id) && call.peers.get(p.id) === p) outputError()
+      if (await route(call,p,id) === false && call.peers.get(p.id) === p) outputError()
     }))
     busy=false
     reset.disabled=false
     if (abort.signal.aborted) return
     if (!failure) status.textContent=peers.length ? 'Saída alterada.' : 'A saída será aplicada ao conectar.'
     refresh()
+    return id === state.output
   }
   const outputList = output && picker(box,'Saída de áudio','audiooutput',applyOutput)
   reset.onclick=()=>applyOutput('')
@@ -242,6 +264,21 @@ export function audioPanel({root, call, state, changeInput, notify, explain}) {
     let list=[]
     try { list=await devices.enumerateDevices() } catch { /* system-managed devices */ }
     if (abort.signal.aborted || current !== revision) return
+    if (call && output && state.output) {
+      const available = list.some(d => d.kind === 'audiooutput' && d.deviceId === state.output)
+      if (!available) {
+        for (const peer of call.peers.values()) if (peer.video) lockOutput(peer)
+        if (!failure) outputError()
+      } else if (checkRoute && !failure) {
+        for (const peer of call.peers.values()) {
+          if (!peer.video) continue
+          route(call,peer,state.output).then(ok=>{
+            if (ok === false && call.peers.get(peer.id) === peer) outputError()
+          })
+        }
+      }
+      checkRoute=false
+    }
     if (inputList) inputList(list,state.input)
     if (outputList) outputList(list,state.output)
     const showInput=input && !!box.querySelector('label:not([hidden]) select[data-device=audioinput]')
@@ -257,7 +294,13 @@ export function audioPanel({root, call, state, changeInput, notify, explain}) {
   }
   const options={signal:abort.signal}
   panel.addEventListener('toggle',() => { if (!panel.open) stop(); else refresh() },options)
-  devices?.addEventListener?.('devicechange',refresh,options)
+  devices?.addEventListener?.('devicechange',() => {
+    if (call && output && state.output) {
+      checkRoute=true
+      for (const peer of call.peers.values()) if (peer.video) lockOutput(peer)
+    }
+    refresh()
+  },options)
   window.addEventListener('pagehide',stop,options)
   window.addEventListener('blackwire-background',stop,options)
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) stop() },options)

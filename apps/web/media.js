@@ -289,7 +289,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       p.origin = node('span', row)
       p.video = video(p.card, p.stream, true)
       route(c,p,audioState.output).then(ok => {
-        if (!ok && isCurrent(c,p) && !p.routed) panel?.outputError?.()
+        if (ok === false && isCurrent(c,p) && !p.routed) panel?.outputError?.()
       })
       p.video.setAttribute('aria-label', 'Mídia de ' + name)
       const controls = node('div', p.card, null, 'bw-row')
@@ -326,11 +326,11 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
     return c.mode === 'live' || (c.mode !== 'watch' && userId < id)
   }
 
-  function failed(c, p) {
+  function failed(c, p, signaling = false) {
     if (!isCurrent(c, p)) return
     // Failed signaling alone must not reset a still-connected media path.
-    if (p.pc.connectionState !== 'connected') p.down ||= Date.now()
-    p.state.textContent = 'Sinalização interrompida'
+    if (!signaling || p.pc.connectionState !== 'connected') p.down ||= Date.now()
+    p.state.textContent = signaling ? 'Sinalização interrompida' : 'Falha de mídia'
   }
 
   function transmit(c, p, type, data = {}) {
@@ -339,7 +339,7 @@ export function createMedia({ root, userId, send, notify, label, canLive = false
       return signal(c, p.id, type, { target: p.session, exchange: p.exchange, ...data }).then(() => {
         if (isCurrent(c,p) && p.pc.connectionState === 'connected') p.state.textContent = STATE.connected
       })
-    }).catch(() => failed(c, p))
+    }).catch(() => failed(c, p, true))
   }
 
   async function describe(c, p, offer) {

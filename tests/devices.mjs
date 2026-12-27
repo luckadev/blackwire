@@ -18,6 +18,13 @@ export async function checkMeter(page) {
   await panel.locator('summary').click()
   await page.waitForFunction(()=>document.querySelector('#media details').open)
   assert.deepEqual(await page.evaluate(()=>window.micTrackStates()),[])
+  const desktop=page.viewportSize()
+  for(const width of [390,768,1280]) {
+    await page.setViewportSize({width,height:844})
+    assert.ok(await panel.evaluate(p=>p.scrollWidth <= p.clientWidth+1 && p.getBoundingClientRect().right <= innerWidth+1))
+    assert.ok(await page.locator('#media').evaluate(p=>p.scrollWidth <= p.clientWidth+1))
+  }
+  await page.setViewportSize(desktop)
   const button=panel.locator('[data-action=test-mic]')
   const requests=[]
   const audit=req=>{ if(req.url().endsWith('/rpc/signal')) requests.push(req.method()) }
@@ -32,8 +39,26 @@ export async function checkMeter(page) {
     await panel.getByText('Sinal detectado').waitFor({timeout:10000})
     await panel.locator('summary').click()
     await page.waitForFunction(()=>window.micTrackStates().every(([s])=>s==='ended'))
+    // Permission can resolve after cancellation. Discard the late stream before metering.
+    await panel.locator('summary').click()
+    await page.evaluate(()=>{
+      const devices=navigator.mediaDevices
+      const capture=devices.getUserMedia.bind(devices)
+      devices.getUserMedia=async options=>{
+        const stream=await capture(options)
+        await new Promise(resolve=>{window.endPrompt=resolve})
+        return stream
+      }
+      window.restoreCapture=()=>{devices.getUserMedia=capture}
+    })
+    await button.click()
+    await page.waitForFunction(()=>!!window.endPrompt)
+    await button.click()
+    await page.evaluate(()=>{window.endPrompt();window.restoreCapture()})
+    await page.waitForFunction(()=>window.micTrackStates().every(([s])=>s==='ended'))
+    await panel.locator('summary').click()
     assert.deepEqual(requests,[])
-    console.log('Local microphone meter · nonzero synthetic signal, stopped twice, no signaling')
+    console.log('Local microphone meter · nonzero synthetic signal, stopped on demand, on collapse and after late permission, no signaling')
   } finally {
     page.off('request',audit)
   }
