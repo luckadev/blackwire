@@ -24,3 +24,7 @@ Nos modos silenciado e de apertar para falar, a faixa estava desativada ao regis
 A revisão independente levantou a hipótese de que manter o botão do meio pressionado poderia reter a fala. O Chromium testado [já silenciou](https://github.com/luckadev/blackwire/actions/runs/52174591754/job/161337452530) ao soltar o principal. Mantivemos a verificação de botões no movimento do ponteiro, de acordo com [Pointer Events](https://www.w3.org/TR/pointerevents3/#chorded-button-interactions). A implementação considera a [repetição de teclado](https://www.w3.org/TR/uievents/#dom-keyboardevent-repeat), o [estado da faixa](https://www.w3.org/TR/mediacapture-streams/#track-enabled) e a [desativação de atalhos](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html).
 
 O laboratório não avalia escuta humana, teclados físicos, Bluetooth ou permissões de fabricantes. Repita o [roteiro manual](../docs/QA.md) nas duas plataformas. Não use chamadas confidenciais durante a avaliação.
+
+## Confirmação na versão publicada
+
+Na [execução da alpha.8](https://github.com/luckadev/blackwire/actions/runs/52178500800/job/161350262593), os ensaios direcionados e os de duas contas independentes passaram. O cliente entrou silenciado por voz e usou o modo de apertar para falar por vídeo. No receptor, a energia aumentou com F9 pressionada e voltou a cair depois da liberação. A instalação dos [dois pacotes públicos](alpha-8.md) foi verificada separadamente.

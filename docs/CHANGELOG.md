@@ -1,6 +1,10 @@
 # Histórico de engenharia
 
-## Entrada e troca de microfone
+## 0.1.0-alpha.8
+
+O [fluxo de avaliação](https://github.com/luckadev/blackwire/actions/runs/52178500800) publicou o EXE e o APK. A verificação independente conferiu os sete arquivos e o JavaScript instalado. Os dois clientes abriram e permitiram cancelar a entrada de convidado em ambientes descartáveis. O [relatório](../benchmarks/alpha-8.md) separa as medições de voz e os testes dos instaladores. A prova em hardware físico segue pendente.
+
+### Entrada e troca de microfone
 
 A [primeira medição](../benchmarks/voice-entry.md) confirmou que repetir Enter ou Espaço podia abrir o microfone. O teste passou após identificar o controle que iniciou a fala, interromper o gesto quando perde o foco e pausar o envio durante a troca de entrada. O novo seletor vale entre salas na mesma sessão. Os atalhos F8 e F9 ficam desativados por padrão. A [inspeção do pacote](../research/reverse-engineering/002-bundle.md) registrou o hash para a conferência dos instaladores.
 

@@ -1,15 +1,16 @@
 # Estado de BLACKWIRE Rooms
 
-A [alpha.7](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.7) é a avaliação atual. O [código publicado](https://github.com/luckadev/blackwire/tree/17c50e060f1064e12613a8ffcd84a0e8922ebc5f) tem tag própria. O desenvolvimento continua na fase 02. Falta confirmar a comunicação entre duas pessoas em Windows 11 e Android ARM64. As fases de comunicação social, vídeo, live, Sessions, aplicativos nativos e distribuição ainda têm cobertura parcial.
+A [alpha.8](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.8) é a avaliação atual. O [código publicado](https://github.com/luckadev/blackwire/tree/18197fbe0d2363d5c2356f60cbf0c326f675f037) tem tag própria. O desenvolvimento continua na fase 02. Falta confirmar a comunicação entre duas pessoas em Windows 11 e Android ARM64. As fases de comunicação social, vídeo, live, Sessions, aplicativos nativos e distribuição ainda têm cobertura parcial.
 
-[Resultados e downloads](../benchmarks/alpha-7.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
+[Resultados e downloads](../benchmarks/alpha-8.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
 
-## Candidata 0.1.0-alpha.8
+## Avaliação 0.1.0-alpha.8
 
 * **TESTED** · [Microfone ao entrar e repetição de teclas](../benchmarks/voice-entry.md). Os testes direcionados passaram com duas conexões WebRTC no mesmo Chromium. A revisão incluiu controles acessíveis, eventos de teclado e ponteiro e o estado da faixa. O teste preservou somente medidas agregadas.
 * **TESTED** · A [comunicação entre contas e em grupo](https://github.com/luckadev/blackwire/actions/runs/52175146783) e as [instalações nativas](https://github.com/luckadev/blackwire/actions/runs/52175355539) passaram. A [reprodução Windows](https://github.com/luckadev/blackwire/actions/runs/52175754596/job/161341252644) continuou após duas recusas de tela.
-* **EXPERIMENTAL** · Na [comparação dos receptores Android](../benchmarks/android-receiver-a8.md), a primeira tentativa falhou na volta da câmera. Os dois ensaios com diagnóstico passaram com o mesmo cliente e os mesmos critérios. O painel original ainda teve congelamentos. A pré-release exige aprovação de todos os testes em uma única execução.
-* **IN DEVELOPMENT** · Verificar a publicação e comparar os sete arquivos públicos, o identificador Android e o JavaScript nos dois instaladores. Manter a assinatura permanente separada.
+* **EXPERIMENTAL** · Na [comparação dos receptores Android](../benchmarks/android-receiver-a8.md), a primeira tentativa falhou na volta da câmera. Os dois ensaios com diagnóstico passaram com o mesmo cliente e os mesmos critérios. O painel original ainda teve congelamentos. Na execução de publicação, o vídeo terminou pronto nas duas medições. A fluidez continua em avaliação.
+* **TESTED** · [Publicação](https://github.com/luckadev/blackwire/actions/runs/52178500800), verificação dos sete downloads, inicialização e cancelamento do cadastro nos dois clientes. Consulte o [relatório](../benchmarks/alpha-8.md) e o [aviso sobre o microfone](../SECURITY.md). A compilação de avaliação usa o pacote Android `.alpha8.test` e não oferece atualização no lugar da A7.
+* **IN DEVELOPMENT** · Ensaiar a entrada silenciosa e a liberação da voz ao pressionar o botão em uma conversa consentida, nas duas direções, em Windows 11 e no Galaxy S24 FE. Manter a assinatura permanente separada.
 
 ## Avaliação 0.1.0-alpha.7
 

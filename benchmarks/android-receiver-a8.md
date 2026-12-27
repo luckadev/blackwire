@@ -20,12 +20,15 @@ A variação de [totalFreezesDuration](https://www.w3.org/TR/webrtc-stats/#dom-r
 | [Painel original](https://github.com/luckadev/blackwire/actions/runs/52176653453/job/161344171716) | Volta | 12217,9 | 121 | 10 | 5580 | 7270 | Sim |
 | [Painel reduzido](https://github.com/luckadev/blackwire/actions/runs/52176640075/job/161344127039) | Ida | 12256,3 | 246 | 0 | 0 | 11360 | Sim |
 | [Painel reduzido](https://github.com/luckadev/blackwire/actions/runs/52176640075/job/161344127039) | Volta | 12311 | 247 | 0 | 0 | 11450 | Sim |
-
+| [Publicação A8](https://github.com/luckadev/blackwire/actions/runs/52178500800/job/161350262519) | Ida | 12169 | 243 | 12 | 3093 | 8540 | Sim |
+| [Publicação A8](https://github.com/luckadev/blackwire/actions/runs/52178500800/job/161350262519) | Volta | 12079,7 | 223 | 13 | 4030 | 8630 | Sim |
 
 ## Comparação
 
 Os ensaios com diagnóstico usam duas máquinas distintas e o mesmo cliente. O laboratório usa [SwiftShader](https://developer.android.com/studio/run/emulator-acceleration), que renderiza por software. O ensaio de painel reduzido pediu 720 × 1600 a 280 dpi para reduzir os pixels desenhados com área lógica comparável. Consulte a [conversão entre dp e pixels](https://developer.android.com/training/multiscreen/screendensities). Não houve alteração de perfil de câmera nem redução dos critérios de aprovação. Os dois ensaios coletaram também o estado do elemento de vídeo e da faixa sem salvar quadros.
 
 O painel original passou na repetição, com 40 de 40 amostras prontas entre as duas janelas. O Android ainda registrou 16 e 10 congelamentos. No painel reduzido, 61 de 61 amostras estavam prontas, sem congelamento registrado. Os dois ensaios terminaram com a faixa ativa, o elemento visível e readyState 4. A resolução recebida variou. Na segunda janela, a largura final foi 640 no painel original e 320 no reduzido. Não alteramos o ensaio de publicação para obter o resultado mais favorável.
+
+Na [execução de publicação](https://github.com/luckadev/blackwire/actions/runs/52178500800/job/161350262519), o vídeo estava pronto no fim das duas janelas. Foram 12 e 13 congelamentos, com aumentos de 3.093 e 4.030 ms no contador de duração. A fluidez permanece em avaliação.
 
 A variação entre máquinas, a adaptação do WebRTC e o número pequeno de observações impedem isolar a causa. Antes de recomendar o vídeo, repetir em ARM64 com o aparelho em primeiro plano, comparar com a prévia oculta e medir estabilidade de áudio, resposta da troca e congelamentos. Não gravar a chamada.

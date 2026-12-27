@@ -4,17 +4,19 @@
 
 Conversas privadas, salas por convite e chamadas WebRTC para grupos pequenos. O projeto é independente, está em avaliação e usa licença MIT para o código próprio. O nome é provisório.
 
-[Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Medições e hashes](benchmarks/alpha-7.md) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
+[Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Medições e hashes](benchmarks/alpha-8.md) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
 
 > [!IMPORTANT]
-> **Microfone na alpha.7** · Manter Enter pressionado nos controles pode reabrir o áudio. Use um clique curto, solte as teclas antes de mudar de janela e saia da chamada para encerrar a captura. [Teste e correção para a alpha.8](benchmarks/voice-entry.md).
+> **Microfone ao entrar** · A alpha.8 corrige a reabertura do microfone por repetição de teclas. O padrão é **Aberto**. Escolha **Silenciado** ou **Apertar para falar** antes de conectar se não quiser enviar voz ao entrar. [Medições](benchmarks/voice-entry.md).
 >
-> Use a [alpha.7](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.7) nos dois aparelhos. Se a reprodução parar, retome o som ou a imagem junto ao nome da pessoa. Veja o [diagnóstico de voz](docs/AUDIO.md).
+> Use a [alpha.8](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.8) nos dois aparelhos. Se a reprodução parar, retome o som ou a imagem junto ao nome da pessoa. Veja o [diagnóstico de voz](docs/AUDIO.md).
 
 > [!WARNING]
-> **Encerre a live antes de mudar o cargo do apresentador.** Na alpha.7, o cliente interrompe a live quando a leitura de acesso falha ou fica pendente por dez segundos. O aviso de mudança ainda pode atrasar. Leia sobre [acesso à live](benchmarks/live-access.md) e [privacidade](SECURITY.md).
+> O vídeo recebido pelo Android ainda pode congelar. Confira os [testes após a troca de câmera](benchmarks/android-receiver-a8.md).
+>
+> **Encerre a live antes de mudar o cargo do apresentador.** Na alpha.8, o cliente interrompe a live quando a leitura de acesso falha ou fica pendente por dez segundos. O aviso de mudança ainda pode atrasar. Leia sobre [acesso à live](benchmarks/live-access.md) e [privacidade](SECURITY.md).
 
-A alpha.7 encerra a tela cheia ao receber o aviso de parada. Na alpha.6, feche a tela cheia e a janela flutuante manualmente. Consulte o [teste de interrupção do vídeo](benchmarks/remote-video-stop.md).
+A alpha.8 encerra a tela cheia ao receber o aviso de parada. Na alpha.6, feche a tela cheia e a janela flutuante manualmente. Consulte o [teste de interrupção do vídeo](benchmarks/remote-video-stop.md).
 
 Se abrir o seletor de tela com a câmera ligada, a outra pessoa ainda poderá ver sua imagem. **Desligar câmera** interrompe o vídeo e cancela o pedido. **Cancelar pedido de tela** mantém a câmera ligada. Se o seletor bloquear o aplicativo, feche-o pelo sistema. [Entenda os controles](docs/CAMERA.md). Na alpha.5, desligue a câmera antes de pedir a tela se precisar interromper a imagem.
 
@@ -29,10 +31,10 @@ O convidado pode criar uma sala privada e um grupo, entrar em salas por convite 
 
 ## Instalação e integridade
 
-Baixe o [instalador Windows x64](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.7/Blackwire-Windows-x64.exe) ou o [APK de teste](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.7/Blackwire-Android-universal-test.apk). Confira o [SHA256SUMS da alpha.7](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.7/SHA256SUMS). Os hashes ajudam a detectar arquivos alterados. Não substituem uma assinatura reconhecida.
+Baixe o [instalador Windows x64](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.8/Blackwire-Windows-x64.exe) ou o [APK de teste](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.8/Blackwire-Android-universal-test.apk). Confira o [SHA256SUMS da alpha.8](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.8/SHA256SUMS). Os hashes ajudam a detectar arquivos alterados. Não substituem uma assinatura reconhecida.
 
 * **Windows x64** usa instalador por usuário e requer WebView2. Feche o aplicativo antes de instalar. O instalador usa a mesma pasta das avaliações anteriores. O EXE não tem assinatura Authenticode. O sistema pode exibir avisos. [Detalhes do cliente](apps/desktop/README.md).
-* **Android 11 ou superior** usa APK universal com código DEX, compatível com ARM64. O ícone **BLACKWIRE A7** identifica a nova instalação. Ela usa uma chave de teste descartável e um pacote separado das seis avaliações anteriores. As sessões antigas continuam nos aplicativos anteriores. Se precisar dessas contas de convidado, preserve as instalações, os dados e as sessões. [Detalhes do APK](apps/android/README.md).
+* **Android 11 ou superior** usa APK universal com código DEX, compatível com ARM64. O ícone **BLACKWIRE A8** identifica a nova instalação. Ela usa uma chave de teste descartável e um pacote separado das sete avaliações anteriores. As sessões antigas continuam nos aplicativos anteriores. Se precisar dessas contas de convidado, preserve as instalações, os dados e as sessões. [Detalhes do APK](apps/android/README.md).
 
 Antes de testar a chamada, consulte o [roteiro para duas pessoas](docs/QA.md).
 

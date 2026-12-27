@@ -69,3 +69,7 @@ A [verificação da versão distribuída](https://github.com/luckadev/blackwire/
 ## Microfone da candidata alpha.8
 
 O [REA](https://github.com/luckadev/blackwire/actions/runs/52175146818/job/161339249562) processou somente o JavaScript empacotado pelo BLACKWIRE na [revisão de entrada de voz](https://github.com/luckadev/blackwire/tree/45239e075079616daf7b7a146bc6f8f1c1a71301). A análise sem rede processou um arquivo de 294.734 bytes com 79.735 nós de sintaxe, zero omissões e zero erros de leitura. SHA-256 `86f3e70327c88983305da02ad495a077576b56f451358df1dec1abbdbc63e754`. O arquivo cresceu 2.251 bytes frente à alpha.7. O resultado confirma a leitura do pacote e permite comparar os clientes. A [verificação de som](../../benchmarks/voice-entry.md) depende de executar a aplicação.
+
+## Publicação da alpha.8
+
+O [REA da publicação](https://github.com/luckadev/blackwire/actions/runs/52178500800/job/161350262107) confirmou o SHA-256 `86f3e70327c88983305da02ad495a077576b56f451358df1dec1abbdbc63e754`. O [arquivo do APK](https://github.com/luckadev/blackwire/actions/runs/52179559937) e o [arquivo instalado no Windows](https://github.com/luckadev/blackwire/actions/runs/52179635446) coincidiram com o pacote analisado. Consulte os [hashes da alpha.8](../../benchmarks/alpha-8.md).
