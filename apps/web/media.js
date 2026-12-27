@@ -145,9 +145,9 @@ export function voiceWindow() {
     }
     if (!audio?.id || !valid(audio.timestamp)) return ''
     const { id, timestamp, totalSamplesReceived, concealedSamples,
-      jitterBufferDelay, jitterBufferEmittedCount } = audio
+      jitterBufferDelay, jitterBufferEmittedCount, packetsDiscarded } = audio
     previous = { id, timestamp, totalSamplesReceived, concealedSamples,
-      jitterBufferDelay, jitterBufferEmittedCount }
+      jitterBufferDelay, jitterBufferEmittedCount, packetsDiscarded }
     if (!last || last.id !== id || timestamp <= last.timestamp || timestamp - last.timestamp > 8000) return ''
 
     const delta = key => valid(last[key]) && valid(previous[key]) && previous[key] >= last[key]
@@ -163,6 +163,12 @@ export function voiceWindow() {
       parts.push('Amostras de voz substituídas ' + percent + '%')
     }
     if (emitted > 0 && valid(delay)) parts.push('Buffer de voz ' + Math.round(delay * 1000 / emitted) + ' ms')
+    // A packet can arrive but miss its playout window. Don't add these to packetsLost.
+    if (Number.isSafeInteger(packetsDiscarded) && Number.isSafeInteger(last.packetsDiscarded)) {
+      const discarded = delta('packetsDiscarded')
+      if (valid(discarded)) parts.push(discarded === 1 ? '1 pacote de voz descartado no intervalo' :
+        discarded + ' pacotes de voz descartados no intervalo')
+    }
     return parts.join(' · ')
   }
 }

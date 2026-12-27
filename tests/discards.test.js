@@ -10,8 +10,8 @@ const reading = (timestamp, packetsDiscarded, id='voice') => [
 test('report received voice packets discarded in this interval separately from loss and video',()=>{
   const measure=voiceWindow()
   assert.equal(measure(reading(0,80)),'')
-  assert.equal(measure(reading(2000,83)),'Pacotes de voz descartados no intervalo 3')
-  assert.equal(measure(reading(4000,83)),'Pacotes de voz descartados no intervalo 0')
+  assert.equal(measure(reading(2000,83)),'3 pacotes de voz descartados no intervalo')
+  assert.equal(measure(reading(4000,83)),'0 pacotes de voz descartados no intervalo')
 })
 
 test('discard readings require two recent integer counts for the same stream',()=>{
@@ -26,5 +26,5 @@ test('discard readings require two recent integer counts for the same stream',()
   for(const row of [reading(1,1),reading(2,4,'new'),reading(10002,8,'new'),reading(10002,9,'new')]){
     assert.equal(measure(row),'')
   }
-  assert.equal(measure(reading(10500,10,'new')),'Pacotes de voz descartados no intervalo 1')
+  assert.equal(measure(reading(10500,10,'new')),'1 pacote de voz descartado no intervalo')
 })
