@@ -14,9 +14,9 @@ export async function checkMeter(page) {
     }
     window.micTrackStates = () => inputs.map(track=>[track.readyState,track.enabled])
   })
-  const panel = page.locator('#media details')
+  const panel = page.locator('#media details.bw-sound')
   await panel.locator('summary').click()
-  await page.waitForFunction(()=>document.querySelector('#media details').open)
+  await page.waitForFunction(()=>document.querySelector('#media details.bw-sound').open)
   assert.deepEqual(await page.evaluate(()=>window.micTrackStates()),[])
   const desktop=page.viewportSize()
   for(const width of [390,768,1280]) {
@@ -65,7 +65,7 @@ export async function checkMeter(page) {
 }
 
 export async function checkSwitch(page) {
-  const panel = page.locator('#media details')
+  const panel = page.locator('#media details.bw-sound')
   const input = panel.locator('[data-device=audioinput]')
   await panel.locator('summary').waitFor({state:'visible',timeout:7000})
   await panel.locator('summary').click()

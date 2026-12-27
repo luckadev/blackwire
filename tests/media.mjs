@@ -295,6 +295,8 @@ async function networkLab(pages) {
 export async function verifyMedia({ a, b }) {
   try {
     await checkMeter(a)
+    assert.equal(await a.locator('#media [data-quality=camera]').count(),1,
+      'Missing pre-call quality choice before opening the camera')
     await Promise.all([a,b].map(observePlayer))
     const interrupt = await networkLab([a,b])
     const started = performance.now()

@@ -1,0 +1,9 @@
+name: Verify capture profiles
+on:
+  push:
+    branches: [qa/media-presets]
+permissions:
+  contents: read
+jobs:
+  communication:
+    uses: ./.github/workflows/verify.yml
