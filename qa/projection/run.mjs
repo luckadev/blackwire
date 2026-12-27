@@ -190,3 +190,5 @@ try {
 } finally {
   await browser.close()
 }
+
+await import('./controls.mjs')
