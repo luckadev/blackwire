@@ -44,6 +44,14 @@ jobs:
           for tree in snapshots/a snapshots/b; do
             (cd "$tree" && npm ci --ignore-scripts --no-audit)
           done
+      - name: Supply the Android emulator libraries on the hosted runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RUNNER_ENVIRONMENT" = github-hosted && "$GITHUB_REPOSITORY" = luckadev/blackwire ]]
+          sudo apt-get update -qq
+          # The version probe loads libpulse even with the AVD's audio disabled.
+          sudo apt-get install --no-install-recommends -y libpulse0 libasound2t64 libxcb-cursor0 libxkbcommon-x11-0
       - name: Start anonymous Auth only inside the disposable runner
         shell: bash
         run: |
