@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Force -Path "$PSScriptRoot\obj", "$root\artifacts"
 $publish = "$PSScriptRoot\bin\package"
 if (Test-Path -LiteralPath $publish) { throw 'The package directory must be fresh.' }
 dotnet publish "$PSScriptRoot\Blackwire.csproj" -c Release -r win-x64 --self-contained true -o $publish "-p:Version=$Version"
-foreach ($item in 'Blackwire.exe','Microsoft.Web.WebView2.Core.dll','web\index.html') {
+foreach ($item in 'Blackwire.exe','Microsoft.Web.WebView2.Core.dll','web\index.html','web\NOTICES.txt') {
     if (-not (Test-Path -LiteralPath "$publish\$item")) { throw "Missing $item" }
 }
 if (-not (Get-ChildItem -LiteralPath $publish -Recurse -File -Filter 'WebView2Loader.dll')) { throw 'Native WebView2 loader missing.' }

@@ -83,6 +83,7 @@ unzip -tq "$work/signed.apk"
 unzip -p "$work/signed.apk" assets/index.html | cmp - "$root/dist/index.html"
 unzip -Z1 "$work/signed.apk" > "$work/entries"
 grep -qx classes.dex "$work/entries"
+unzip -p "$work/signed.apk" assets/NOTICES.txt | cmp - "$root/dist/NOTICES.txt"
 if grep -Eq '^lib/|^assets/.*\.(jks|p12|pem|keystore)$' "$work/entries"; then
   echo 'Unexpected native payload or signing material in package.' >&2
   exit 1

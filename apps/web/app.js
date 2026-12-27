@@ -479,7 +479,7 @@ function openRoom(id) {
       s.ready=status==='SUBSCRIBED'
       connection()
       if (!s.ready) return
-      if (s.media) refresh().then(()=>{if (scope===s) return s.media.resume?.()}).catch(handleError)
+      if (s.media) refresh().then(()=>{if (scope===s&&s.ready&&navigator.onLine) return s.media.resume()}).catch(handleError)
       if (!s.media) s.media=createMedia({
         root:$('media'),userId:user.id,notify,label,
         canLive:!guest()&&(room.kind==='dm'||s.role!=='member'),
