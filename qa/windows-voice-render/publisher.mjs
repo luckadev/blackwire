@@ -12,11 +12,28 @@ export function publish() {
     osc.start()
     const pc = new RTCPeerConnection({iceServers:[],bundlePolicy:'max-bundle'})
     const input = audio.stream.getAudioTracks()[0]
-    pc.addTransceiver(input,{direction:'sendonly'})
+    const voice = pc.addTransceiver(input,{direction:'sendonly'})
     const video = pc.addTransceiver('video',{direction:'sendonly'})
-    let tick, track
+    let tick, track, monitor, player
     window.publisher = {
-      offer:async () => {
+      offer:async (duplex = false) => {
+        if (duplex) {
+          voice.direction = video.direction = 'sendrecv'
+          pc.ontrack = ({track}) => {
+            if (track.kind !== 'audio') return
+            // Start actual playout in the isolated Edge process. A silent graph
+            // alone can receive packets without driving the WebRTC decoder.
+            player = document.createElement('audio')
+            player.volume = 0.1
+            player.srcObject = new MediaStream([track])
+            document.body.append(player)
+            monitor = ctx.createAnalyser()
+            const silent = ctx.createGain()
+            silent.gain.value = 0
+            ctx.createMediaStreamSource(new MediaStream([track])).connect(monitor)
+            monitor.connect(silent).connect(ctx.destination)
+          }
+        }
         await pc.setLocalDescription(await pc.createOffer())
         if (pc.iceGatheringState !== 'complete') {
           await new Promise(resolve => {
@@ -32,6 +49,24 @@ export function publish() {
           if (message.type === 'description') await pc.setRemoteDescription(message.description)
           if (message.type === 'candidate') await pc.addIceCandidate(message.candidate)
         }
+      },
+      listen:() => player.play(),
+      received:async () => {
+        const counts = {videoBytes:0, level:0, paused:player.paused, time:player.currentTime, ready:player.readyState}
+        if (monitor) {
+          const wave = new Float32Array(monitor.fftSize)
+          monitor.getFloatTimeDomainData(wave)
+          counts.level = Math.sqrt(wave.reduce((sum,x) => sum + x*x,0)/wave.length)
+        }
+        for (const r of (await pc.getStats()).values()) {
+          if (r.type !== 'inbound-rtp') continue
+          if (r.kind === 'video') counts.videoBytes += r.bytesReceived || 0
+          if (r.kind === 'audio') Object.assign(counts, {
+            energy:r.totalAudioEnergy, seconds:r.totalSamplesDuration, samples:r.totalSamplesReceived,
+            bytes:r.bytesReceived, packets:r.packetsReceived
+          })
+        }
+        return counts
       },
       mute:value => { input.enabled = !value },
       video:async enabled => {
@@ -58,6 +93,8 @@ export function publish() {
       state:() => ({context:ctx.state,ice:pc.iceConnectionState,ready:input.readyState}),
       close:async () => {
         pc.close()
+        if (player) { player.pause(); player.srcObject = null; player.remove() }
+        monitor?.disconnect()
         clearInterval(tick)
         track?.stop()
         input.stop()

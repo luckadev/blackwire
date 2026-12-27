@@ -1,4 +1,4 @@
-name: Stop capture during system prompts
+name: Media cancellation and live access
 on:
   push:
     branches: [qa/capture-stop]
@@ -7,3 +7,7 @@ permissions:
 jobs:
   communication:
     uses: ./.github/workflows/verify.yml
+  android:
+    uses: ./.github/workflows/android-call.yml
+  windows:
+    uses: ./.github/workflows/windows-voice-render.yml

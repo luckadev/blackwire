@@ -13,13 +13,18 @@ await mkdir(desktop, {recursive:true})
 await mkdir(dist)
 await copyFile('apps/desktop/Blackwire.csproj', join(desktop, 'Blackwire.csproj'))
 
-// Observe only booleans in a copy of the host. Leave its permission policy unchanged.
+// Only the disposable smoke host may run. It already denies screen and sensors.
 const host = await readFile('apps/desktop/Program.cs','utf8')
-const observer = ' RenderObserver.Attach(core);'
+const observer = 'if (!smoke) throw new InvalidOperationException(); RenderObserver.Attach(core); Activate(); view.Focus();'
 await copyFile('qa/windows-voice-render/RenderObserver.cs',join(desktop,'RenderObserver.cs'))
-const anchor = 'var core = view.CoreWebView2;'
+const guard = 'core.ScreenCaptureStarting += (_, capture) => capture.Cancel = smoke || !Local(core.Source);'
+const anchor = 'if (smoke) core.NavigationCompleted += VerifyPage;'
+assert.equal(host.split('core.ScreenCaptureStarting +=').length,2)
+assert.ok(host.includes(guard) && host.indexOf(guard) < host.indexOf(anchor))
+assert.ok(host.indexOf(anchor) < host.indexOf('core.Navigate(StartPage);'))
 assert.equal(host.split(anchor).length,2)
-await writeFile(join(desktop, 'Program.cs'),host.replace(anchor,anchor+observer).replace("result = 2;",'RenderObserver.Log("init-"+ex.GetType().Name); result = 2;'))
+assert.equal(host.split('else result = 0;').length,2)
+await writeFile(join(desktop, 'Program.cs'),host.replace(anchor,observer).replace('else result = 0;','result = 0;').replace("result = 2;",'RenderObserver.Log("init-"+ex.GetType().Name); result = 2;'))
 
 // No backend, account, STUN service or public distribution bundle in this test.
 const source = await readFile('apps/web/media.js','utf8')
