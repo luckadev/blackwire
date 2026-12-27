@@ -38,7 +38,8 @@ out="$root/artifacts/$name.apk"
 "$sdk/aapt2" link -I "$android" --manifest "$dir/AndroidManifest.xml" \
   --rename-manifest-package "$package" --version-code "$code" --version-name "$version" \
   -A "$root/dist" -o "$work/raw.apk" "$work/res.zip"
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$android" \
+# Keep javac's Java 8 lambda bootstrap classes while resolving platform APIs from Android.
+javac -encoding UTF-8 --release 8 -classpath "$android" \
   -d "$work/classes" "$dir/MainActivity.java"
 jar --create --file "$work/classes.jar" -C "$work/classes" .
 "$sdk/d8" --release --min-api 30 --lib "$android" --output "$work/dex" "$work/classes.jar"
