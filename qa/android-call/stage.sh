@@ -36,6 +36,13 @@ sed -i 's/package+=.alpha2.test/package+=.medialab.test/' apps/android/build.sh
 sed -i '/web = new WebView(this);/a\        if (getPackageName().endsWith(".medialab.test")) WebView.setWebContentsDebuggingEnabled(true);' apps/android/MainActivity.java
 sed -i "s|\[{ urls: 'stun:stun.cloudflare.com:3478' }\]|[]|" apps/web/media.js
 grep -Fq 'iceServers: []' apps/web/media.js
+node --input-type=module <<'NODE'
+import {readFileSync,writeFileSync} from 'node:fs'
+const pass=readFileSync(process.env.RUNNER_TEMP+'/voice-relay/pass','utf8').trim()
+const config={iceTransportPolicy:'relay',iceServers:[{urls:'turn:127.0.0.1:3478?transport=tcp',username:'client',credential:pass}]}
+const file='apps/web/media.js'
+writeFileSync(file,readFileSync(file,'utf8').replace('iceServers: []','...'+JSON.stringify(config)))
+NODE
 
 # Desktop uses loopback. Android uses TLS over adb reverse to the very same stack.
 BW_FIXTURES=1 node scripts/build.mjs

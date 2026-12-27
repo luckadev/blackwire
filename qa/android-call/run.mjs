@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
-import { connect } from 'node:net'
+import { connect, createServer as tcp } from 'node:net'
 import { createServer as tls } from 'node:tls'
 import { execFileSync } from 'node:child_process'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -33,6 +33,15 @@ const proxy=tls({
   socket.on('close',()=>gateway.destroy())
   gateway.on('close',()=>socket.destroy())
   socket.pipe(gateway).pipe(socket)
+})
+// ADB transports TCP to the gateway. Both TURN allocations relay UDP inside the private bridge.
+const relay=tcp(socket=>{
+  const upstream=connect(3478,process.env.BW_TURN_IP)
+  upstream.on('error',()=>socket.destroy())
+  socket.on('error',()=>upstream.destroy())
+  socket.on('close',()=>upstream.destroy())
+  upstream.on('close',()=>socket.destroy())
+  socket.pipe(upstream).pipe(socket)
 })
 let stage, browser, emulator, phone, desktopPage, failures=0
 function phase(s){stage=s;console.log(s)}
@@ -77,8 +86,12 @@ function instrument(){
     const state={count:peers.size,ice:pc?.iceConnectionState,mode:document.querySelector('#media')?.dataset.mode,
       playing:[...document.querySelectorAll('[data-peer] video')].some(v=>!v.paused&&!v.muted&&v.readyState>=2)}
     if(!pc) return state
+    Object.assign(state,{gathering:pc.iceGatheringState,signal:pc.signalingState,
+      local:pc.localDescription?.type,remote:pc.remoteDescription?.type,candidates:0,remoteCandidates:0})
     const stats=await pc.getStats()
     for(const r of stats.values()){
+      if(r.type==='local-candidate')state.candidates++
+      if(r.type==='remote-candidate')state.remoteCandidates++
       if(r.type==='inbound-rtp'&&r.kind==='audio')Object.assign(state,{
         packets:r.packetsReceived,bytes:r.bytesReceived,duration:r.totalSamplesDuration,energy:r.totalAudioEnergy,
         samples:r.totalSamplesReceived,lost:r.packetsLost,jitter:r.jitter
@@ -113,6 +126,7 @@ async function sample(video=false){
       })
       if(diff.every(s=>s.ms>=2200&&s.packets>0&&s.samples>0&&s.bytes>0&&(!video||s.frames>0&&s.videoBytes>0))){
         console.log('Received in Chromium and Android',JSON.stringify(diff))
+        assert.ok(diff.every(s=>s.route==='relay'))
         return diff
       }
     }
@@ -139,9 +153,11 @@ async function test(){
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted')
   assert.equal(shell('getprop','ro.kernel.qemu').trim(),'1')
   phase('Start both private endpoints and attach Playwright only to the disposable test package')
+  assert.ok(process.env.BW_TURN_IP)
+  relay.listen(3478,'127.0.0.1')
   server.listen(4123,'127.0.0.1')
   proxy.listen(4443,'127.0.0.1')
-  await Promise.all([once(server,'listening'),once(proxy,'listening')])
+  await Promise.all([once(server,'listening'),once(proxy,'listening'),once(relay,'listening')])
   shell('am','start','-W','-n',pkg+'/io.github.luckadev.blackwire.MainActivity')
   const devices=await android.devices({omitDriverInstall:true})
   assert.equal(devices.length,1)
@@ -205,6 +221,8 @@ async function test(){
   assert.deepEqual(grants(),[true,false])
   phase('Measure real WebRTC audio at both peers')
   const speech=await sample()
+  const streams=execFileSync('pactl',['list','short','source-outputs'],{encoding:'utf8'}).trim()
+  console.log('Active virtual input streams',streams?streams.split('\n').length:0)
   phase('Check Android mute and recovery')
   await b.click('[data-action=mic]')
   await wait(1450)
@@ -245,6 +263,7 @@ try{
   await browser?.close().catch(()=>{})
   await emulator?.close().catch(()=>{})
   try {shell('am','force-stop',pkg)} catch {}
+  relay.close()
   proxy.close()
   server.close()
 }

@@ -1,6 +1,7 @@
 """Diagnostic bursts into a virtual microphone. Never captures or saves audio."""
 from array import array
 from math import sin, pi
+import os
 import sys
 
 # Short rising sweeps interrupted by silence. Keep the source time-varying.
@@ -14,4 +15,4 @@ try:
     while True:
         sys.stdout.buffer.write(wave)
 except BrokenPipeError:
-    pass
+    os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())

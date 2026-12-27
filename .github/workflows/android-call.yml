@@ -43,6 +43,8 @@ jobs:
           source "$RUNNER_TEMP/stack.env"
           psql -Xq -v ON_ERROR_STOP=1 "$DB_URL" -f server/schema.sql -f server/guests.sql -f server/test.sql -f server/guest-test.sql
           psql -Xq -v ON_ERROR_STOP=1 "$DB_URL" -c "NOTIFY pgrst, 'reload schema'"
+      - name: Create a private TURN bridge with two test clients
+        run: bash qa/android-call/relay.sh
       - name: Build isolated clients and verify the certificate and package identity
         run: |
           set -eu
@@ -56,3 +58,9 @@ jobs:
           bash qa/android-call/stage.sh
       - name: Exercise the application on an Android emulator and Chromium
         run: bash qa/android-call/emulator.sh
+      - name: Dispose of the test relay
+        if: always()
+        run: |
+          docker rm -f bw-relay >/dev/null 2>&1 || true
+          docker network rm bw-private >/dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/voice-relay/pass" "$RUNNER_TEMP/voice-relay/turn.conf"

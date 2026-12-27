@@ -48,6 +48,7 @@ adb -e shell wm dismiss-keyguard
 adb -e shell settings put secure show_ime_with_hard_keyboard 0
 adb -e emu avd hostmicon
 adb -e reverse tcp:4443 tcp:4443
+adb -e reverse tcp:3478 tcp:3478
 adb -e install "$BW_LAB/lab.apk"
 adb -e shell dumpsys webviewupdate | grep 'Current WebView package' || true
 kill -0 "$signal_pid"
