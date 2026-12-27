@@ -4,13 +4,13 @@
 
 Conversas privadas, salas por convite e chamadas WebRTC para grupos pequenos. O projeto é independente, está em avaliação e usa licença MIT para o código próprio. O nome é provisório.
 
-[Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Medições e hashes](benchmarks/alpha-3.md) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
+[Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Medições e hashes](benchmarks/alpha-4.md) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
+
+> [!IMPORTANT]
+> **Use a [alpha.4](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.4) nos dois aparelhos.** Se o áudio ou o vídeo pausar, retome a reprodução junto ao nome da pessoa. O aplicativo mantém o volume e o estado de silêncio. Veja o [diagnóstico de voz](docs/AUDIO.md).
 
 > [!WARNING]
-> Nas versões alpha.1 e alpha.2, uma chamada só de voz pode ficar sem som, mesmo quando aparece como conectada. O [teste de reprodução](https://github.com/luckadev/blackwire/actions/runs/52071824324/job/161008189442) detectou que o reprodutor aguardava o primeiro quadro da câmera. Pacotes recebidos não comprovam que o som foi reproduzido. Usem a alpha.3 nas duas pontas. A [correção](research/reverse-engineering/003-voice-playback.md) passou pelos testes automatizados. A escuta com pessoas em aparelhos reais ainda precisa ser verificada.
-
-> [!CAUTION]
-> **Encerre a live antes de mudar o cargo de quem está transmitindo.** Até a alpha.3, um espectador pode continuar recebendo áudio e vídeo depois que o apresentador perde a permissão. Quem assiste deve sair da live. Evite transmitir conteúdo sensível. Veja os [limites das chamadas diretas](SECURITY.md).
+> **Encerre a live antes de mudar o cargo do apresentador.** Até a alpha.3, a conexão pode continuar ativa mesmo depois de o espectador receber a mudança. A alpha.4 fecha a conexão ao receber o aviso. O tempo de entrega depende da rede. Evite transmitir conteúdo sensível. Nas avaliações alpha.1 e alpha.2, a chamada de voz também podia [conectar sem reproduzir som](research/reverse-engineering/003-voice-playback.md). [Segurança e privacidade](SECURITY.md).
 
 ## Conversar com alguém
 
@@ -23,10 +23,10 @@ O convidado pode criar uma sala privada e um grupo, entrar em salas por convite 
 
 ## Instalação e integridade
 
-A [prévia de avaliação v0.1.0-alpha.3](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.3) está disponível para [Windows x64](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.3/Blackwire-Windows-x64.exe) e [Android de teste](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.3/Blackwire-Android-universal-test.apk). Confira o hash de cada download com [SHA256SUMS](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.3/SHA256SUMS) e descarte arquivos que não coincidam. Os hashes ajudam a detectar arquivos alterados. Não substituem uma assinatura reconhecida.
+A [prévia de avaliação v0.1.0-alpha.4](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.4) está disponível para [Windows x64](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.4/Blackwire-Windows-x64.exe) e [Android de teste](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.4/Blackwire-Android-universal-test.apk). Confira o hash de cada download com [SHA256SUMS](https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.4/SHA256SUMS) e descarte arquivos que não coincidam. Os hashes ajudam a detectar arquivos alterados. Não substituem uma assinatura reconhecida.
 
 * **Windows x64** usa instalador por usuário e requer WebView2. Feche o aplicativo antes de instalar. O instalador usa a mesma pasta das avaliações anteriores. O EXE não tem assinatura Authenticode. O sistema pode exibir avisos. [Detalhes do cliente](apps/desktop/README.md).
-* **Android 11 ou superior** usa APK universal com código DEX, compatível com ARM64. O ícone **BLACKWIRE A3** identifica a nova instalação. Ela usa uma chave de teste descartável e um pacote separado da alpha.1 e da alpha.2. As sessões antigas continuam nos aplicativos anteriores. Se precisar dessas contas de convidado, preserve as instalações, os dados e as sessões. [Detalhes do APK](apps/android/README.md).
+* **Android 11 ou superior** usa APK universal com código DEX, compatível com ARM64. O ícone **BLACKWIRE A4** identifica a nova instalação. Ela usa uma chave de teste descartável e um pacote separado das três avaliações anteriores. As sessões antigas continuam nos aplicativos anteriores. Se precisar dessas contas de convidado, preserve as instalações, os dados e as sessões. [Detalhes do APK](apps/android/README.md).
 
 Antes de testar a chamada, consulte o [roteiro para duas pessoas](docs/QA.md).
 

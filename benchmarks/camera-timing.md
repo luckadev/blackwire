@@ -30,7 +30,7 @@ O [coletor](../qa/android-call/continuity.mjs) mede duas janelas na mesma chamad
 * B · [Repetição com as três correções](https://github.com/luckadev/blackwire/commit/952410abdbd7726c5d6edb05e23a24ec470a165f), mesmo pedido de captura. Na última amostra de cada janela, o Android recebia 320 × 180 e 480 × 270. O ensaio de mídia Android passou. O receptor de teste Windows dessa execução precisava declarar seu emissor permitido. O [ensaio com essa correção](https://github.com/luckadev/blackwire/actions/runs/52147420259/job/161250216700) passou.
 * C · A [variante com teto menor](https://github.com/luckadev/blackwire/commit/81193d4d55d2e6f97f0fdd5434d4371900da1ea9) pediu no máximo 480 × 270 a 12 fps. A captura do Android reportou 270 × 480 e a do Chromium, 480 × 270. As duas reportaram 12 fps nas configurações. O Android recebeu 320 × 180 e 480 × 270. O Chromium recebeu 180 × 320 e 270 × 480.
 
-| Ensaio e destino | Tempo observado (ms) | Relógio de áudio (ms) | Áudio recebido (ms) | Substituídas | Quadros decodificados | Descartes | Congelamentos | Total congelado (ms) | Maior intervalo adjacente (ms) |
+| Ensaio e destino | Tempo observado (ms) | Relógio de áudio (ms) | Áudio recebido (ms) | Substituídas | Quadros decodificados | Descartes | Pausas do vídeo | Total em pausas (ms) | Maior intervalo adjacente (ms) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | [A ida · Chromium](https://github.com/luckadev/blackwire/actions/runs/52146151569/job/161246142963) | 12049 | 12049 | 12070 | 0,00% | 79 | 0 | 1 | 458 | 467,8 |
 | [A ida · Android](https://github.com/luckadev/blackwire/actions/runs/52146151569/job/161246142963) | 12097 | 14616 | 6820 | 2,15% | 139 | 58 | 9 | 3873 | 2089,5 |
@@ -47,7 +47,7 @@ O [coletor](../qa/android-call/continuity.mjs) mede duas janelas na mesma chamad
 
 ## Como interpretar
 
-O tempo observado vem de `performance.now()`. O relógio de áudio vem de `currentTime`. A duração recebida vem de `totalSamplesDuration` no fluxo de entrada, incluindo amostras de substituição. Os congelamentos e sua duração vêm de `freezeCount` e `totalFreezesDuration` do [WebRTC Stats](https://www.w3.org/TR/webrtc-stats/). O limiar de congelamento depende da duração média dos 30 quadros anteriores. Por isso, o número de ocorrências pode aumentar enquanto o tempo total cai. Os contadores de vídeo e de áudio podem ser atualizados em instantes diferentes. Nenhuma dessas medidas permite inferir o que uma pessoa ouviu.
+O tempo observado vem de `performance.now()`. O relógio de áudio vem de `currentTime`. A duração recebida vem de `totalSamplesDuration` no fluxo de entrada, incluindo amostras de substituição. As pausas e sua duração vêm de `freezeCount` e `totalFreezesDuration` do [WebRTC Stats](https://www.w3.org/TR/webrtc-stats/). Os contadores de vídeo e de áudio podem ser atualizados em instantes diferentes. Nenhuma dessas medidas permite inferir o que uma pessoa ouviu.
 
 O maior intervalo adjacente compara o tempo de apresentação de dois quadros sucessivos, identificados por `presentedFrames` com diferença de uma unidade. Um [callback de vídeo](https://wicg.github.io/video-rvfc/) pode pular apresentações. No Android de A, a primeira janela teve 56 callbacks e uma diferença de 95 entre o primeiro e o último contador, com 40 apresentações sem callback próprio. A comparação usa apenas os pares adjacentes observáveis. Lacunas que envolvem vários quadros ficam fora dessa coluna.
 
@@ -57,4 +57,30 @@ Nos seis intervalos mais discrepantes do Android, um por janela, o relógio avan
 
 Manter a configuração do aplicativo. Nas duas janelas do Android de C houve zero quadros descartados, contra 129 em A, mas também houve 26 congelamentos contra 19. O tempo somado em congelamentos ficou em 7.813 ms contra 8.886 ms. Cada ensaio usa outro runner e as duas janelas de cada chamada são correlacionadas. As resoluções se sobrepõem. O teste não isola o efeito da resolução nem sustenta uma recomendação para celulares reais.
 
-A próxima comparação deve desligar as duas câmeras e manter a mesma rota de áudio. Confirmar com escuta humana, hardware físico e mudança de rede antes de ampliar o piloto.
+## Controle com as câmeras desligadas
+
+O [teste de voz sem vídeo](https://github.com/luckadev/blackwire/actions/runs/52148167458/job/161252626776) manteve a rota de áudio do primeiro ensaio, o controle de mudo e a retomada. O emulador não recebeu permissão de câmera. O [código do controle](https://github.com/luckadev/blackwire/commit/b8a3f6d2a3bdcfe6404b5c8690133f649db33980) registra duas janelas depois da retomada.
+
+| Destino e janela | Tempo observado (ms) | Relógio (ms) | Duração recebida (ms) | Maior desvio absoluto por intervalo (ms) | Buffer médio (ms) |
+|---|---:|---:|---:|---:|---:|
+| Chromium 1 | 12.026,1 | 12.026,1 | 12.050 | 0,1 | 155,9 |
+| Android 1 | 12.051,7 | 12.131 | 11.990 | 78,7 | 265,6 |
+| Chromium 2 | 12.028,6 | 12.028,6 | 12.040 | 0,1 | 146,5 |
+| Android 2 | 12.088,9 | 12.114 | 11.990 | 77,3 | 280,6 |
+
+Não houve amostras substituídas pelo receptor, intervalos com o relógio parado ou desvios de um segundo nessas quatro medições. A diferença com as chamadas com vídeo justifica investigar a carga de captura, envio, recepção e composição separadamente. Os ensaios não permitem afirmar que a câmera causou os saltos ou que a voz está boa em hardware real.
+
+## Uma câmera de cada vez
+
+Na [chamada seguinte](https://github.com/luckadev/blackwire/actions/runs/52148968994/job/161255185520), ambos enviaram voz pelo mesmo par. O Chromium ligou a câmera primeiro. O teste confirmou o encerramento da faixa, da transmissão e da apresentação remota antes de ligar a câmera do Android. O [código de medição](https://github.com/luckadev/blackwire/commit/499ff6396db3c5d0ad4b5cb14b2408615fd99900) confere a direção dos fluxos e o encerramento final. Esses resultados usam a base dos ensaios anteriores. A comparação não executou o APK público.
+
+| Origem da imagem | Destino do áudio | Observado (ms) | Áudio recebido (ms) | Relógio (ms) | Pior diferença por intervalo (ms) | Amostras substituídas | Quadros recebidos e decodificados |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Chromium | Chromium | 12.056,2 | 12.070 | 12.056,3 | −0,1 | 0 | Sem recepção de vídeo |
+| Chromium | Android | 12.290,1 | 10.900 | 11.347 | −226,7 | 0 | 147 |
+| Android | Chromium | 12.072,8 | 12.090 | 12.072,9 | +0,1 | 0 | 104 |
+| Android | Android | 12.003,6 | 7.720 | 11.805 | +3.727,1 | 960 | 0 |
+
+Na primeira janela, o Android registrou 89 descartes e 15 congelamentos de vídeo por 5.222 ms. Na segunda, o Chromium não registrou descartes ou congelamentos. O maior salto do relógio de áudio do Android ocorreu na segunda janela, em um intervalo de 527,9 ms. A posição do reprodutor avançou 4.255 ms, a duração recebida avançou 280 ms e o Android não recebeu novos bytes de vídeo nessa janela.
+
+Portanto, não foi preciso receber vídeo para observar o salto. A ordem fixa das câmeras e uma única chamada ainda misturam captura, prévia local, codificação, tempo de conexão e carga do runner. Repetir em ordem inversa e acompanhar a carga do ambiente antes de atribuir causa. Confirmar com escuta humana e aparelhos reais.

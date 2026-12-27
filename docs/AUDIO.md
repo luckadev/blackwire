@@ -23,7 +23,7 @@ A suíte contém [testes de ciclo de vida](../tests/audio.test.js), [controles d
 
 ## Se a chamada conectar sem som
 
-Nas avaliações alpha.1 e alpha.2, a reprodução podia ficar parada à espera da câmera. Para testar a correção, use a alpha.3 nos dois dispositivos. Mantenha as câmeras desligadas no início e confirme que cada pessoa ouve a outra. Verifique também se o volume individual está aberto e se a saída escolhida está disponível. Ao perder uma saída configurada, o cliente silencia o áudio afetado. Em **Dispositivos de áudio**, escolha a saída correta antes de continuar.
+Nas avaliações alpha.1 e alpha.2, a reprodução podia ficar parada à espera da câmera. Para testar a correção, use a alpha.4 nos dois dispositivos. Mantenha as câmeras desligadas no início e confirme que cada pessoa ouve a outra. Verifique também se o volume individual está aberto e se a saída escolhida está disponível. Ao perder uma saída configurada, o cliente silencia o áudio afetado. Em **Dispositivos de áudio**, escolha a saída correta antes de continuar.
 
 A partir da alpha.3, o cliente usa um elemento de áudio por participante. A [troca de câmera](CAMERA.md) não muda a saída de som. O [teste de regressão](../research/reverse-engineering/003-voice-playback.md) acompanha a reprodução antes, durante e depois do vídeo.
 

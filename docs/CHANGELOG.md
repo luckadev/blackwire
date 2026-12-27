@@ -1,11 +1,17 @@
 # Histórico de engenharia
 
-## Depois da alpha.3
+## Avaliação 0.1.0-alpha.4
+
+* [Execução de publicação](https://github.com/luckadev/blackwire/actions/runs/52148416721) e [registro de testes e hashes](../benchmarks/alpha-4.md). Os instaladores disponíveis em [Releases](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.4) são para avaliação. O aplicativo Android aparece como **BLACKWIRE A4** e usa outro perfil. O EXE do Windows mantém o diretório anterior.
 
 * [Falha na troca de cargo](https://github.com/luckadev/blackwire/actions/runs/52146019541/job/161245715719) e [correção testada](https://github.com/luckadev/blackwire/actions/runs/52147119459/job/161249265167). Quem assiste fecha a conexão ao receber a mudança de cargo, ignora a oferta revogada durante a entrada e pode assistir de novo após autorização. A chamada em grupo continuou com seis fluxos de áudio e a conversa direta permitiu a transmissão pelos contatos.
 * [Pausa sem controle de retomada](https://github.com/luckadev/blackwire/actions/runs/52146207595/job/161246325521) e [recuperação com mudo](https://github.com/luckadev/blackwire/actions/runs/52146646179/job/161247733827). A regressão usa a pausa real do elemento em Chromium. O [controle por teclado](https://github.com/luckadev/blackwire/actions/runs/52147666859/job/161251014648) detectou ainda a ausência do nome acessível. A [suíte integrada](https://github.com/luckadev/blackwire/actions/runs/52147720178/job/161251190359) confirmou o nome do participante, o foco após a retomada pelo teclado e a recuperação independente do vídeo pausado. O teste de WebView2 [recusou o emissor sem permissão](https://github.com/luckadev/blackwire/actions/runs/52147095721/job/161249187873) e [passou com a autorização explícita](https://github.com/luckadev/blackwire/actions/runs/52147720178/job/161251190421).
 * [Intervalo sem cancelamento de câmera](https://github.com/luckadev/blackwire/actions/runs/52145974607/job/161245576226) e [teste com a correção](https://github.com/luckadev/blackwire/actions/runs/52146646676/job/161247734769). Nenhum pedido de acesso à segunda câmera após cancelar enquanto o transmissor soltava a primeira. A voz seguiu ativa.
 * [Diagnóstico de voz](AUDIO.md) em intervalos curtos. [Testes dos contadores](https://github.com/luckadev/blackwire/actions/runs/52147420259/job/161250216598) e [conferência nos dois navegadores](https://github.com/luckadev/blackwire/actions/runs/52147420259/job/161250216221). O laboratório agora mede [troca e continuidade](../benchmarks/camera-timing.md).
+
+* [Controle só de voz e teste com uma câmera de cada vez](../benchmarks/camera-timing.md). No emulador o salto superior a três segundos reapareceu quando apenas a câmera do Android estava ativa. Não se repetiu nas duas janelas sem vídeo.
+
+* [Pacotes públicos de Windows](https://github.com/luckadev/blackwire/actions/runs/52149642165/job/161257304130) e [Android](https://github.com/luckadev/blackwire/actions/runs/52149853055/job/161257989940) confirmaram atualização com perfil preservado no Windows e recuperação de duas mensagens no Android após reiniciar. O [relatório](../benchmarks/alpha-4.md) inclui as primeiras tentativas interrompidas e os ajustes dos testes.
 
 ## Avaliação 0.1.0-alpha.3
 

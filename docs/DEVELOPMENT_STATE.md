@@ -1,24 +1,27 @@
 # Estado de BLACKWIRE Rooms
 
-A [alpha.3](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.3) está disponível para avaliação. Código [e11cc0e](https://github.com/luckadev/blackwire/tree/e11cc0ecee3344f5bf5340904da1344755837daf). A fase 02 continua aberta. A próxima validação depende de duas pessoas com aparelhos físicos. As fases 01, 03, 04, 05, 06 e 08 têm cobertura parcial.
+A [alpha.4](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.4) está disponível para avaliação. Código [4ad49e7](https://github.com/luckadev/blackwire/tree/4ad49e7285a813799fd076d2ca596d9433203059). A fase 02 continua aberta. A próxima validação depende de duas pessoas com aparelhos físicos. As fases 01, 03, 04, 05, 06 e 08 têm cobertura parcial.
 
-[Resultados e downloads](../benchmarks/alpha-3.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
+[Resultados e downloads](../benchmarks/alpha-4.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
 
-## Desenvolvimento após a alpha.3
+## Avaliação 0.1.0-alpha.4
 
 | Estado | Evidência e alcance |
 |---|---|
+| VALIDATED | [Pacotes de avaliação](https://github.com/luckadev/blackwire/actions/runs/52148416721) e [validação dos downloads](../benchmarks/alpha-4.md). Instalação Windows sem assinatura Authenticode e APK de teste com chave descartável. A distribuição permanente continua bloqueada. |
 | TESTED | [Permissões de live](https://github.com/luckadev/blackwire/actions/runs/52147119459/job/161249265167) durante a entrada, reprodução e nova promoção. O encerramento depende da atualização de membros. Ao usar versões até a alpha.3, encerre a transmissão antes de alterar o cargo. |
 | TESTED | [Métricas de voz, retomada e cancelamento de câmera](https://github.com/luckadev/blackwire/actions/runs/52147420259) em clientes separados, dispositivos virtuais e transporte real. [WebView2](https://github.com/luckadev/blackwire/actions/runs/52147720178/job/161251190421) sinalizou reprodução sem pedir acesso aos sensores. |
 | EXPERIMENTAL | [Medições Android 15](../benchmarks/camera-timing.md). A imagem da nova fonte apareceu no Chromium 3.302 e 2.956 ms depois do comando de confirmação. A variante com menos pixels e 12 fps não resolveu a divergência nos relógios. |
 | TESTED | [Instalação no Windows](https://github.com/luckadev/blackwire/actions/runs/52147765054/job/161251334089) e [coexistência de quatro APKs](https://github.com/luckadev/blackwire/actions/runs/52147765054/job/161251333850) na branch de avaliação. A quarta avaliação usa identidade Android separada. O ensaio não publica. |
+
+[APK e Chromium](https://github.com/luckadev/blackwire/actions/runs/52149853055/job/161257989940) fizeram amizade e trocaram mensagens nos dois sentidos no serviço hospedado. O teste reiniciou o APK e confirmou a sessão e o histórico, sem acesso a sensores. O [teste dos EXEs publicados](https://github.com/luckadev/blackwire/actions/runs/52149642165/job/161257304130) confirmou a atualização da alpha.3 para a alpha.4 com o mesmo acesso temporário e a saída persistente. A [comparação de vídeo em uma direção por vez](../benchmarks/camera-timing.md) reproduziu o salto de áudio no emulador quando apenas ele enviava vídeo. A investigação continua.
 
 ## Avaliação 0.1.0-alpha.3
 
 | Estado | Evidência e alcance |
 |---|---|
 | VALIDATED | [Testes, builds e publicação](https://github.com/luckadev/blackwire/actions/runs/52143237788). A [conferência independente](https://github.com/luckadev/blackwire/actions/runs/52144353281/job/161240360770) baixa os sete arquivos públicos sem credenciais. EXE sem Authenticode e APK de teste com certificado descartável. |
-| TESTED | [Correção da reprodução antes da câmera](../research/reverse-engineering/003-voice-playback.md). As avaliações anteriores podiam permanecer sem áudio apesar da chegada de pacotes. Use a alpha.3 nas duas pontas. |
+| TESTED | [Correção da reprodução antes da câmera](../research/reverse-engineering/003-voice-playback.md). As avaliações anteriores podiam permanecer sem áudio apesar da chegada de pacotes. O teste foi feito com a alpha.3 nas duas pontas. |
 | VALIDATED | [APK da alpha.3 e Chromium](https://github.com/luckadev/blackwire/actions/runs/52144535296/job/161240937990) no serviço hospedado. Duas contas de teste, amizade, mensagens nos dois sentidos, reinício do Android e restauração do histórico. Sem acesso a microfone ou câmera. |
 | VALIDATED | [Atualização com os EXEs públicos](https://github.com/luckadev/blackwire/actions/runs/52144518934/job/161240885553) no Windows Server 2025. O perfil permaneceu conectado. Depois da saída explícita, a sessão não foi restaurada. |
 | TESTED | [Cliente Android e Chromium](ANDROID-CALL.md) com consentimento, amizade, mensagens, sala privada, áudio nos dois sentidos, mudo, vídeo, troca de câmera e encerramento. Sinais sintéticos e relay de teste. |
@@ -82,7 +85,7 @@ Na execução 52061283067, oito envios pela interface levaram de 142 a 852 ms at
 
 ## Operação
 
-GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Em 27/12/2026 às 17h53 UTC, o banco ocupava 13.227.699 bytes segundo pg_database_size. Havia 12 novos convidados de 24 permitidos no dia. Antes de validar os clientes publicados eram nove. Sair de uma sessão não libera uma vaga na cota diária. As dez tabelas do esquema público tinham RLS habilitado. A maior parte dos testes usa infraestrutura descartável dentro do Actions. Sem Codespace ativo criado pelo projeto. Consumo mensal de tráfego, minutos e armazenamento não aferido neste relatório. Conferir os painéis e [limites](COSTS.md) antes de ampliar o uso. Nenhuma contratação automática.
+GitHub público, runners padrão e Supabase Free dedicado em São Paulo. Custo adicional obrigatório de R$ 0 dentro das franquias. Em 27/12/2026 às 18h11 UTC, o banco ocupava 13.227.699 bytes segundo pg_database_size. Havia 15 novos convidados de 24 permitidos no dia. Eram 12 antes de testar os pacotes públicos da alpha.4. Sair de uma sessão não libera uma vaga na cota diária. As dez tabelas do esquema público tinham RLS habilitado. A maior parte dos testes usa infraestrutura descartável dentro do Actions. Sem Codespace ativo criado pelo projeto. Consumo mensal de tráfego, minutos e armazenamento não aferido neste relatório. Conferir os painéis e [limites](COSTS.md) antes de ampliar o uso. Nenhuma contratação automática.
 
 Após a alpha.3, três agentes trabalharam em paralelo na perda de cargo, no cancelamento da câmera e nos ensaios de continuidade. A revisão cruzada apontou a falta de identificação no botão de retomada e o caso de pausa simultânea. A coordenação implementou os diagnósticos e a retomada, integrou as correções e verificou os testes de regressão.
 
