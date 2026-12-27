@@ -382,16 +382,22 @@ async function denyProjection(a,b){
   for(const p of [a,b])await p.evaluate(()=>{window.sharePeer=window.labPeer()})
   await b.evaluate(()=>{
     const notice=document.querySelector('#notice')
-    window.shareNotices=0
+    window.shareResults=[]
     window.shareObserver=new MutationObserver(()=>{
-      if(!notice.hidden&&notice.textContent==='A captura foi cancelada ou a permissão foi negada.')window.shareNotices++
+      if(notice.hidden)return
+      const message=notice.textContent.trim()
+      window.shareResults.push(
+        message==='A captura foi cancelada ou a permissão foi negada.'?'denied':
+        message.startsWith('O dispositivo está ocupado')?'unavailable':
+        message.startsWith('Falha ao iniciar')?'other error':
+        message.startsWith('Pedido cancelado')?'cancelled':'unrelated')
     })
-    window.shareObserver.observe(notice,{childList:true,subtree:true,characterData:true})
+    window.shareObserver.observe(notice,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden']})
   })
   for(const openPicker of [false,true]){
     phase(openPicker?'Open Android projection selector and use BACK only':'Cancel projection at the native app explanation')
     await projectionIdle()
-    const baseline=await b.evaluate(()=>window.shareNotices)
+    const baseline=await b.evaluate(()=>window.shareResults.length)
     await share.click()
     phase('Look for the native disclosure with both app controls')
     await projectionPrompt(openPicker)
@@ -400,10 +406,13 @@ async function denyProjection(a,b){
       await dismissProjection()
     }
     phase('Verify the denied request returns to voice')
-    await b.waitForFunction(({baseline,selector})=>{
+    await b.waitForFunction(selector=>{
       const el=document.querySelector(selector)
-      return window.shareNotices>baseline&&el&&!el.disabled&&el.textContent.trim()==='Compartilhar tela'
-    },{baseline,selector},{timeout:15000})
+      return el&&!el.disabled&&el.textContent.trim()==='Compartilhar tela'
+    },selector,{timeout:15000,polling:200})
+    const results=await b.evaluate(start=>window.shareResults.slice(start),baseline)
+    console.log('App feedback after dismissal',results)
+    assert.ok(results.includes('denied'))
     phase('Require ongoing bidirectional speech on the same peers without video or projection')
     const voice=await sample()
     assert.ok(voice.every(s=>s.rms>0.001))
@@ -640,6 +649,12 @@ try{
   for(const p of [desktopPage,phone])if(p&&!p.isClosed()){
     console.log('Aggregate client state',await snapshot(p).catch(()=>null))
   }
+  if(phone&&!phone.isClosed())console.log('Projection state',await phone.evaluate(()=>{
+    const el=document.querySelector('#media [data-action=screen]')
+    return {knownNotices:window.shareResults,enabled:el&&!el.disabled,
+      ready:el?.textContent.trim()==='Compartilhar tela',
+      pending:el?.textContent.trim()==='Cancelar pedido de tela'}
+  }).catch(()=>null))
   if(phone&&!phone.isClosed())console.log('Lens state',await phone.evaluate(()=>{
     const track=document.querySelector('video[aria-label="Prévia local"]')?.srcObject?.getVideoTracks()[0]
     const old=window.previousCamera
