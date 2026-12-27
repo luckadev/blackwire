@@ -7,7 +7,7 @@ export function constraints(id) {
 }
 
 export function sendEnabled(c) {
-  return !c.abort.signal.aborted && !c.swapping && !c.muted && (!c.ptt || c.holding)
+  return !c.abort.signal.aborted && !c.swapping && !c.changingInput && !c.muted && (!c.ptt || c.holding)
 }
 
 // Keep both tracks silent until all current senders accept the new track.
@@ -84,6 +84,83 @@ function node(tag,parent,text,cls) {
   if (cls) el.className = cls
   parent.append(el)
   return el
+}
+
+// Entry choices last for this sign-in in the current page. No device access.
+export function voiceEntry(root, prefs) {
+  const row = node('div', root, null, 'bw-entry')
+  function choice(title, name, options) {
+    const label = node('label', row, title)
+    const select = node('select', label)
+    select.dataset.voice = name
+    for (const [value, text] of Object.entries(options)) node('option', select, text).value = value
+    select.value = prefs[name] || ''
+    return select
+  }
+  const mode = choice('Microfone ao entrar', 'mode', {
+    '':'Aberto', muted:'Silenciado', ptt:'Apertar para falar'
+  })
+  const key = choice('Atalho para falar', 'key', {'':'Só o botão', F8:'F8', F9:'F9'})
+  const note = node('p', root)
+  mode.onchange = () => {
+    prefs.mode = mode.value
+    key.parentElement.hidden = mode.value !== 'ptt'
+    note.hidden = !mode.value
+    note.textContent = mode.value === 'ptt' ?
+      'O microfone liga, mas só envia sua voz enquanto você segura o botão ou o atalho.' :
+      'O microfone liga, mas sua voz só será enviada quando você ativar o som.'
+  }
+  key.onchange = () => { prefs.key = key.value }
+  mode.onchange()
+}
+
+// One physical press owns transmission. A repeat must never renew a cancelled press.
+export function bindTalk(c, refresh) {
+  const opts = { signal:c.abort.signal }
+  const button = c.hold
+  let owner = null
+  function release() {
+    if (owner === null) return
+    owner = null
+    c.holding = false
+    refresh()
+  }
+  function begin(id) {
+    if (owner !== null || !c.ptt || c.muted || c.swapping || c.changingInput ||
+        opts.signal.aborted || document.hidden || !document.hasFocus()) return
+    owner = id
+    c.holding = true
+    refresh()
+  }
+  button.onpointerdown = e => {
+    if (!e.isTrusted || !e.isPrimary || e.button !== 0 || owner !== null) return
+    button.setPointerCapture(e.pointerId)
+    begin(e.pointerId)
+  }
+  button.onpointermove = e => {
+    if (owner === e.pointerId && !(e.buttons & 1)) release()
+  }
+  button.onpointerup = button.onpointercancel = button.onlostpointercapture = e => {
+    if (owner === e.pointerId) release()
+  }
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') return release()
+    if (!c.ptt || !e.isTrusted || e.defaultPrevented || e.isComposing ||
+        e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector('dialog[open]')) return
+    const focused = e.target === button && ['Space','Enter'].includes(e.code)
+    if (!focused && (!c.shortcut || e.code !== c.shortcut || e.target.isContentEditable ||
+        e.target.closest?.('textarea,input,select,[role="textbox"],[role="dialog"]'))) return
+    e.preventDefault()
+    if (!e.repeat) begin(e.code)
+  }, opts)
+  window.addEventListener('keyup', e => {
+    if (e.code === owner) release()
+  }, { ...opts, capture:true })
+  window.addEventListener('blur', release, opts)
+  document.addEventListener('focusin', e => { if (e.target !== button) release() }, opts)
+  document.addEventListener('visibilitychange', release, opts)
+  button.onblur = release
+  return release
 }
 
 function picker(parent, title, type, onChange) {
@@ -218,6 +295,7 @@ export function audioPanel({root, call, state, changeInput, notify, explain}) {
   let revision=0, failure=false, busy=false, checkRoute=false
   const inputList = input && picker(box,'Microfone','audioinput', async id => {
     stop()
+    if (call) status.textContent = 'Envio de voz pausado durante a troca de microfone.'
     try {
       if (!call || await changeInput(call,id)) {
         state.input = id

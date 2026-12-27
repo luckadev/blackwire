@@ -31,7 +31,7 @@ manifest="$dir/AndroidManifest.xml"
 package=io.github.luckadev.blackwire
 name=Blackwire-Android-universal
 if [[ $mode = test ]]; then
-  package+=.alpha7.test
+  package+=.alpha8.test
   manifest="$work/AndroidManifest.xml"
   python3 -I "$dir/check-projection.py" prepare "$manifest"
   name+=-test
@@ -84,7 +84,7 @@ fi
 "$sdk/aapt" dump badging "$work/signed.apk" > "$work/badging"
 grep -Fq "package: name='$package' versionCode='$code' versionName='$version'" "$work/badging"
 if [[ $mode = test ]]; then
-  grep -Fq "application-label:'BLACKWIRE A7'" "$work/badging"
+  grep -Fq "application-label:'BLACKWIRE A8'" "$work/badging"
   if [[ "$package" = io.github.luckadev.blackwire.medialab.test && "$version" = 0.0.0-lab ]]; then
     echo 'Isolated media laboratory. Never retain this APK.'
   else

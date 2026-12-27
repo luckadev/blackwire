@@ -1,12 +1,12 @@
 # Avaliação manual
 
-TAG v0.1.0-alpha.7
+TAG v0.1.0-alpha.8
 
 RESULT PENDING
 
 O fluxo evaluation.yml requer testes automatizados verdes e destina-se à avaliação. A publicação com identidade Android permanente continua separada. Não há evidência de escuta humana ou de teste nos aparelhos de referência. Ao validar outra versão, atualize a tag e registre TESTED_SHA conforme [RELEASING.md](RELEASING.md).
 
-No Android, **BLACKWIRE A7** usa o pacote com final .alpha7.test e tem sessão própria. As seis instalações anteriores mantêm seus perfis. No Windows, feche o cliente antes de instalar na mesma pasta.
+No Android, **BLACKWIRE A8** usa o pacote com final .alpha8.test e tem sessão própria. As sete instalações anteriores mantêm seus perfis. No Windows, feche o cliente antes de instalar na mesma pasta.
 
 Use duas contas de teste e autorização explícita dos participantes. Não grave áudio, vídeo ou tela para produzir evidência. Registre versão e modelo, rede e resultado com contadores agregados. Não anexe conversas, contas, IPs ou chaves.
 
@@ -27,7 +27,13 @@ Para testar o EXE de avaliação, lembre que a desinstalação pode preservar o 
 3. Cada pessoa adiciona um link autorizado diferente em **Sessions**. Use **Também sugerir no chat** no link da outra pessoa. Confirme a referência publicada e o novo total nas duas contas. Não abra serviços externos durante a chamada no Android.
 4. Em uma sala de teste sem conteúdo privado, use duas contas com permissão para organizar a live e uma para assistir. Confirme que o rebaixamento do apresentador encerra a conexão quando a nova lista de membros chega. Fora do teste, sempre encerre antes de mudar o cargo.
 
-### Interrupção de captura na alpha.7
+### Microfone da alpha.8
+
+1. Confira a opção de entrada nos dois aparelhos. Com consentimento dos participantes, entre silenciado e confirme com a outra pessoa que a voz só chega depois de ativar o microfone. Faça o teste nos dois sentidos.
+2. Em **Apertar para falar**, solte o botão dentro e fora da área de toque. Com o teclado, mantenha Enter no botão de silenciar e mude o foco segurando Espaço. O som não deve reabrir. Pressione F8 e F9 com cada configuração, inclusive **Só o botão**. Teste no campo de texto e em outra janela.
+3. Troque o microfone durante a fala. Recuse a troca e confira o estado de silêncio. Registre apenas o resultado e os ambientes. Não grave participantes nem nomes de dispositivos.
+
+### Interrupção de captura na alpha.8
 
 No Windows, faça o teste com uma janela de exemplo. No Android, siga também as [instruções de compartilhamento](ANDROID-SCREEN.md). A escolha da tela inteira pode incluir notificações.
 
@@ -38,7 +44,7 @@ No Windows, faça o teste com uma janela de exemplo. No Android, siga também as
 
 ### Tela no Android e interrupção do vídeo recebido
 
-1. Na [alpha.7](ANDROID-SCREEN.md), mantenha o Android visível e use uma tela de teste sem dados pessoais. Aceite somente a área preparada. Verifique se o controle de parada do sistema está disponível. Teste uma interrupção por vez. Confirme que a próxima solicitação volta ao seletor.
+1. Na [alpha.8](ANDROID-SCREEN.md), mantenha o Android visível e use uma tela de teste sem dados pessoais. Aceite somente a área preparada. Verifique se o controle de parada do sistema está disponível. Teste uma interrupção por vez. Confirme que a próxima solicitação volta ao seletor.
 2. No cliente receptor atualizado, abra o vídeo em tela cheia. Quando a outra pessoa parar o envio, confira se a sessão de tela cheia termina. Repita com a janela flutuante quando estiver disponível. Ligue a câmera após o encerramento da tela e confirme que o áudio continuou no mesmo volume.
 3. Em chamada separada, deixe uma imagem estática por 30 segundos. Compare com uma mudança de área da imagem. Registre pausas ou ocultações indevidas. Não inclua capturas da tela nem conteúdo pessoal no relatório.
 

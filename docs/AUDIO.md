@@ -1,5 +1,15 @@
 # Microfone e saída de áudio
 
+## Microfone ao entrar
+
+Na alpha.8, selecione o modo antes de entrar por voz ou vídeo, ou de iniciar uma live. A opção acompanha você entre salas até sair da conta ou recarregar o aplicativo. Confira a escolha sempre que abrir o BLACKWIRE. **Assistir à live** continua sem abrir o seu microfone.
+
+* **Aberto** é o padrão. Os participantes podem ouvir você assim que a chamada conectar.
+* **Silenciado** mantém o envio em silêncio até você clicar em **Ativar microfone**.
+* **Apertar para falar** envia sua voz enquanto você segura o botão. Com o foco nele, mantenha pressionado Espaço ou Enter. Para usar um atalho com a janela ativa, escolha F8 ou F9 antes de entrar. **Só o botão** desativa esses atalhos. O aplicativo ignora o atalho enquanto você digita ou escolhe uma opção. Ao mudar para outra janela, solte a tecla e aperte de novo quando voltar. Escape interrompe a fala. Se você desativar o modo durante a chamada, o microfone volta a ficar aberto, salvo se também estiver silenciado.
+
+Os três modos pedem acesso ao microfone. O sistema pode mostrar o indicador mesmo quando você envia silêncio. Para encerrar a captura, saia da chamada. Ao trocar a entrada, o envio pausa até a confirmação. Se a troca falhar em modo aberto, ative o microfone anterior apenas quando quiser voltar a falar.
+
 ## Antes de entrar
 
 Abra **Configurar áudio** dentro de uma conversa e escolha **Testar microfone**. Autorize apenas se quiser usar o microfone. Fale normalmente e observe o nível. **Sinal detectado** indica que o medidor recebeu som. Um teste local não confirma se a outra pessoa está ouvindo.

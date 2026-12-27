@@ -19,6 +19,15 @@ export async function checkMeter(page) {
   await page.waitForFunction(()=>document.querySelector('#media details.bw-sound').open)
   assert.deepEqual(await page.evaluate(()=>window.micTrackStates()),[])
   const desktop=page.viewportSize()
+  const entry=page.locator('#media [data-voice=mode]')
+  await entry.selectOption('ptt')
+  for(const width of [320,390,768,1280]) {
+    await page.setViewportSize({width,height:844})
+    assert.ok(await page.locator('#media .bw-entry').evaluate(row=>
+      row.scrollWidth<=row.clientWidth+1 && row.getBoundingClientRect().right<=innerWidth+1 &&
+      [...row.querySelectorAll('select')].length===2 && [...row.querySelectorAll('select')].every(s=>s.offsetWidth>0)))
+  }
+  await entry.selectOption('')
   for(const width of [390,768,1280]) {
     await page.setViewportSize({width,height:844})
     assert.ok(await panel.evaluate(p=>p.scrollWidth <= p.clientWidth+1 && p.getBoundingClientRect().right <= innerWidth+1))

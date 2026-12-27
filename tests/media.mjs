@@ -325,6 +325,8 @@ export async function verifyMedia({ a, b }) {
     await Promise.all([a,b].map(observePlayer))
     const interrupt = await networkLab([a,b])
     const started = performance.now()
+    const mode=a.locator('#media [data-voice=mode]')
+    await mode.selectOption('muted')
     await enter(a, 'voice')
     await enter(b, 'voice')
     const voice = await Promise.all([progress(a, 'none'), progress(b, 'none')])
@@ -332,6 +334,11 @@ export async function verifyMedia({ a, b }) {
     console.log('Voice RTP in both directions, synthetic input', voice,
       'elapsed ms including startup and stats interval', Math.round(performance.now() - started))
 
+    const entry=await b.evaluate(()=>window.inboundAudio())
+    assert.ok(entry?.duration>0 && Math.sqrt(entry.energy/entry.duration)<0.001)
+    assert.equal(await control(a,'mic').getAttribute('aria-pressed'),'true')
+    await press(a,'mic',false)
+    console.log('Muted voice entry through room signaling, first cumulative receiver counters',entry)
     await playback([a,b],['none','none'])
     // Chromium exposes both optional measures. Wait for two observations from
     // the same inbound audio stream, without requesting any extra media.
@@ -404,11 +411,25 @@ export async function verifyMedia({ a, b }) {
 
     // Reverse the order of entry. Both sides must receive audio and video.
     const interruptVideo = await networkLab([a,b])
+    assert.equal(await mode.inputValue(),'muted')
+    await mode.selectOption('ptt')
+    await a.locator('#media [data-voice=key]').selectOption('F9')
     await enter(b, 'video')
     await enter(a, 'video')
     const cams = await Promise.all([progress(a, 'camera'), progress(b, 'camera')])
     console.log('Bidirectional video RTP, synthetic cameras', cams)
 
+    const quiet=await b.evaluate(()=>window.inboundAudio())
+    assert.ok(quiet?.duration>0 && Math.sqrt(quiet.energy/quiet.duration)<baseline[1]*0.05)
+    await a.bringToFront()
+    await control(a,'mic').focus()
+    await a.keyboard.down('F9')
+    try { assert.ok(await level(b)>baseline[1]*0.1) }
+    finally { await a.keyboard.up('F9') }
+    await level(b,0.8)
+    assert.ok(await level(b)<baseline[1]*0.05)
+    await press(a,'ptt',false)
+    console.log('Video joined with PTT. Remote energy rose on F9 and fell after keyup')
     await interruptVideo(true)
     await a.bringToFront()
     const resumedVideo = await pendingShare(a,b,{progress,level})
@@ -423,6 +444,7 @@ export async function verifyMedia({ a, b }) {
     assert.equal(await a.locator(root + ' .bw-peer:not([data-peer]) video').evaluate(el => el.srcObject === null), true)
     await Promise.all([leave(a), leave(b)])
 
+    await mode.selectOption('')
     await guardViewer(b)
     await enter(b, 'watch')
     assert.equal(await b.locator('[data-quality]').count(),0)

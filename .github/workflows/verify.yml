@@ -74,5 +74,9 @@ jobs:
         run: |
           ./node_modules/.bin/eslint qa/projection
           node qa/projection/run.mjs
+      - name: Microphone privacy on entry, key repeat, focus and input changes
+        run: |
+          ./node_modules/.bin/eslint qa/voice-entry
+          node qa/voice-entry/run.mjs
       - name: Three-way voice, removal and continuity of the remaining connection
         run: BW_FIXTURES=1 node tests/group-voice.mjs

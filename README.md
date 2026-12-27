@@ -7,6 +7,8 @@ Conversas privadas, salas por convite e chamadas WebRTC para grupos pequenos. O 
 [Versões e downloads](https://github.com/luckadev/blackwire/releases) · [Testes](https://github.com/luckadev/blackwire/actions) · [Medições e hashes](benchmarks/alpha-7.md) · [Estado atual](docs/DEVELOPMENT_STATE.md) · [Limitações](docs/BLOCKERS.md)
 
 > [!IMPORTANT]
+> **Microfone na alpha.7** · Manter Enter pressionado nos controles pode reabrir o áudio. Use um clique curto, solte as teclas antes de mudar de janela e saia da chamada para encerrar a captura. [Teste e correção para a alpha.8](benchmarks/voice-entry.md).
+>
 > Use a [alpha.7](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.7) nos dois aparelhos. Se a reprodução parar, retome o som ou a imagem junto ao nome da pessoa. Veja o [diagnóstico de voz](docs/AUDIO.md).
 
 > [!WARNING]

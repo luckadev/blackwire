@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: Publish only alpha.7 after media, client and coexistence tests
+        description: Publish only alpha.8 after media, client and coexistence tests
         required: true
         type: boolean
         default: false
@@ -35,10 +35,10 @@ jobs:
           set -eu
           test "$GITHUB_ACTOR" = "luckadev"
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
-          test "$(node -p "require('./package.json').version")" = "0.1.0-alpha.7"
+          test "$(node -p "require('./package.json').version")" = "0.1.0-alpha.8"
           test -s LICENSE
-          grep -Fq '0.1.0-alpha.7' CHANGELOG.md
-          echo 'version=0.1.0-alpha.7' >> "$GITHUB_OUTPUT"
+          grep -Fq '0.1.0-alpha.8' CHANGELOG.md
+          echo 'version=0.1.0-alpha.8' >> "$GITHUB_OUTPUT"
       - name: Collect the dependency manifest and notices
         run: |
           set -eu
@@ -176,8 +176,12 @@ jobs:
               require(len(assets)==len(expected) and actual==expected, "Asset or SHA-256 mismatch")
           notes = (
               "Versão de avaliação para testes manuais. Não use para conversas confidenciais.\n\n"
-              f"Veja as [mudanças desta avaliação]({base}/blob/{commit}/CHANGELOG.md). Use a alpha.7 nos dois aparelhos. "
-              "O Android agora envia a tela em caráter experimental. Cada transmissão pede sua confirmação no aplicativo e no Android. "
+              f"Veja as [mudanças desta avaliação]({base}/blob/{commit}/CHANGELOG.md). Use a alpha.8 nos dois aparelhos. "
+              "Essa versão corrige a reabertura do microfone ao manter uma tecla pressionada. "
+              "Em **Microfone ao entrar**, escolha **Silenciado** ou **Apertar para falar** se não quiser transmitir a voz ao conectar. "
+              "O padrão continua **Aberto**. O aparelho pode indicar que o microfone está em uso mesmo durante o silêncio. "
+              f"[Como usar os controles de voz]({base}/blob/{commit}/docs/AUDIO.md).\n\n"
+              "O compartilhamento de tela no Android é experimental. Cada transmissão pede sua confirmação no aplicativo e no Android. "
               "A tela inteira pode incluir notificações. Se não quiser enviar sua imagem, desligue a câmera antes de abrir o seletor. "
               "Mantenha o BLACKWIRE visível. Use a barra de parada para terminar. O microfone mantém o estado da chamada. "
               "A tela não inclui áudio do sistema. O receptor desconecta o vídeo ao receber o aviso de parada. "
@@ -187,8 +191,8 @@ jobs:
               "Windows x64 requer WebView2. O EXE não tem assinatura Authenticode. O Windows pode mostrar um aviso. "
               "Feche o cliente antes de instalar. O instalador usa o mesmo diretório das versões anteriores.\n\n"
               f"Android 11 ou posterior. APK de teste universal para ARM64 e x86_64, versionCode {code}. "
-              "O ícone BLACKWIRE A7 identifica a nova instalação (io.github.luckadev.blackwire.alpha7.test). "
-              "Pode coexistir com as seis avaliações anteriores. As sessões são independentes. Mantenha as instalações anteriores para "
+              "O ícone BLACKWIRE A8 identifica a nova instalação (io.github.luckadev.blackwire.alpha8.test). "
+              "Pode coexistir com as sete avaliações anteriores. As sessões são independentes. Mantenha as instalações anteriores para "
               "preservar seus acessos de convidado. A chave de avaliação é efêmera.\n\n"
               "Escolha Entrar como convidado. Há 24 novas contas por dia UTC. Contas por email são restritas. "
               "WebRTC direto sem TURN pode falhar em redes restritivas. "

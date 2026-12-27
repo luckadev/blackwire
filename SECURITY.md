@@ -2,6 +2,10 @@
 
 Este projeto está em testes. Não use para conversas confidenciais. Reporte detalhes em privado pelo canal de segurança do GitHub quando disponível. Se o canal privado estiver desativado, peça contato em uma issue sem incluir dados sensíveis. Não publique chaves, sessões, capturas de pessoas, strings de conexão, sinalização, endereços IP ou mensagens.
 
+## Teclado e microfone
+
+Na alpha.7, manter Enter pressionado sobre os controles de voz ou voltar com Espaço pressionado pode reabrir o microfone. Use um clique ou toque curto. Evite mexer no controle enquanto troca o microfone. Para interromper a captura, encerre a chamada. A [correção da alpha.8](benchmarks/voice-entry.md) ignora repetições, interrompe a fala quando o foco sai do botão e evita transmitir pelo microfone anterior durante uma troca. O modo inicial é **Aberto**. Antes de conectar, confira [como entrar em silêncio](docs/AUDIO.md).
+
 ## Encerramento de uma apresentação
 
 Na alpha.6, o vídeo pode continuar ligado ao reprodutor oculto. Saia da tela cheia e da janela flutuante quando a apresentação terminar. Se necessário, encerre a chamada. A partir da alpha.7, a [correção do receptor](benchmarks/remote-video-stop.md) também detecta ausência prolongada de quadros quando o aviso se perde. Não conte com limpeza instantânea em uma conexão interrompida. Destinatários podem guardar imagens que já receberam.
