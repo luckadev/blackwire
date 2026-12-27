@@ -402,7 +402,7 @@ async function denyProjection(a,b){
     phase('Verify the denied request returns to voice')
     await b.waitForFunction(({baseline,selector})=>{
       const el=document.querySelector(selector)
-      return window.shareNotices>baseline&&el&&!el.disabled&&el.textContent==='Compartilhar tela'
+      return window.shareNotices>baseline&&el&&!el.disabled&&el.textContent.trim()==='Compartilhar tela'
     },{baseline,selector},{timeout:15000})
     phase('Require ongoing bidirectional speech on the same peers without video or projection')
     const voice=await sample()
@@ -562,8 +562,10 @@ async function test(){
   await b.click('[data-action=mic]')
   await wait(800)
   const resumed=await sample()
-  if(process.env.BW_PROJECTION==='1'&&process.env.BW_MARKERS!=='1')await denyProjection(a,b)
-  if(process.env.BW_PATTERNS==='1')await checkPattern(a,b)
+  if(process.env.BW_MARKERS!=='1'){
+    await denyProjection(a,b)
+    if(process.env.BW_PATTERNS==='1')await checkPattern(a,b)
+  }
   phase('Start both cameras and accept the Android system request')
   await a.click('[data-action=camera]')
   await b.click('[data-action=camera]')

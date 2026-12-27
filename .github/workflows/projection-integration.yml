@@ -5,5 +5,11 @@ on:
 permissions:
   contents: read
 jobs:
+  communication:
+    uses: ./.github/workflows/verify.yml
+  clients:
+    uses: ./.github/workflows/native.yml
   android:
     uses: ./.github/workflows/android-call.yml
+    with:
+      patterns: true
