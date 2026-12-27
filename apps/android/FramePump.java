@@ -33,9 +33,11 @@ final class FramePump implements AutoCloseable {
     private final int width, height;
     private Listener listener;
     private boolean delivered;
-    private volatile boolean closed, pending, failed;
+    private volatile boolean closed, failed;
 
-    // Only the capture thread touches these buffers.
+    // Only the capture thread touches the queue, pacing state and buffers.
+    private Image queued;
+    private boolean pending, scheduled;
     private long nextFrame;
     private Bitmap bitmap;
     private ByteBuffer packed;
@@ -47,7 +49,9 @@ final class FramePump implements AutoCloseable {
         this.width = width;
         this.height = height;
         this.listener = listener;
-        reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
+        // One retained image plus two free slots for acquireLatestImage()
+        // to discard older buffers without losing the last screen change.
+        reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3);
         try {
             thread.start();
             worker = new Handler(thread.getLooper());
@@ -67,17 +71,44 @@ final class FramePump implements AutoCloseable {
     void ack() {
         if (closed || !delivered) return;
         delivered = false;
-        pending = false;
+        worker.post(() -> {
+            pending = false;
+            flush();
+        });
     }
 
     private void read(ImageReader source) {
         if (closed || failed) return;
         try {
-            // Drain even while throttled. Never retain a plane across JPEG encoding.
-            try (Image image = source.acquireLatestImage()) {
-                long now = SystemClock.elapsedRealtime();
-                if (image == null || pending || now < nextFrame || closed) return;
-                nextFrame = now + INTERVAL_MS;
+            Image latest = source.acquireLatestImage();
+            if (latest == null) return;
+            Image old = queued;
+            queued = latest;
+            if (old != null) old.close();
+        } catch (RuntimeException | OutOfMemoryError failure) {
+            reportFailure();
+            return;
+        }
+        flush();
+    }
+
+    private void flush() {
+        if (closed || failed || pending || scheduled || queued == null) return;
+        try {
+            // A static screen may produce no further callbacks. Wake once at
+            // the deadline, using the same time base as Handler.postAtTime.
+            long now = SystemClock.uptimeMillis();
+            if (now < nextFrame) {
+                scheduled = true;
+                worker.postAtTime(() -> {
+                    scheduled = false;
+                    flush();
+                }, nextFrame);
+                return;
+            }
+            nextFrame = now + INTERVAL_MS;
+            try (Image image = queued) {
+                queued = null;
                 copy(image);
             }
             if (closed) return;
@@ -99,9 +130,13 @@ final class FramePump implements AutoCloseable {
                 }
             });
         } catch (RuntimeException | OutOfMemoryError failure) {
-            failed = true;
-            main.post(this::fail);
+            reportFailure();
         }
+    }
+
+    private void reportFailure() {
+        failed = true;
+        main.post(this::fail);
     }
 
     private void copy(Image image) {
@@ -157,8 +192,15 @@ final class FramePump implements AutoCloseable {
         main.removeCallbacksAndMessages(null);
         // Serialize release with the last use of the native Image buffers.
         worker.postAtFrontOfQueue(() -> {
+            worker.removeCallbacksAndMessages(null);
+            try {
+                if (queued != null) queued.close();
+            } catch (RuntimeException ignored) {}
+            queued = null;
             try {
                 reader.close();
+            } catch (RuntimeException ignored) {
+                // The surface may already have been invalidated.
             } finally {
                 if (bitmap != null) bitmap.recycle();
                 bitmap = null;
