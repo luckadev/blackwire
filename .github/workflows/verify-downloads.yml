@@ -2,24 +2,24 @@ name: Verify public alpha downloads
 on:
   workflow_dispatch:
   push:
-    branches: [qa/downloads-a6]
+    branches: [qa/downloads-a7]
     paths:
       - .github/workflows/verify-downloads.yml
 permissions: {}
 jobs:
   verify:
-    if: github.repository == 'luckadev/blackwire' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/qa/downloads-a6')
+    if: github.repository == 'luckadev/blackwire' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/qa/downloads-a7')
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
       - name: Fetch the seven published files without GitHub credentials
         run: |
           set -euo pipefail
-          url='https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.6'
+          url='https://github.com/luckadev/blackwire/releases/download/v0.1.0-alpha.7'
           for file in SHA256SUMS Blackwire-Windows-x64.exe Blackwire-Android-universal-test.apk SBOM.cdx.json LICENSE.txt NOTICES.txt CHANGELOG.md; do
             curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location --max-filesize 180000000 --retry 2 --max-time 90 "$url/$file" -o "$file"
           done
-          echo 'a81aaeb643f31057a44702860ca5466461f72de5b0db30419828cc56b38dbcf1  SHA256SUMS' | sha256sum --check --strict
+          echo 'f9116968c865a13ffe562162079d5395d837605d0d755b40e5aeea2e6d0a4086  SHA256SUMS' | sha256sum --check --strict
           sha256sum --check --strict SHA256SUMS
       - name: Check the APK, embedded bundle, notices and SBOM without executing downloads
         run: |
@@ -28,17 +28,42 @@ jobs:
           sdk="$ANDROID_HOME/build-tools/36.0.0"
           "$sdk/apksigner" verify --verbose --print-certs "$apk" > signature
           grep -Fx 'Verified using v3 scheme (APK Signature Scheme v3): true' signature
-          grep -Fx 'Signer #1 certificate SHA-256 digest: d9950efad4c20877c1e5a789a69c099ff572a7c85748a179feabdb04033e2309' signature
+          grep -Fx 'Signer #1 certificate SHA-256 digest: d6c62cae3fea046c4f3e0d1a814bc2fe8a6aba13afbe196f2eb3e729f699d2b7' signature
           "$sdk/zipalign" -c 4 "$apk"
           "$sdk/aapt" dump badging "$apk" > badging
-          grep -F "package: name='io.github.luckadev.blackwire.alpha6.test' versionCode='6' versionName='0.1.0-alpha.6'" badging
+          grep -F "package: name='io.github.luckadev.blackwire.alpha7.test' versionCode='8' versionName='0.1.0-alpha.7'" badging
+          grep -F "application-label:'BLACKWIRE A7'" badging
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" > manifest.xml
           unzip -p "$apk" assets/NOTICES.txt | cmp - NOTICES.txt
-          unzip -p "$apk" assets/app.js | sha256sum | grep -F '9d6c65ae2287fce77ccc11167f6fa42203ac3bc7997c898034c26ca8ae8b533a'
+          unzip -p "$apk" assets/app.js | sha256sum | grep -F '11a7ba4b658ba9b28f525a2cad125f3c21325674afc135d66b691912ccdbe300'
           python3 - <<'PY'
           from pathlib import Path
           import json, hashlib
+          import xml.etree.ElementTree as ET
+          from zipfile import ZipFile
+          manifest=ET.parse("manifest.xml")
+          android="{http://schemas.android.com/apk/res/android}"
+          expected={"android.permission."+key for key in ("CAMERA","RECORD_AUDIO","MODIFY_AUDIO_SETTINGS","INTERNET",
+                    "FOREGROUND_SERVICE","FOREGROUND_SERVICE_MEDIA_PROJECTION")}
+          permissions=[p.get(android+"name") for p in manifest.getroot() if p.tag.startswith("uses-permission")]
+          if set(permissions)!=expected or len(permissions)!=6:
+              raise SystemExit("Unexpected permissions")
+          app=manifest.find("application")
+          name="io.github.luckadev.blackwire.ProjectionService"
+          if sorted(c.tag for c in app)!=["activity","receiver","service"]:
+              raise SystemExit("Unexpected components")
+          for node,cls in [(app.find("service"),name),(app.find("receiver"),name+"$Stop")]:
+              if node.get(android+"name")!=cls or node.get(android+"exported")!="false" or node.get(android+"enabled","true")!="true":
+                  raise SystemExit("Unexpected projection component")
+          if app.get(android+"debuggable","false")!="false" or app.get(android+"networkSecurityConfig"):
+              raise SystemExit("Unexpected laboratory configuration")
+          with ZipFile("Blackwire-Android-universal-test.apk") as apk:
+              dex=apk.read("classes.dex")
+              if apk.testzip() or any(s in dex for s in [b"Testar cores",b"setWebContentsDebuggingEnabled",b".medialab.test"]):
+                  raise SystemExit("Invalid or laboratory APK")
+          print("Public A7 package has six expected permissions and private projection components.")
           report=json.loads(Path('SBOM.cdx.json').read_text())
-          if report.get('bomFormat')!='CycloneDX' or report['metadata']['component']['version']!='0.1.0-alpha.6':
+          if report.get('bomFormat')!='CycloneDX' or report['metadata']['component']['version']!='0.1.0-alpha.7':
               raise SystemExit('Unexpected SBOM identity')
           components={c['name']:c for c in report['components']}
           if 'Microsoft.Web.WebView2' not in components:
