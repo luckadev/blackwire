@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import {checkMeter, checkSwitch} from './devices.mjs'
-import { checkCameras } from './cameras.mjs'
+import { checkCameras, guardViewer, failCamera } from './cameras.mjs'
 import { setTimeout as delay } from 'node:timers/promises'
 
 // Two authenticated Playwright pages, alone in the same room. Page a may present.
@@ -287,6 +287,7 @@ export async function verifyMedia({ a, b }) {
     assert.equal(await a.locator(root + ' .bw-peer:not([data-peer]) video').evaluate(el => el.srcObject === null), true)
     await Promise.all([leave(a), leave(b)])
 
+    await guardViewer(b)
     await enter(b, 'watch')
     assert.equal(await control(b, 'mic').count(), 0)
     assert.equal(await control(b, 'test-mic').count(), 0)
@@ -302,7 +303,7 @@ export async function verifyMedia({ a, b }) {
       return !!data && Number(data.sent) > 0 && Number(data.bytes) === 0
     }, peer, { timeout, polling: 250 })
     console.log('Presenter to viewer, one-way RTP', live)
-    await leave(a)
+    await failCamera(a,b)
     await b.locator(peer).waitFor({ state: 'detached', timeout: 12000 })
   } finally {
     await Promise.all([leave(a), leave(b)])

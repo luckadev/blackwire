@@ -93,3 +93,43 @@ export async function checkCameras(a,b,{ progress, level, press }) {
   assert.ok((await level(b,1.2)) > 0.0001)
   console.log('Camera refusal and cancellation: no fallback capture, late track ended, voice active')
 }
+
+// An unexpected viewer capture attempt must fail the test even with fake devices.
+export async function guardViewer(page) {
+  await page.evaluate(() => {
+    const devices = navigator.mediaDevices
+    const camera = devices.getUserMedia, display = devices.getDisplayMedia
+    let attempts = 0
+    const refuse = async () => { attempts++; throw new DOMException('Viewer','NotAllowedError') }
+    devices.getUserMedia = refuse
+    devices.getDisplayMedia = refuse
+    window.endViewerGuard = () => {
+      devices.getUserMedia = camera
+      devices.getDisplayMedia = display
+      return attempts
+    }
+  })
+}
+
+// Fail a real live sender after the old camera was released. The application
+// must stop both tracks and exit the call instead of sending a partial result.
+export async function failCamera(a,b) {
+  await a.evaluate(() => {
+    const native = RTCRtpSender.prototype.replaceTrack
+    RTCRtpSender.prototype.replaceTrack = function (track) {
+      if (track?.kind === 'video') {
+        window.rejectedCamera = track
+        window.wasDisabled = !track.enabled
+        RTCRtpSender.prototype.replaceTrack = native
+        return Promise.reject(new DOMException('Cannot replace in test','InvalidModificationError'))
+      }
+      return native.call(this,track)
+    }
+  })
+  await selectOther(a)
+  await a.locator('#media[data-mode=idle]').waitFor({timeout:10000})
+  assert.ok(await a.evaluate(() => window.wasDisabled && window.rejectedCamera.readyState === 'ended' &&
+    window.micTrackStates().at(-1)[0] === 'ended' && window.iceProbe().active.length === 0))
+  assert.equal(await b.evaluate(() => window.endViewerGuard()),0)
+  console.log('Camera sender failure ended live safely, viewer made zero capture requests')
+}
