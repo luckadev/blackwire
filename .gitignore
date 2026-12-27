@@ -1,0 +1,14 @@
+node_modules/
+dist/
+artifacts/
+bin/
+obj/
+.env*
+!.env.example
+*.keystore
+*.p12
+*.jks
+*.pem
+*.key
+supabase/.temp/
+supabase/.branches/

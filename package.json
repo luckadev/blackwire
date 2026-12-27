@@ -1,0 +1,26 @@
+{
+  "name": "blackwire-rooms",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.js",
+    "lint": "eslint apps/web scripts tests",
+    "typecheck": "tsc -p tsconfig.json",
+    "e2e": "node tests/communication.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "eslint": "9.39.2",
+    "playwright": "1.66.1",
+    "typescript": "6.0.3"
+  }
+}
