@@ -208,9 +208,7 @@ async function revokeDuringJoin(viewer, demote) {
   console.log('Revoked live offer received during registration created zero new peers')
 }
 
-// Delay only the presenter's roster response. Its live connection cannot rely
-// on a successful bye after a demotion, so the viewer must enforce the change.
-
+// Delay registration before the POST reaches the disposable service.
 async function interruptedRegistration(page,other) {
   phase = 'capture begins but the initial live registration has not reached the server'
   const path = '**/rest/v1/rpc/signal'
@@ -223,7 +221,7 @@ async function interruptedRegistration(page,other) {
     if (type==='hello') {
       arrived=true
       await gate
-      check(left)
+      if (!left) return route.abort()
     }
     if (type==='hello' || type==='bye') {
       const response=await route.fetch()
@@ -254,7 +252,11 @@ async function interruptedRegistration(page,other) {
     while(!arrived && performance.now()-start<4000) await delay(40)
     check(arrived)
     phase = 'camera and microphone must stop if registration never completes'
-    await page.waitForFunction(()=>window.localTracks().every(t=>t==='ended'),null,{timeout:18500})
+    const stopped=await page.waitForFunction(()=>window.localTracks().every(t=>t==='ended'),null,{timeout:18500})
+      .then(()=>true,()=>false)
+    const states=await page.evaluate(()=>window.localTracks())
+    console.log('Unconfirmed registration track states',states,'elapsed ms',Math.round(performance.now()-start))
+    check(stopped && states.length===2 && states.every(t=>t==='ended'))
     await page.locator('#media[data-mode=idle]').waitFor({timeout:1500})
     const ended=performance.now()
     while(!left && performance.now()-ended<3000) await delay(50)
@@ -272,11 +274,16 @@ async function interruptedRegistration(page,other) {
   }
   await other.click('#media [data-join=live]')
   await other.locator('#media[data-mode=live]').waitFor({timeout:5000})
+  const closed=other.waitForResponse(r=>new URL(r.url()).pathname==='/rest/v1/rpc/signal' &&
+    r.request().method()==='POST' && r.request().postDataJSON()?.p_kind==='bye' && r.ok())
   await other.click('#media [data-action=leave]')
+  await closed
   await other.locator('#media[data-mode=idle]').waitFor()
   console.log('Late registration closed, second authorized presenter took the slot')
 }
 
+// Delay only the presenter's roster response. Its live connection cannot rely
+// on a successful bye after a demotion, so the viewer must enforce the change.
 async function revokeLive() {
   const [owner, presenter, viewer] = clients
   const row = page => page.locator('#details .person').filter({hasText:labels[1]})
