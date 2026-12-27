@@ -1,7 +1,7 @@
-name: Android local preview off, on, off during continuous camera send
+name: Android fixed camera with local preview visible, hidden and visible
 on:
   push:
-    branches: [qa/video-directions-reverse]
+    branches: [qa/fixed-preview]
 permissions:
   contents: read
 concurrency:

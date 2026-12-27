@@ -174,6 +174,42 @@ async function expectDirection(page,role){
   },role,{timeout:18000})
 }
 
+// Establish the same test settings once on the existing track. A cap is a
+// fallback only if the WebView rejects an exact camera request.
+async function fixPhoneCamera(page){
+  const settings=await page.evaluate(async()=>{
+    const sender=window.labPeer().getSenders().find(s=>s.track?.kind==='video')
+    const track=sender?.track
+    if(!track||track!==window.labCamera||track.readyState!=='live')throw Error('No test camera')
+    window.labSender=sender
+    const apply=size=>track.applyConstraints({...track.getConstraints(),
+      width:size(480),height:size(270),frameRate:size(12)})
+    let exact=true
+    try{await apply(value=>({exact:value}))}
+    catch(error){
+      if(error.name!=='OverconstrainedError')throw error
+      exact=false
+      await apply(value=>({ideal:value,max:value}))
+    }
+    // Ask WebRTC to hold resolution under load. An implementation may still
+    // adapt, so both endpoints measure the effective sizes independently.
+    const params=sender.getParameters()
+    if(params.encodings?.length===1){
+      params.degradationPreference='maintain-resolution'
+      params.encodings[0].maxFramerate=12
+      try{await sender.setParameters(params)}catch{ /* Inspect actual parameters below. */ }
+    }
+    const accepted=sender.getParameters()
+    const {width,height,frameRate}=track.getSettings()
+    return {exact,width,height,frameRate,
+      maintainResolution:accepted.degradationPreference==='maintain-resolution',
+      senderMaxFps:accepted.encodings?.[0]?.maxFramerate??null}
+  })
+  console.log('Fixed camera settings',JSON.stringify(settings))
+  assert.ok(Math.max(settings.width,settings.height)<=480&&Math.min(settings.width,settings.height)<=270)
+  assert.ok(settings.frameRate>0&&settings.frameRate<=12)
+}
+
 // Keep the sender and source untouched. Only the test WebView's local
 // HTMLVideoElement loses and regains its original, muted preview stream.
 async function setPhonePreview(page,attached){
@@ -183,12 +219,13 @@ async function setPhonePreview(page,attached){
     if(!preview?.muted||!track||track!==window.labCamera||!track.enabled||track.readyState!=='live'){
       throw Error('Local camera or preview unavailable')
     }
-    if(!window.labPreview)window.labPreview=preview.srcObject
+    const initial=!window.labPreview
+    if(initial)window.labPreview=preview.srcObject
     const stream=window.labPreview
-    if(stream?.getVideoTracks()[0]!==track||preview.srcObject!==(attached?null:stream)){
+    if(stream?.getVideoTracks()[0]!==track||preview.srcObject!==(!initial&&attached?null:stream)){
       throw Error('Unexpected preview stream')
     }
-    preview.srcObject=attached?stream:null
+    if(!initial)preview.srcObject=attached?stream:null
     if(attached)await preview.play()
   },attached)
   await page.waitForFunction(attached=>{
@@ -288,8 +325,10 @@ async function test(){
   await permission(true)
   assert.deepEqual(grants(),[true,true])
   await Promise.all([expectDirection(a,'receive'),expectDirection(b,'send')])
-  for(const attached of [false,true,false]){
-    phase(attached?'Restore the Android preview on the original track':'Disconnect only the Android local preview')
+  phase('Fix the Android camera settings once for all three windows')
+  await fixPhoneCamera(b)
+  for(const attached of [true,false,true]){
+    phase(attached?'Measure the visible Android preview on the original track':'Disconnect only the Android local preview')
     await setPhonePreview(b,attached)
     await expectDirection(a,'receive')
     assert.deepEqual(grants(),[true,true])
@@ -313,7 +352,7 @@ async function test(){
   phase('Require nonzero audio energy before and after mute and silence only in the muted direction')
   for(const pair of [speech,resumed])assert.ok(pair.every(s=>s.rms>0.001))
   assert.ok(muted[0].rms<0.0001&&muted[1].rms>0.001)
-  console.log('PASS: Android WebView and Chromium carried bidirectional audio during continuous Android camera send with local preview off, on and off. The original camera track ended.')
+  console.log('PASS: Android WebView and Chromium carried bidirectional audio during continuous Android camera send with local preview visible, hidden and visible. The original camera track ended.')
 }
 try{
   await test()

@@ -54,6 +54,12 @@ async function measure({receive,send,attached}) {
   const ratio = (x,y) => number(x) && number(y) && y > 0 ? x / y : null
   const ms = x => number(x) ? round(x * 1000) : null
   const start = performance.now()
+  // Sampled histograms, not per-frame traces. No device or stream identifiers.
+  const sizes = {settings:{},source:{},sent:{},received:{},element:{},callbacks:{},preview:{}}
+  function size(key,width,height,fps) {
+    const value = width > 0 && height > 0 ? width+'x'+height+(number(fps) ? '@'+round(fps) : '') : 'unknown'
+    sizes[key][value] = (sizes[key][value] ?? 0)+1
+  }
   const transitions = {waiting:0,playing:0,stalled:0,pause:0}
   const observer = new AbortController()
   for (const event of Object.keys(transitions)) {
@@ -74,6 +80,7 @@ async function measure({receive,send,attached}) {
   let handle, last
   function frame(now,m) {
     compositor.callbacks++
+    size('callbacks',m.width,m.height)
     if (!last) compositor.firstCallbackMs = round(now-start)
     else {
       max('maxCallbackGapMs',now-last.now)
@@ -96,7 +103,9 @@ async function measure({receive,send,attached}) {
     const now = performance.now()
     const clock = audio.currentTime
     const playing = !audio.paused && !audio.muted && audio.readyState >= 2
-    const sender = pc.getSenders().find(s => s.track?.kind === 'video')?.track
+    const videoSender = pc.getSenders().find(s => s.track?.kind === 'video')
+    if (send && videoSender !== window.labSender) throw Error('Camera sender changed')
+    const sender = videoSender?.track
     if (pc !== window.directionPeer || pc !== window.labPeer()) throw Error('Peer changed')
     if (!send) {
       if (sender || (window.labCamera && window.labCamera.readyState !== 'ended')) throw Error('Other camera still running')
@@ -108,6 +117,11 @@ async function measure({receive,send,attached}) {
       window.labPreview?.getVideoTracks()[0] !== sender ||
       (attached && (local.paused || local.readyState < 2 || !local.videoWidth)))) {
       throw Error('Local preview state changed')
+    }
+    if (send) {
+      const {width,height,frameRate} = sender.getSettings()
+      size('settings',width,height,frameRate)
+      if (attached) size('preview',local.videoWidth,local.videoHeight)
     }
     const previewClock = send && attached ? local.currentTime : null
     const previewFrames = send && attached ? local.getVideoPlaybackQuality?.().totalVideoFrames : null
@@ -123,7 +137,18 @@ async function measure({receive,send,attached}) {
     const playout = a.playoutId ? report.get(a.playoutId) :
       playoutRows.length === 1 ? playoutRows[0] : undefined
     const out = rows.find(r => r.type === 'outbound-rtp' && r.kind === 'video')
-    return {now,clock,playing,videoReady,cost,a,v,playout,out,previewFrames,previewClock}
+    const tx = rows.find(r => r.type === 'outbound-rtp' && r.kind === 'audio')
+    const camera = report.get(out?.mediaSourceId)
+    const microphone = report.get(tx?.mediaSourceId)
+    if (send) {
+      size('source',camera?.width,camera?.height)
+      size('sent',out?.frameWidth,out?.frameHeight)
+    }
+    if (receive) {
+      size('received',v?.frameWidth,v?.frameHeight)
+      size('element',video.videoWidth,video.videoHeight)
+    }
+    return {now,clock,playing,videoReady,cost,a,v,playout,out,camera,microphone,previewFrames,previewClock}
   }
 
   // Never bridge a stats object replacement or a counter reset. A missing
@@ -138,7 +163,10 @@ async function measure({receive,send,attached}) {
       }
     }
     const a = counters('a'), v = counters('v'), p = counters('playout')
-    const out = counters('out')
+    const out = counters('out'), camera = counters('camera'), microphone = counters('microphone')
+    // Late arrivals can decrease the net loss count. Discards are separate.
+    const netLoss = x.a.id === y.a.id && number(x.a.packetsLost) && number(y.a.packetsLost)
+      ? y.a.packetsLost-x.a.packetsLost : null
     const jitterMs = read => ms(ratio(read('jitterBufferDelay'),read('jitterBufferEmittedCount')))
     const elapsed = y.now-x.now
     const clock = 1000*(y.clock-x.clock)
@@ -151,6 +179,8 @@ async function measure({receive,send,attached}) {
       driftMs:round(clock-elapsed),audioStatsMs:round(a('timestamp')),videoStatsMs:round(v('timestamp')),
       statsCallMs:round(y.cost),playing:y.playing,videoReady:y.videoReady,
       audioPackets:a('packetsReceived'),energy,receivedMs:ms(duration),
+      discarded:a('packetsDiscarded'),netLoss,micMs:ms(microphone('totalSamplesDuration')),
+      captured:camera('frames'),
       rms:avgEnergy === null ? null : Math.sqrt(avgEnergy),
       samples,concealed,concealedRatio:ratio(concealed,samples),
       concealments:a('concealmentEvents'),inserted:a('insertedSamplesForDeceleration'),
@@ -169,7 +199,7 @@ async function measure({receive,send,attached}) {
     const first = await snapshot()
     let prior = first, count = 0, maxCost = first.cost, maxInterval = 0
     let largeDrifts = 0, unchangedClocks = 0
-    const worst = []
+    const worst = [],discardDeltas = [],bursts = []
     do {
       await new Promise(resolve => setTimeout(resolve,400))
       const current = await snapshot()
@@ -179,6 +209,11 @@ async function measure({receive,send,attached}) {
       maxInterval = Math.max(maxInterval,diff.wallMs)
       if (Math.abs(diff.driftMs) >= 1000) largeDrifts++
       if (diff.clockMs === 0) unchangedClocks++
+      discardDeltas.push(diff.discarded)
+      if (diff.discarded > 0) {
+        const {endMs,wallMs,clockMs,discarded,netLoss,audioPackets,playoutMs,audioJitterBufferMs} = diff
+        bursts.push({endMs,wallMs,clockMs,discarded,netLoss,audioPackets,playoutMs,audioJitterBufferMs})
+      }
       worst.push(diff)
       worst.sort((a,b) => Math.abs(b.driftMs)-Math.abs(a.driftMs))
       if (worst.length > 2) worst.pop()
@@ -188,6 +223,7 @@ async function measure({receive,send,attached}) {
     return {
       receive,send,localPreview:send ? attached : null,pageElapsedMs:round(performance.now()-start),
       total:between(first,prior),worst,intervals:count,largeDrifts,unchangedClocks,
+      sizes,discardDeltas,bursts,
       resolution:receive ? [video.videoWidth,video.videoHeight] : null,
       maxIntervalMs:maxInterval,maxStatsCallMs:round(maxCost),transitions,compositor
     }
