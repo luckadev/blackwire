@@ -1,8 +1,8 @@
 # Histórico de engenharia
 
-## Candidata à alpha.9
+## [Avaliação alpha.9](../benchmarks/alpha-9.md)
 
-O cliente ganhou [ícones, painéis ajustáveis, perfil e efeitos de interface](ROOMS.md). A lista distingue diretas, grupos, salas privadas, comunidades e música. O sino controla avisos de mensagens, convites, chamadas e lives. O compositor tem busca no histórico carregado e agrupamento por dia e autor. A revisão corrigiu uma troca de largura que podia esconder os controles depois de usar Ctrl+K.
+O cliente ganhou [ícones, painéis ajustáveis, perfil e efeitos de interface](ROOMS.md). A lista distingue diretas, grupos, salas privadas, comunidades e música. O sino controla avisos de mensagens, convites, chamadas e lives. A conversa tem busca no histórico carregado e agrupamento por dia e autor. A revisão corrigiu uma troca de largura que podia esconder os controles depois de usar Ctrl+K.
 
 ### Vídeo e chamadas
 

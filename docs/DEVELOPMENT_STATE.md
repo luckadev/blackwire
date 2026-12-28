@@ -1,12 +1,16 @@
 # Estado de BLACKWIRE Rooms
 
-**IMPLEMENTED** · A [interface da candidata à alpha.9](ROOMS.md) inclui os controles de vídeo entregues após a alpha.8, ícones originais, filtros, contagens de mensagens novas, painéis redimensionáveis e sinais locais. Os testes em aparelhos físicos ainda estão pendentes.
+A [alpha.9](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.9) é a avaliação atual. Veja o [código da versão](https://github.com/luckadev/blackwire/tree/94464b1b198936dfcac648708443f6912efe477e), [relatório e hashes](../benchmarks/alpha-9.md), [próximos ensaios](CURRENT_GOAL.md), [limitações](BLOCKERS.md) e [plano](ROADMAP.md). O desenvolvimento continua na fase 02. A cobertura dos clientes nativos, integrações e distribuição ainda é parcial.
 
-A [alpha.8](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.8) é a avaliação atual. O [código publicado](https://github.com/luckadev/blackwire/tree/18197fbe0d2363d5c2356f60cbf0c326f675f037) tem tag própria. O desenvolvimento continua na fase 02. Falta confirmar a comunicação entre duas pessoas em Windows 11 e Android ARM64. As fases de comunicação social, vídeo, live, Sessions, aplicativos nativos e distribuição ainda têm cobertura parcial.
+## Avaliação 0.1.0-alpha.9
 
-[Resultados e downloads](../benchmarks/alpha-8.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
+* **TESTED** · [Interface da série 02](../benchmarks/rooms-02.md) com organização de conversas, perfil, ajustes de largura e oito avisos. Os [controles de vídeo](../benchmarks/receive-rate.md) incluem pausa e limite solicitado de 12 fps por receptor.
+* **EXPERIMENTAL** · WebRTC em grupos pequenos e transmissão da tela no Android. A conexão direta depende das redes envolvidas e o vídeo ainda pode congelar. Não houve teste de percepção em aparelhos físicos.
+* **BLOCKED** · Assinatura Android de longo prazo e distribuição definitiva. [Sessões de música](ROOMS.md) compartilham links. Não há player sincronizado.
 
-## Trabalho após a alpha.8
+Agentes em paralelo prepararam os ícones originais, os sinais locais e os pacotes. A revisão integrou as skills de interfaces, acessibilidade, testes de navegador, CI/CD, humanizer e REA sobre o próprio pacote. A compilação e os testes de mídia rodaram na nuvem. As prévias do navegador usam exclusivamente identidades sintéticas.
+
+## Histórico de desenvolvimento entre a alpha.8 e a alpha.9
 
 Na revisão [ae91127](https://github.com/luckadev/blackwire/commit/ae911273ed2839979c2859c8618edc3d08506a96), a pessoa que recebe vídeo pode pedir o limite de 12 fps. A escolha é opcional e só vale naquela chamada. O ajuste não foi publicado na alpha.8.
 

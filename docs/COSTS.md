@@ -2,7 +2,7 @@
 
 A interface da alpha.9 usa SVG e Web Audio no cliente, sem biblioteca, serviço de áudio, servidor de imagens ou plano adicional. O canal de contatos assina também inserções de mensagens visíveis pela política de acesso para contar novidades nas demais salas. Na sala aberta, esse evento também pode chegar pelo canal da conversa. O cliente elimina o aviso duplicado por ID. As entregas consomem a franquia Realtime. As contagens visuais não medem a cota. Os ensaios usam instâncias descartáveis nos runners padrão do repositório público, sem criar contas no projeto hospedado.
 
-Revisão em 27 de dezembro de 2026. O BLACKWIRE tem teto adicional de R$ 0. As cotas abaixo pertencem aos provedores. Não representam capacidade testada nem consumo medido do aplicativo. Antes de cada implantação, conferir plano e saldo real. Se o recurso exigir faturamento, interromper a ativação. Não depender de períodos de teste.
+Cotas consultadas em 27 de dezembro de 2026. O BLACKWIRE tem teto adicional de R$ 0. As cotas abaixo pertencem aos provedores. Não representam capacidade testada nem consumo medido do aplicativo. Antes de cada implantação, conferir plano e saldo real. Se o recurso exigir faturamento, interromper a ativação. Não depender de períodos de teste.
 
 ## Serviços de dados
 
@@ -76,3 +76,8 @@ O [ciclo da alpha.8](../benchmarks/alpha-8.md) usou apenas runners padrão do Gi
 No ciclo de [pausa do vídeo recebido](../benchmarks/receiver-video.md), os ensaios usaram serviços temporários nos runners padrão. Não foi criada outra conta de teste no piloto. Em 2026-12-27 22:44 UTC, o banco ocupava 13.268.659 bytes. O contador diário permanecia em 18 de 24 convidados. As dez tabelas públicas tinham RLS ativo. A consulta não mede tráfego mensal, usuários ativos no mês nem franquias compartilhadas. Custo adicional obrigatório de R$ 0.
 
 Na [medição da cadência por destinatário](../benchmarks/receive-rate.md), os testes usaram runners padrão, autenticação temporária e um relay local ao laboratório. Em 2026-12-27 23:28 UTC, o banco do piloto ocupava 13.383.347 bytes. O contador diário continuava em 18 de 24 convidados. As dez tabelas públicas tinham RLS ativo. A consulta agregada não informa o uso mensal de tráfego nem as demais cotas da organização. O piloto continua sem relay de produção e com custo adicional obrigatório de R$ 0.
+
+
+## Avaliação alpha.9
+
+Os [instaladores](../benchmarks/alpha-9.md) somam 37758735 bytes. A [compilação](https://github.com/luckadev/blackwire/actions/runs/52193391036) e a [conferência pública](https://github.com/luckadev/blackwire/actions/runs/52195015308) usaram runners padrão do repositório público. O custo adicional obrigatório permanece em R$ 0. Os ensaios com Supabase descartável não medem o saldo de tráfego do projeto hospedado.

@@ -85,3 +85,8 @@ A [inspeção de e667668](https://github.com/luckadev/blackwire/actions/runs/521
 ## Limite de quadros por destinatário
 
 Na revisão [ae91127](https://github.com/luckadev/blackwire/commit/ae911273ed2839979c2859c8618edc3d08506a96), a [inspeção do JavaScript empacotado](https://github.com/luckadev/blackwire/actions/runs/52188255298/job/161381652620) analisou um arquivo de 301.796 bytes, com 81.944 nós na árvore sintática. Nenhum arquivo ignorado e nenhuma falha de análise. O SHA-256 `487633cc865cb7ab99be1dbfb115717fd435322af437c479271e72ca8b5dbb67` coincidiu com o código [instalado no Windows](https://github.com/luckadev/blackwire/actions/runs/52188255321/job/161381652403) e o [incluído no APK](https://github.com/luckadev/blackwire/actions/runs/52188255321/job/161381652746). A inspeção identifica o pacote desse ensaio. Consulte o [relatório de execução](../../benchmarks/receive-rate.md) para as taxas de quadros.
+
+
+## Interface e sons da alpha.9
+
+A [inspeção do pacote](https://github.com/luckadev/blackwire/actions/runs/52193391036/job/161398263007) analisou o arquivo gerado pelo próprio projeto, com 324.018 bytes, 87.450 nós de sintaxe, um arquivo processado, nenhum ignorado e nenhuma falha de leitura. O SHA-256 `4a7118a8f6f92d4fcd630504e91e55ffd78a80bb481334827727c2852c5e3d77` coincide com o observado nos clientes Windows e Android. [Publicação e verificação](../../benchmarks/alpha-9.md). A inspeção estática não mede desempenho nem comprova a ausência de vulnerabilidades.
