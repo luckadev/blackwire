@@ -60,6 +60,12 @@ export async function checkThread(page) {
   assert.ok(await page.locator('#media').isVisible())
   for (const [width,height] of [[320,640],[360,780],[390,844],[768,1024],[781,720],[1024,800],[1100,768],[1440,860]]) {
     await page.setViewportSize({width,height})
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+    const sizes=await page.evaluate(()=>Object.fromEntries(['home','desk','stage','messages','composer'].map(id=>{
+      const e=document.getElementById(id)
+      return [id,[e.clientWidth,e.clientHeight]]
+    })))
+    console.log('Layout',width,height,JSON.stringify(sizes))
     const overflow=await page.evaluate(()=>[...document.querySelectorAll(
       'body,#home,#sidebar,#rooms,#desk,#thread,#media,#messages,#context,#composer,#write,#stage'
     )].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>e.id))

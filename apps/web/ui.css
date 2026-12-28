@@ -203,6 +203,12 @@ header h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.
 #composer textarea:focus{outline:none}
 #write button{min-height:42px;border-radius:10px}
 @keyframes arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+/* Remove the extra grid tracks immediately, before the resize event runs. */
+@media(max-width:1099.98px){
+ #home{grid-template-columns:66px var(--list,264px) 0 minmax(0,1fr)}
+ #context,#splitInfo{display:none}
+}
+#notice{pointer-events:none}
 @media(max-width:780px){
  #entry{grid-template-columns:100%;grid-template-rows:auto 1fr}
  #cover{height:clamp(98px,21dvh,170px);position:relative;padding:20px;border:0;border-bottom:1px solid var(--edge)}
