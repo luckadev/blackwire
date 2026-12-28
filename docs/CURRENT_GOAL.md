@@ -1,5 +1,7 @@
 # Próximo ciclo
 
+Candidata à alpha.9 em verificação. Confirmar notificações locais, painel de perfil, redimensionamento e builds nas duas plataformas. Manter a distribuição de avaliação separada da assinatura permanente. [Guia da interface](ROOMS.md).
+
 Use a [alpha.8](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.8) nas duas pontas. No Android, abra **BLACKWIRE A8**. Não desinstale versões anteriores se depender de uma conta de convidado. Os testes com entradas sintéticas passaram. Veja as medidas e os hashes no [relatório](../benchmarks/alpha-8.md).
 
 O próximo ensaio é a [escuta em aparelhos físicos](QA.md). Confira o [estado do microfone](AUDIO.md) com consentimento de ambas as pessoas. Teste o começo e o fim da voz, segurar a tecla enquanto muda o foco, a troca de entrada, a recusa de permissão e a saída. Repita nos dois sentidos. Não grave a conversa.

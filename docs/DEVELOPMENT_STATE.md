@@ -1,5 +1,7 @@
 # Estado de BLACKWIRE Rooms
 
+**IMPLEMENTED** · A [interface da candidata à alpha.9](ROOMS.md) inclui os controles de vídeo entregues após a alpha.8, ícones originais, filtros, contagens de mensagens novas, painéis redimensionáveis e sinais locais. Os testes em aparelhos físicos ainda estão pendentes.
+
 A [alpha.8](https://github.com/luckadev/blackwire/releases/tag/v0.1.0-alpha.8) é a avaliação atual. O [código publicado](https://github.com/luckadev/blackwire/tree/18197fbe0d2363d5c2356f60cbf0c326f675f037) tem tag própria. O desenvolvimento continua na fase 02. Falta confirmar a comunicação entre duas pessoas em Windows 11 e Android ARM64. As fases de comunicação social, vídeo, live, Sessions, aplicativos nativos e distribuição ainda têm cobertura parcial.
 
 [Resultados e downloads](../benchmarks/alpha-8.md) · [Próxima ação](CURRENT_GOAL.md) · [Bloqueios](BLOCKERS.md) · [Roadmap](ROADMAP.md) · [Histórico](CHANGELOG.md)
@@ -25,7 +27,7 @@ O [controle de vídeo recebido](../benchmarks/receiver-video.md) existe somente 
 * **EXPERIMENTAL** · A [comparação de perfis](../benchmarks/android-remote-profile.md) com vídeo ativo encontrou 5 e 4 congelamentos com Equilibrado, 3 e 0 com Economia e 1 com Poucos dados. A primeira tentativa parou por causa da orientação da câmera. A repetição passou nas cinco janelas sem mudar o padrão do aplicativo.
 * **BLOCKED** · A escuta entre duas pessoas, o teste com Android ARM64 e Windows 11 e a chave permanente do Android continuam pendentes. O [orçamento adicional obrigatório](COSTS.md) permanece em R$ 0.
 
-Agentes de software revisaram em paralelo o estado da chamada, os parâmetros de envio, a medição no Android e o laboratório do Windows. A coordenação aplicou a skill do projeto, REA autorizado no pacote próprio, TDD, CI/CD e humanizer. Os testes não publicam imagens, áudio nem endereços de rede dos pares.
+Agentes de software revisaram em paralelo o estado da chamada, os parâmetros de envio, a medição no Android e o laboratório do Windows. A coordenação aplicou a skill do projeto, REA autorizado no pacote próprio, TDD, CI/CD e humanizer. Os testes de mídia não publicam imagens, áudio nem endereços de rede dos pares.
 
 ## Avaliação 0.1.0-alpha.8
 

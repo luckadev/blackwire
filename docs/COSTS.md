@@ -1,5 +1,7 @@
 # Orçamento de operação
 
+A interface da alpha.9 usa SVG e Web Audio no cliente, sem biblioteca, serviço de áudio, servidor de imagens ou plano adicional. O canal de contatos assina também inserções de mensagens visíveis pela política de acesso para contar novidades nas demais salas. Na sala aberta, esse evento também pode chegar pelo canal da conversa. O cliente elimina o aviso duplicado por ID. As entregas consomem a franquia Realtime. As contagens visuais não medem a cota. Os ensaios usam instâncias descartáveis nos runners padrão do repositório público, sem criar contas no projeto hospedado.
+
 Revisão em 27 de dezembro de 2026. O BLACKWIRE tem teto adicional de R$ 0. As cotas abaixo pertencem aos provedores. Não representam capacidade testada nem consumo medido do aplicativo. Antes de cada implantação, conferir plano e saldo real. Se o recurso exigir faturamento, interromper a ativação. Não depender de períodos de teste.
 
 ## Serviços de dados

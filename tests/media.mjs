@@ -516,6 +516,8 @@ export async function verifyMedia({ a, b }) {
     await Promise.all([leave(a), leave(b)])
 
     await mode.selectOption('')
+    // Give the 165 ms departure sound its own playback window before the viewer joins.
+    await delay(275)
     await guardViewer(b)
     await enter(b, 'watch')
     assert.equal(await b.locator('[data-quality]').count(),0)

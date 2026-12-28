@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import {assertCue} from './cues.mjs'
+
+export async function checkWorkspace(page) {
+  const list=page.locator('#splitList')
+  const right=page.locator('#splitInfo')
+  const width=bar=>bar.getAttribute('aria-valuenow').then(Number)
+  const start=await width(list)
+  await list.press('ArrowRight')
+  assert.equal(await width(list),start+8)
+  const bounds=await right.boundingBox()
+  const previous=await width(right)
+  await page.mouse.move(bounds.x+5,bounds.y+88)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x-27,bounds.y+88,{steps:4})
+  await page.mouse.up()
+  assert.equal(await width(right),previous+32)
+  await page.click('#settings')
+  await page.locator('.covers button').nth(2).click()
+  await page.getByLabel('Mensagens compactas').check()
+  await page.getByLabel('Não perturbe').check()
+  const preview=page.getByRole('button',{name:'Testar som'})
+  assert.equal(await preview.isDisabled(),true)
+  await page.reload()
+  await page.locator('#network[data-ok=true]').waitFor()
+  await page.locator('#me .avatar').waitFor()
+  assert.equal(await width(list),start+8)
+  assert.equal(await width(right),previous+32)
+  await page.click('#settings')
+  assert.equal(await page.getByLabel('Não perturbe').isChecked(),true)
+  assert.equal(await page.getByLabel('Mensagens compactas').isChecked(),true)
+  assert.equal(await page.locator('#details .banner').getAttribute('data-art'),'orbit')
+  await page.getByLabel('Não perturbe').uncheck()
+  await preview.click()
+  await assertCue(page,'message')
+  await page.getByRole('button',{name:'Restaurar layout e capa'}).click()
+  assert.equal(await width(list),start)
+  assert.equal(await width(right),previous)
+  await page.click('#close')
+  await page.click('#togglePanel')
+  assert.equal(await right.isVisible(),false)
+  await page.click('#togglePanel')
+  assert.ok(await right.isVisible())
+  console.log('Pointer and keyboard resize, saved layout, cover, sound preview, quiet mode, reset')
+}
+
+export async function checkThread(page) {
+  await page.click('#findMessages')
+  await page.fill('#historySearch input','Realtime 5')
+  assert.equal(await page.locator('#messages article').count(),1)
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('#messages article').count(),8)
+  await page.click('#rail-music')
+  assert.equal(await page.locator('#rooms [data-room]').count(),0)
+  await page.click('#rail-home')
+  assert.equal(await page.locator('#rooms [data-room]').count(),1)
+  await page.click('#fold')
+  assert.equal(await page.locator('#media').isVisible(),false)
+  await page.click('#fold')
+  assert.ok(await page.locator('#media').isVisible())
+  for (const [width,height] of [[320,640],[360,780],[390,844],[768,1024],[781,720],[1024,800],[1100,768],[1440,860]]) {
+    await page.setViewportSize({width,height})
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+    const sizes=await page.evaluate(()=>Object.fromEntries(['home','desk','stage','messages','composer'].map(id=>{
+      const e=document.getElementById(id)
+      return [id,[e.clientWidth,e.clientHeight]]
+    })))
+    console.log('Layout',width,height,JSON.stringify(sizes))
+    const overflow=await page.evaluate(()=>[...document.querySelectorAll(
+      'body,#home,#sidebar,#rooms,#desk,#thread,#media,#messages,#context,#composer,#write,#stage'
+    )].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>e.id))
+    assert.deepEqual(overflow,[],'Content overflows at '+width+'px in '+overflow.join(','))
+    const chat=await page.locator('#messages').boundingBox()
+    assert.ok(chat.height>60,'No usable transcript at '+width)
+    assert.equal(await page.locator('#back').isVisible(),width<=780)
+    assert.equal(await page.locator('#context').isVisible(),width>=1100)
+    if (width===320) {
+      await page.click('#togglePanel')
+      await page.locator('#details .profileCard').waitFor()
+      await page.click('#close')
+      await page.click('#back')
+      await page.click('#settings')
+      assert.ok(await page.locator('#details').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+      await page.click('#close')
+      await page.locator('#rooms [data-room]').click()
+    }
+  }
+  assert.equal(await page.locator('button:visible').evaluateAll(buttons=>buttons.filter(b=>
+    !b.textContent.trim()&&!b.getAttribute('aria-label')&&!b.title).length),0)
+  assert.ok(await page.locator('button:visible > svg.bw-icon[aria-hidden=true]').count()>12)
+  console.log('Room filters, loaded history search, stage collapse, profile and 8 viewport widths 320 to 1440')
+}

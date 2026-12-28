@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.1.0-alpha.9
+
+* Os ícones próprios do BLACKWIRE ajudam a identificar as conversas e os controles de mídia. No computador, ajuste a largura dos painéis para dar mais espaço à conversa.
+* Com o aplicativo aberto, você pode configurar os sons de novas mensagens, chamadas, vídeo e lives. O navegador pode exigir uma interação antes de tocar o primeiro aviso.
+* Em chamadas e lives, você pode pausar o vídeo de uma pessoa sem interromper o áudio ou pedir até 12 quadros por segundo. O outro cliente precisa aceitar o pedido. A imagem ainda pode travar, como aconteceu em testes no emulador Android.
+* Use a alpha.9 nas duas pontas. O APK de teste aparece como **BLACKWIRE A9** e tem chave descartável. Mantenha as instalações anteriores para preservar o acesso às contas de convidado. No Windows, feche o aplicativo antes de instalar. O EXE usa a mesma pasta e não tem assinatura Authenticode.
+
 ## 0.1.0-alpha.8
 
 * Corrigimos uma falha que podia reabrir o microfone ao manter Enter pressionado nos controles de voz ou ao voltar ao botão de fala com Espaço ainda pressionado.

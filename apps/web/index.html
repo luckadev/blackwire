@@ -18,18 +18,18 @@
  <div id="cover">
   <div class="brand"><img src="mark.svg" alt=""> BLACKWIRE <span>ROOMS</span></div>
   <svg viewBox="0 0 720 530" id="wires" aria-hidden="true"></svg>
-  <footer><span>SÉRIE 01</span><span>VOZ / VÍDEO / TEXTO</span></footer>
+  <footer><span>SÉRIE 02</span><span>ÁUDIO  /  VÍDEO  /  TEXTO</span></footer>
  </div>
  <div id="gate">
   <form id="auth" class="stack">
    <span class="kicker">BLACKWIRE / ACESSO</span>
    <h1>Entre na conversa.</h1>
    <label>Email<input id="email" type="email" autocomplete="email" maxlength="254" required></label>
-   <label>Senha<input id="password" type="password" autocomplete="current-password" minlength="10" maxlength="72" required></label>
-   <button class="primary" value="login" id="login">Entrar</button>
-   <div class="row"><button value="signup" id="signup">Criar conta</button><button class="quiet" type="button" id="recover">Recuperar senha</button></div>
+   <div class="password"><label>Senha<input id="password" type="password" autocomplete="current-password" minlength="10" maxlength="72" required></label><button type="button" class="glyph quiet" id="reveal" aria-label="Mostrar senha" title="Mostrar senha" data-icon="watch" aria-pressed="false"></button></div>
+   <button class="primary" data-icon="arrowRight" value="login" id="login">Entrar</button>
+   <div class="row"><button value="signup" id="signup" data-icon="plus">Criar conta</button><button class="quiet" type="button" id="recover">Recuperar senha</button></div>
    <small id="authInfo">O cadastro por email está em teste restrito. A confirmação depende do servidor de envio.</small>
-   <button id="guest" type="button" hidden>Entrar como convidado</button>
+   <button id="guest" data-icon="user" type="button" hidden>Entrar como convidado</button>
   </form>
   <form id="profile" class="stack" hidden>
    <span class="kicker">BLACKWIRE / PERFIL</span><h1>Como vão te encontrar?</h1>
@@ -41,34 +41,58 @@
  </div>
 </section>
 <section id="home" hidden>
- <aside id="sidebar">
-  <div class="brand"><img src="mark.svg" alt=""> BLACKWIRE <span>ROOMS</span></div>
-  <nav><button id="people">Pessoas</button><button id="newRoom">+ Nova sala</button></nav>
-  <label class="sr" for="search">Filtrar salas</label><input id="search" placeholder="Filtrar salas" type="search">
+ <nav id="rail" aria-label="Tipos de conversa">
+  <img src="mark.svg" alt="BLACKWIRE" width="42" height="42">
+  <button type="button" class="glyph quiet" id="rail-home" aria-label="Tudo" title="Tudo" data-icon="home" data-filter="home"></button>
+    <button type="button" class="glyph quiet" id="rail-dm" aria-label="Diretas" title="Diretas" data-icon="dm" data-filter="dm"></button>
+    <button type="button" class="glyph quiet" id="rail-group" aria-label="Grupos e salas privadas" title="Grupos e salas privadas" data-icon="group" data-filter="group"></button>
+    <button type="button" class="glyph quiet" id="rail-community" aria-label="Comunidades" title="Comunidades" data-icon="community" data-filter="community"></button>
+    <button type="button" class="glyph quiet" id="rail-music" aria-label="Música" title="Música" data-icon="music" data-filter="music"></button>
+  <div class="spacer"></div>
+  <button type="button" class="glyph quiet" id="soundPrefs" aria-label="Sons e notificações" title="Sons e notificações" data-icon="bell" ></button>
+  <button type="button" class="glyph quiet" id="settings" aria-label="Personalizar" title="Personalizar" data-icon="sliders" ></button>
+ </nav>
+ <aside id="sidebar" aria-label="Salas">
+  <div class="brand">BLACKWIRE <span>ROOMS</span></div>
+  <nav><button id="people" data-icon="users">Pessoas</button><button id="newRoom" data-icon="plus">Nova sala</button></nav>
+  <div class="find"><label class="sr" for="search">Filtrar salas</label><input id="search" placeholder="Filtrar salas" type="search"></div>
   <div id="rooms"></div>
-  <footer><button class="quiet" id="me"></button><button class="quiet" id="logout">Sair</button></footer>
+  <div id="dock">
+   <button id="callDock" hidden class="quiet" data-icon="headphones">Controles da chamada</button>
+   <footer><button class="quiet grow" id="me" data-icon="none" aria-label="Meu perfil"></button><button type="button" class="glyph quiet" id="logout" aria-label="Sair" title="Sair" data-icon="logout" ></button></footer>
+  </div>
  </aside>
+ <div class="divider" id="splitList" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Largura das salas" aria-controls="sidebar" title="Arraste ou use as setas. Clique duas vezes para restaurar."></div>
  <section id="desk">
-  <header><button class="mobile" id="back">Salas</button><div class="grow"><span id="kind" class="kicker"></span><h2 id="title"></h2></div><span id="network" role="status">Conectando</span><button id="members" hidden>Pessoas da sala</button></header>
+  <header><button type="button" class="glyph quiet" id="back" aria-label="Salas" title="Salas" data-icon="arrowLeft" ></button><div id="roomGlyph"></div><div class="grow"><span id="kind" class="kicker"></span><h2 id="title"></h2></div><span id="network" role="status">Conectando</span>
+   <button type="button" class="glyph quiet" id="findMessages" aria-label="Buscar mensagens" title="Buscar mensagens" data-icon="search" hidden aria-controls="historySearch" aria-expanded="false"></button>
+   <button type="button" class="glyph quiet" id="members" aria-label="Pessoas da sala" title="Pessoas da sala" data-icon="users" hidden></button>
+   <button type="button" class="glyph quiet" id="togglePanel" aria-label="Detalhes" title="Detalhes" data-icon="panel" aria-controls="context"></button>
+  </header>
   <section id="directory" class="scroll">
    <div class="page">
-    <h1>Seus contatos</h1><p>Peça o identificador de um amigo para enviar um convite.</p>
-    <form id="friend" class="row"><input aria-label="Identificador do amigo" id="friendHandle" placeholder="@identificador" maxlength="25" required><button class="primary">Adicionar</button></form>
+    <h1>Seus contatos</h1><p>Convide alguém pelo identificador para começar uma conversa.</p>
+    <form id="friend" class="row"><input aria-label="Identificador do amigo" id="friendHandle" placeholder="@identificador" maxlength="25" required><button class="primary" data-icon="plus">Adicionar</button></form>
+    <nav id="categories" aria-label="Filtrar contatos"><button data-category="all">Todos</button><button data-category="friends">Amigos</button><button data-category="invites">Convites</button><button data-category="blocked">Bloqueados</button></nav>
     <div id="inbox"></div>
    </div>
   </section>
   <section id="thread" hidden>
-   <div id="media"></div>
+   <div id="stage"><button id="fold" class="quiet" data-icon="chevronDown" aria-controls="media" aria-expanded="true" hidden>Recolher chamada</button><div id="media"></div>
+    <div id="historySearch" class="row" hidden><input type="search" aria-label="Buscar nas mensagens carregadas" placeholder="Buscar nas mensagens carregadas"><output></output><button type="button" class="glyph quiet" id="endSearch" aria-label="Fechar busca" title="Fechar busca" data-icon="close" ></button></div>
+   </div>
    <div id="messages" class="scroll" aria-label="Mensagens" role="log" aria-live="polite"></div>
    <div id="composer">
-     <div class="row"><button id="sessions">Sessions</button><span id="delivery" role="status"></span></div>
-     <form class="row" id="write"><textarea id="body" rows="1" aria-label="Mensagem" maxlength="4000" placeholder="Escreva uma mensagem" required></textarea><button class="primary">Enviar</button></form>
+     <div class="row"><button id="sessions" data-icon="music">Sessions</button><span id="delivery" role="status"></span></div>
+     <form class="row" id="write"><textarea id="body" rows="1" aria-label="Mensagem" maxlength="4000" placeholder="Escreva uma mensagem" required></textarea><button class="primary" data-icon="send" aria-label="Enviar"><span>Enviar</span></button></form>
    </div>
   </section>
  </section>
+ <div class="divider" id="splitInfo" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Largura de detalhes" aria-controls="context" title="Arraste ou use as setas. Clique duas vezes para restaurar."></div>
+ <aside id="context" aria-label="Detalhes da conversa"><header><h2 class="grow" id="contextTitle">Meu perfil</h2><button type="button" class="glyph quiet" id="hidePanel" aria-label="Ocultar detalhes" title="Ocultar detalhes" data-icon="close" ></button></header><div class="scroll" id="contextBody"></div></aside>
 </section>
 </main>
-<dialog id="panel" aria-labelledby="panelTitle"><header><h2 class="grow" id="panelTitle"></h2><button id="close">Fechar</button></header><div id="details" class="stack"></div></dialog>
+<dialog id="panel" aria-labelledby="panelTitle"><header><h2 class="grow" id="panelTitle"></h2><button type="button" class="glyph quiet" id="close" aria-label="Fechar" title="Fechar" data-icon="close" ></button></header><div id="details" class="stack"></div></dialog>
 <div id="notice" role="alert" hidden></div>
 </body>
 </html>

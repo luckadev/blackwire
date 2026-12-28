@@ -20,6 +20,14 @@ A alpha.8 encerra a tela cheia ao receber o aviso de parada. Na alpha.6, feche a
 
 Se abrir o seletor de tela com a câmera ligada, a outra pessoa ainda poderá ver sua imagem. **Desligar câmera** interrompe o vídeo e cancela o pedido. **Cancelar pedido de tela** mantém a câmera ligada. Se o seletor bloquear o aplicativo, feche-o pelo sistema. [Entenda os controles](docs/CAMERA.md). Na alpha.5, desligue a câmera antes de pedir a tela se precisar interromper a imagem.
 
+## Interface da próxima avaliação
+
+O [guia do Rooms](docs/ROOMS.md) explica os filtros, as capas de perfil, a busca e os avisos. No computador, arraste as divisórias para ampliar a conversa. No celular, recolha os controles antes de iniciar a chamada. Acesse o sino para regular o volume ou ativar **Não perturbe**. A prévia abaixo usa duas contas de teste em um servidor descartável.
+
+[![Conversa no desktop com o painel de perfil aberto](branding/rooms-desktop.jpg)](branding/rooms-desktop.jpg)
+
+[Conversa no celular](branding/rooms-mobile.jpg) · [Preferências](branding/rooms-preferences.jpg)
+
 ## Conversar com alguém
 
 1. Em cada dispositivo, abra o cliente e escolha **Entrar como convidado** e **Criar acesso temporário**. Salve um nome. Seu identificador @guest_… aparece no rodapé da barra lateral. No celular, toque em **Salas** para vê-lo. O cadastro de convidados tem limite de 24 por dia UTC para todo o projeto. A conta se perde ao sair ou apagar os dados. O cadastro por email está restrito.

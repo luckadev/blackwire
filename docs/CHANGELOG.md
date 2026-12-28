@@ -1,6 +1,10 @@
 # Histórico de engenharia
 
-## Em desenvolvimento após a alpha.8
+## Candidata à alpha.9
+
+O cliente ganhou [ícones, painéis ajustáveis, perfil e efeitos de interface](ROOMS.md). A lista distingue diretas, grupos, salas privadas, comunidades e música. O sino controla avisos de mensagens, convites, chamadas e lives. O compositor tem busca no histórico carregado e agrupamento por dia e autor. A revisão corrigiu uma troca de largura que podia esconder os controles depois de usar Ctrl+K.
+
+### Vídeo e chamadas
 
 O [novo controle no cartão da pessoa](../benchmarks/receive-rate.md) permite pedir vídeo a até 12 fps e retirar o limite sem reiniciar a chamada. A escolha também vale para quem assiste a uma live. A revisão separou a capacidade de pedir o ajuste da capacidade de aplicá-lo. Antes, o pedido podia ficar sem resposta quando só o remetente do vídeo tinha suporte ao ajuste. O teste cobre o retorno após perda de pacotes e a troca de câmera para tela. A [segunda sequência de perfis](../benchmarks/android-remote-profile.md) registrou também as dimensões da imagem durante cada janela.
 

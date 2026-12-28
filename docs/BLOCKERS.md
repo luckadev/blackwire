@@ -1,5 +1,7 @@
 # Limites conhecidos e critérios para avançar
 
+* **Preferências e avisos** · A capa, o espaçamento, as larguras e o volume são locais por conta. O histórico de não lidas desta sessão não sincroniza com outros aparelhos. Sem interação após abrir o app, o mecanismo de áudio pode bloquear avisos. Não há push. A presença indica atividade recente. [Como testar](QA.md).
+
 * **Fluidez com o limite de 12 fps** · Os [ensaios do controle de cadência](../benchmarks/receive-rate.md) registram o efeito em cada janela do laboratório. A resolução pode variar por decisão do navegador. O controle não garante redução do tráfego nem elimina os congelamentos em Android. Confirmar a qualidade percebida e o impacto em ARM64.
 * **Pausa de vídeo por pessoa** · A [medição](../benchmarks/receiver-video.md) vale para os intervalos observados em laboratório. O cliente antigo continua enviando. A [reconexão com dois clientes atualizados](../benchmarks/receiver-video.md#retorno-à-chamada) preservou a pausa no laboratório. Ainda pode haver tráfego transitório em clientes incompatíveis. A pausa não desliga a câmera de quem envia. Repetir em duas redes e confirmar os indicadores nos aparelhos físicos.
 
